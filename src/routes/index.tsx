@@ -186,14 +186,12 @@ function RoletaPage() {
 
   const askRecordMode = () => {
     if (busy || recording) return;
-    if (!stageRef.current || !canRecord()) {
-      toast.error(UNSUPPORTED_MESSAGE, { duration: 7000 });
-      return;
-    }
     setModeOpen(true);
   };
 
   const chooseRecordMode = (mode: RecordMode) => {
+    // A saved preference is only a reminder, never permission to start recording.
+    if (!modeOpen || busy || recording) return;
     setModeOpen(false);
     if (mode !== settingsRef.current.recordMode) updateSettings({ recordMode: mode });
     void startRecording(mode);
