@@ -202,9 +202,11 @@ export function createStageCompositor({ stage, confetti, width, height }: Opts):
     const y = (r.top - origin.top) * k;
     const w = r.width * k;
     const h = r.height * k;
+    ctx.save();
     roundRect(ctx, x, y, w, h, parseFloat(st.borderTopLeftRadius) * k || 0);
+    ctx.clip();
     ctx.fillStyle = st.backgroundColor;
-    ctx.fill();
+    ctx.fillRect(x, y, w, h);
     const pad = (parseFloat(st.paddingLeft) || 0) * k;
     const iw = w - pad * 2;
     const ih = h - pad * 2;
@@ -212,6 +214,7 @@ export function createStageCompositor({ stage, confetti, width, height }: Opts):
     const dw = el.naturalWidth * s;
     const dh = el.naturalHeight * s;
     ctx.drawImage(el, x + pad + (iw - dw) / 2, y + pad + (ih - dh) / 2, dw, dh);
+    ctx.restore();
   };
 
   // big countdown number: gold fill, dark outline, follows the CSS scale/fade animation

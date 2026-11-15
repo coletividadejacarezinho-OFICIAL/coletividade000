@@ -1,14 +1,6 @@
-import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
 
-import { MerchantLogo } from "@/components/app/MerchantLogo";
-import {
-  EMPTY_MERCHANT,
-  MerchantFields,
-  cleanMerchantValues,
-  type MerchantValues,
-} from "@/components/app/MerchantFields";
+import { MerchantPicker } from "@/components/app/MerchantPicker";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -21,8 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { createMerchant, toISODate, type Draw } from "@/lib/roleta";
-import { useStore } from "@/lib/store";
+import { toISODate, type Draw } from "@/lib/roleta";
 
 export interface DrawFormValues {
   title: string;
@@ -50,16 +41,10 @@ const fresh = (): DrawFormValues => ({
 });
 
 export function DrawForm({ open, onOpenChange, editing, onSubmit }: DrawFormProps) {
-  const { data, addMerchant } = useStore();
-  const merchants = data.merchants;
   const [values, setValues] = useState<DrawFormValues>(fresh);
-  const [adding, setAdding] = useState(false);
-  const [newMerchant, setNewMerchant] = useState<MerchantValues>(EMPTY_MERCHANT);
 
   useEffect(() => {
     if (!open) return;
-    setAdding(false);
-    setNewMerchant(EMPTY_MERCHANT);
     setValues(
       editing
         ? {
@@ -73,19 +58,6 @@ export function DrawForm({ open, onOpenChange, editing, onSubmit }: DrawFormProp
         : fresh(),
     );
   }, [open, editing]);
-
-  const selected = merchants.find((m) => m.id === values.merchantId);
-  const cleanNew = cleanMerchantValues(newMerchant);
-
-  const saveNewMerchant = () => {
-    if (!cleanNew.name) return;
-    const m = createMerchant(cleanNew);
-    addMerchant(m);
-    setValues((v) => ({ ...v, merchantId: m.id }));
-    setAdding(false);
-    setNewMerchant(EMPTY_MERCHANT);
-    toast.success("Comércio salvo.");
-  };
 
   return (
     <Drawer
@@ -131,72 +103,12 @@ export function DrawForm({ open, onOpenChange, editing, onSubmit }: DrawFormProp
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="draw-merchant" className="text-base font-bold">
-                Comércio que oferece
-              </Label>
-              <div className="flex items-center gap-3">
-                {selected && (
-                  <MerchantLogo logo={selected.logo} name={selected.name} className="h-12 w-12" />
-                )}
-                <select
-                  id="draw-merchant"
-                  value={values.merchantId}
-                  onChange={(e) => setValues((v) => ({ ...v, merchantId: e.target.value }))}
-                  className="h-12 min-w-0 flex-1 rounded-xl border border-input bg-field px-3 text-lg font-semibold text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                >
-                  <option value="">
-                    {merchants.length ? "Escolha o comércio" : "Nenhum comércio salvo ainda"}
-                  </option>
-                  {merchants.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {adding ? (
-                <div className="mt-2 space-y-3 rounded-2xl border border-border bg-secondary/60 p-3">
-                  <p className="font-display text-lg text-gold">Novo comércio</p>
-                  <MerchantFields
-                    idPrefix="draw-new-merchant"
-                    values={newMerchant}
-                    onChange={setNewMerchant}
-                  />
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant="soft"
-                      size="touch"
-                      className="flex-1"
-                      onClick={() => setAdding(false)}
-                    >
-                      Cancelar
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="gold"
-                      size="touch"
-                      className="flex-1"
-                      disabled={!cleanNew.name}
-                      onClick={saveNewMerchant}
-                    >
-                      Salvar comércio
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <Button
-                  type="button"
-                  variant="soft"
-                  size="touch"
-                  className="mt-1 w-full"
-                  onClick={() => setAdding(true)}
-                >
-                  <Plus /> Cadastrar novo comércio
-                </Button>
-              )}
-            </div>
+            <MerchantPicker
+              idPrefix="draw"
+              value={values.merchantId}
+              onChange={(merchantId) => setValues((v) => ({ ...v, merchantId }))}
+              resetKey={open}
+            />
 
             <div className="space-y-1.5">
               <Label htmlFor="draw-prize" className="text-base font-bold">

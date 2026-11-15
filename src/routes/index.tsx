@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Square, Video } from "lucide-react";
+import { Square, Store, Video } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import logo from "@/assets/logo.png";
-import { MerchantLogo } from "@/components/app/MerchantLogo";
 import { Wheel, type WheelHandle } from "@/components/roleta/Wheel";
+import { QuickPrizeSheet } from "@/components/roleta/QuickPrizeSheet";
 import { VideoReadySheet, type ReadyVideo } from "@/components/roleta/VideoReadySheet";
 import { launchConfetti } from "@/components/roleta/confetti";
 import { Button } from "@/components/ui/button";
@@ -86,6 +86,7 @@ function RoletaPage() {
   const [busy, setBusy] = useState(false);
   const [readyVideo, setReadyVideo] = useState<ReadyVideo | null>(null);
   const [countStep, setCountStep] = useState<number | null>(null);
+  const [quickOpen, setQuickOpen] = useState(false);
   const countTimers = useRef<number[]>([]);
   const mountedRef = useRef(true);
 
@@ -292,39 +293,97 @@ function RoletaPage() {
             alt="Coletividade Jacarezinho PR"
             width={512}
             height={512}
-            className="h-[14cqh] w-[14cqh] drop-shadow-xl"
+            className="h-[12cqh] w-[12cqh] drop-shadow-xl"
           />
           <div className="w-full text-center leading-none">
-            <h1
-              data-rec="text"
-              className="truncate font-display text-[8.5cqw] text-gradient-gold drop-shadow"
-            >
-              {current.title}
+            <h1 className="font-display text-[8cqw]">
+              <button
+                type="button"
+                data-rec="text"
+                disabled={spinning}
+                onClick={() => setQuickOpen(true)}
+                className="block w-full truncate text-gradient-gold drop-shadow"
+              >
+                {current.title}
+              </button>
             </h1>
-            <p
-              data-rec="text"
-              className="mt-[0.8cqh] truncate text-[4.4cqw] font-extrabold text-cream"
+            <button
+              type="button"
+              data-rec="box"
+              disabled={spinning}
+              onClick={() => setQuickOpen(true)}
+              aria-label="Trocar a cortesia e o comércio"
+              className="mt-[1cqh] flex w-full items-center gap-[3cqw] rounded-2xl border-2 border-gold/45 bg-night/60 px-[3cqw] py-[1cqh] text-left shadow-card"
             >
-              Prêmio: <span className="text-gold-bright">{current.prize || "—"}</span>
-            </p>
-            {merchant && (
-              <div className="mt-[0.8cqh] flex items-center justify-center gap-[2cqw]">
-                {merchant.logo && (
-                  <MerchantLogo
-                    rec
-                    logo={merchant.logo}
-                    name={merchant.name}
-                    className="h-[4.6cqh] w-[4.6cqh] rounded-[1.2cqh] p-[0.4cqh]"
-                  />
+              {merchant ? (
+                merchant.logo ? (
+                  <span
+                    data-rec="box"
+                    className="h-[8.5cqh] w-[8.5cqh] shrink-0 rounded-full bg-gold p-[0.45cqh]"
+                  >
+                    <img
+                      data-rec="logo"
+                      src={merchant.logo}
+                      alt={`Logo de ${merchant.name}`}
+                      className="h-full w-full rounded-full bg-cream object-contain p-[0.9cqh]"
+                    />
+                  </span>
+                ) : (
+                  <span
+                    data-rec="box"
+                    className="flex h-[8.5cqh] w-[8.5cqh] shrink-0 items-center justify-center rounded-full border-2 border-gold-bright bg-gold"
+                  >
+                    <span
+                      data-rec="text"
+                      className="font-display text-[8cqw] leading-none text-primary-foreground"
+                    >
+                      {merchant.name.trim().charAt(0).toLocaleUpperCase("pt-BR")}
+                    </span>
+                  </span>
+                )
+              ) : (
+                <span className="flex h-[8.5cqh] w-[8.5cqh] shrink-0 items-center justify-center rounded-full border-2 border-dashed border-gold/70 text-gold">
+                  <Store className="h-1/2 w-1/2" />
+                </span>
+              )}
+              <span className="flex min-w-0 flex-1 flex-col gap-[0.4cqh]">
+                {merchant ? (
+                  <>
+                    <span
+                      data-rec="text"
+                      className="text-[3.3cqw] font-extrabold leading-none text-muted-foreground"
+                    >
+                      Oferecimento:
+                    </span>
+                    <span
+                      data-rec="text"
+                      className="truncate font-display text-[5.6cqw] leading-tight text-gold-bright"
+                    >
+                      {merchant.name}
+                    </span>
+                  </>
+                ) : (
+                  <span className="truncate text-[4.2cqw] font-extrabold leading-tight text-muted-foreground">
+                    Toque para escolher o comércio
+                  </span>
                 )}
-                <p data-rec="text" className="min-w-0 truncate text-[4cqw] font-bold text-cream">
-                  Oferecimento: <span className="text-gold-bright">{merchant.name}</span>
-                </p>
-              </div>
-            )}
+                {current.prize ? (
+                  <span
+                    data-rec="text"
+                    className="line-clamp-2 break-words text-[3.9cqw] font-extrabold leading-tight text-cream"
+                  >
+                    Cortesia: <span className="text-gold-bright">{current.prize}</span>
+                  </span>
+                ) : (
+                  <span className="truncate text-[4cqw] font-bold leading-tight text-muted-foreground">
+                    Toque para escrever a cortesia
+                  </span>
+                )}
+              </span>
+            </button>
           </div>
 
-          <div className="relative mt-[1.5cqh] w-[min(88cqw,50cqh)]">
+          <div className="relative mt-[1cqh] w-[min(88cqw,50cqh)]">
             <Wheel
               ref={wheelRef}
               names={current.names}
@@ -375,7 +434,7 @@ function RoletaPage() {
                   </p>
                   {winner.prize && (
                     <p data-rec="text" className="text-[4.4cqw] font-extrabold text-gold-bright">
-                      Prêmio: {winner.prize}
+                      Cortesia: {winner.prize}
                     </p>
                   )}
                   {winner.merchant && (
@@ -468,6 +527,7 @@ function RoletaPage() {
       )}
 
       <VideoReadySheet video={readyVideo} onClose={() => setReadyVideo(null)} />
+      <QuickPrizeSheet open={quickOpen} onOpenChange={setQuickOpen} />
     </div>
   );
 }
