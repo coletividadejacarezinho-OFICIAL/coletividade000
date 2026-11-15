@@ -1,5 +1,13 @@
 # Login Google e nuvem
 
+# Correção 2 de 3 — gravação segura
+
+- [x] Encerrar microfone/câmera em paradas, erros e saída; cancelar permissões pendentes.
+- [x] Preservar vídeo parcial e mostrar aviso ao retornar; manter palco sem atualizações externas.
+- [x] Corrigir avisos de Downloads e testar regressões.
+- [ ] Conferir gravação com conta conectada: a conta do solicitante ainda não existe no app; precisa entrar no preview.
+- [ ] Validar luz de uso e bloqueio em celular real: depende de aparelho real.
+
 # Vídeos privados por sete dias
 
 - [x] Armazenamento privado, metadados por conta e limpeza automática agendada a cada hora.

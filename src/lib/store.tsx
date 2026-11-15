@@ -249,7 +249,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       spinning,
       setSpinning,
       recording,
-      setRecording,
+      setRecording: (value) => {
+        recordingRef.current = value;
+        setRecording(value);
+      },
       updateDraw: (id, patch) =>
         mutate((d) => ({
           ...d,

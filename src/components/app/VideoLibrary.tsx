@@ -34,6 +34,7 @@ export function VideoLibrary({ drawId }: { drawId?: string }) {
     a.href = url;
     a.download = file.name;
     a.click();
+    toast("Procure o vídeo na pasta Downloads");
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   };
   return (
@@ -107,7 +108,7 @@ export function VideoLibrary({ drawId }: { drawId?: string }) {
                   if (e instanceof DOMException && e.name === "AbortError") return;
                 }
                 download(file);
-                toast("Mande o vídeo salvo pelo WhatsApp.");
+                toast("Procure o vídeo na pasta Downloads e mande pelo WhatsApp.");
               }}
             >
               <Share2 /> Mandar no WhatsApp

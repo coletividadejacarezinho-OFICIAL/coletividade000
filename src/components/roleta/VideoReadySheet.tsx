@@ -16,6 +16,7 @@ import { uploadText, useVideos } from "@/lib/video-store";
 
 export interface ReadyVideo {
   id?: string;
+  interrupted?: boolean;
   blob: Blob;
   mimeType: string;
   fileName: string;
@@ -34,6 +35,7 @@ function download(url: string, fileName: string) {
   document.body.appendChild(a);
   a.click();
   a.remove();
+  toast("Procure o vídeo na pasta Downloads");
 }
 
 export function VideoReadySheet({ video, onClose }: Props) {
@@ -60,9 +62,12 @@ export function VideoReadySheet({ video, onClose }: Props) {
     } catch {
       // clipboard may be blocked; the download still happened
     }
-    toast("Este celular não compartilha daqui. O vídeo foi salvo: mande pelo WhatsApp.", {
-      duration: 6000,
-    });
+    toast(
+      "Este celular não compartilha daqui. Procure o vídeo na pasta Downloads e mande pelo WhatsApp.",
+      {
+        duration: 6000,
+      },
+    );
   };
 
   return (
@@ -80,6 +85,11 @@ export function VideoReadySheet({ video, onClose }: Props) {
           <DrawerDescription className="text-muted-foreground">{video?.message}</DrawerDescription>
         </DrawerHeader>
         <div className="min-h-0 px-4">
+          {video?.interrupted && (
+            <p role="alert" className="mb-2 text-center text-sm font-bold text-gold">
+              A gravação parou antes do fim. Este é o vídeo até onde deu.
+            </p>
+          )}
           {video?.id && (
             <p role="status" className="mb-2 text-center text-sm font-bold text-gold">
               {uploadText(statuses[video.id] ?? { state: "saved", progress: 100 })}

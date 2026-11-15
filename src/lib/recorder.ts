@@ -1,6 +1,4 @@
-// Records the roulette stage (canvas compositor) + microphone + app sounds into one video.
-// The microphone is routed only into the recording, never to the speaker, to avoid echo.
-
+// Capture resources belong to one session; every exit releases them immediately.
 import { createStageCompositor } from "@/components/roleta/stageCompositor";
 import { getAudioGraph } from "./sound";
 import { pickMimeType } from "./video";
@@ -8,180 +6,222 @@ import { pickMimeType } from "./video";
 export const VIDEO_WIDTH = 720;
 export const VIDEO_HEIGHT = 1280;
 const FPS = 30;
-
 export interface RecordingResult {
   blob: Blob;
   mimeType: string;
+  interrupted?: boolean;
 }
-
 export interface StageRecording {
   micDenied: boolean;
-  stop: () => Promise<RecordingResult>;
+  done: Promise<RecordingResult>;
+  stop: (interrupted?: boolean) => Promise<RecordingResult>;
   cancel: () => void;
 }
-
 type WakeLockSentinelLike = { release: () => Promise<void> };
-
 export function canRecord(): boolean {
-  if (typeof window === "undefined") return false;
-  if (typeof MediaRecorder === "undefined") return false;
-  const c = document.createElement("canvas");
-  if (typeof c.captureStream !== "function") return false;
-  return pickMimeType((m) => MediaRecorder.isTypeSupported(m)) !== null;
+  if (typeof window === "undefined" || typeof MediaRecorder === "undefined") return false;
+  return (
+    typeof document.createElement("canvas").captureStream === "function" &&
+    pickMimeType((m) => MediaRecorder.isTypeSupported(m)) !== null
+  );
 }
-
 async function requestWakeLock(): Promise<WakeLockSentinelLike | null> {
   try {
-    const wl = (
-      navigator as Navigator & {
-        wakeLock?: { request: (t: "screen") => Promise<WakeLockSentinelLike> };
-      }
-    ).wakeLock;
-    return wl ? await wl.request("screen") : null;
+    return (
+      (await (
+        navigator as Navigator & {
+          wakeLock?: { request: (t: "screen") => Promise<WakeLockSentinelLike> };
+        }
+      ).wakeLock?.request("screen")) ?? null
+    );
   } catch {
     return null;
   }
 }
-
 async function getMic(): Promise<MediaStream | null> {
   try {
-    if (!navigator.mediaDevices?.getUserMedia) return null;
-    return await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      video: false,
-    });
+    return (
+      (await navigator.mediaDevices?.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: false,
+      })) ?? null
+    );
   } catch {
     return null;
   }
 }
-
 export async function startStageRecording(opts: {
   stage: HTMLElement;
   confetti: HTMLCanvasElement | null;
+  signal?: AbortSignal;
+  onInterrupted?: () => void;
 }): Promise<StageRecording> {
-  const mime = pickMimeType((m) => MediaRecorder.isTypeSupported(m));
-  if (!mime) throw new Error("unsupported");
-
-  const mic = await getMic();
-  const graph = getAudioGraph();
-
-  // video: redraw the stage ~30 times per second into a hidden 1080x1920 canvas
-  const comp = createStageCompositor({
-    stage: opts.stage,
-    confetti: opts.confetti,
-    width: VIDEO_WIDTH,
-    height: VIDEO_HEIGHT,
-  });
-  const holder = comp.canvas;
-  holder.setAttribute("aria-hidden", "true");
-  holder.style.cssText =
-    "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
-  document.body.appendChild(holder);
-  comp.draw();
-  const videoStream = holder.captureStream(FPS);
-
-  // audio: app sounds + mic mixed into a recording-only destination
+  let mic: MediaStream | null = null;
+  let videoStream: MediaStream | null = null;
+  let stream: MediaStream | null = null;
+  let holder: HTMLCanvasElement | null = null;
   let recDest: MediaStreamAudioDestinationNode | null = null;
   let micSource: MediaStreamAudioSourceNode | null = null;
-  if (graph) {
-    recDest = graph.ctx.createMediaStreamDestination();
-    graph.out.connect(recDest);
-    if (mic) {
-      micSource = graph.ctx.createMediaStreamSource(mic);
-      micSource.connect(recDest); // not connected to ctx.destination → no echo
-    }
-  }
-  const tracks = [...videoStream.getVideoTracks()];
-  if (recDest) tracks.push(...recDest.stream.getAudioTracks());
-  else if (mic) tracks.push(...mic.getAudioTracks());
-  const stream = new MediaStream(tracks);
-
-  const recorder = new MediaRecorder(stream, {
-    mimeType: mime,
-    videoBitsPerSecond: 2_500_000,
-    audioBitsPerSecond: 96_000,
-  });
-  const chunks: Blob[] = [];
-  recorder.ondataavailable = (e) => {
-    if (e.data.size > 0) chunks.push(e.data);
-  };
-
+  let graph: ReturnType<typeof getAudioGraph> = null;
+  let wake: WakeLockSentinelLike | null = null;
   let raf = 0;
-  let last = 0;
-  const loop = (now: number) => {
-    if (now - last >= 1000 / FPS - 2) {
-      last = now;
-      try {
-        comp.draw();
-      } catch {
-        // keep recording even if one frame fails
-      }
-    }
-    raf = requestAnimationFrame(loop);
-  };
-  raf = requestAnimationFrame(loop);
-
-  let wake = await requestWakeLock();
-  const onVisible = () => {
-    if (document.visibilityState === "visible" && !wake) {
-      void requestWakeLock().then((w) => (wake = w));
-    }
-  };
-  document.addEventListener("visibilitychange", onVisible);
-
+  let cleaned = false;
+  let abort = () => {};
   const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
     cancelAnimationFrame(raf);
-    document.removeEventListener("visibilitychange", onVisible);
+    opts.signal?.removeEventListener("abort", onAbort);
     void wake?.release().catch(() => undefined);
-    wake = null;
-    videoStream.getTracks().forEach((t) => t.stop());
-    mic?.getTracks().forEach((t) => t.stop());
+    for (const s of [mic, videoStream, stream, recDest?.stream])
+      s?.getTracks().forEach((t) => t.stop());
     try {
       micSource?.disconnect();
+    } catch {
+      /* disconnected */
+    }
+    try {
       if (graph && recDest) graph.out.disconnect(recDest);
     } catch {
-      // already disconnected
+      /* disconnected */
     }
-    holder.remove();
+    holder?.remove();
   };
-
-  recorder.start(1000);
-
-  return {
-    micDenied: !mic,
-    stop: () =>
-      new Promise<RecordingResult>((resolve, reject) => {
-        const type = (recorder.mimeType || mime).split(";")[0] ?? "video/mp4";
-        recorder.onstop = () => {
-          cleanup();
-          const blob = new Blob(chunks, { type });
-          if (blob.size === 0) reject(new Error("empty"));
-          else resolve({ blob, mimeType: recorder.mimeType || mime });
-        };
-        recorder.onerror = () => {
-          cleanup();
-          reject(new Error("recorder error"));
-        };
-        try {
-          if (recorder.state !== "inactive") {
-            recorder.requestData();
-            recorder.stop();
-          } else {
-            cleanup();
-            reject(new Error("inactive"));
-          }
-        } catch (e) {
-          cleanup();
-          reject(e instanceof Error ? e : new Error("stop failed"));
-        }
-      }),
-    cancel: () => {
+  const onAbort = () => abort();
+  const check = () => {
+    if (opts.signal?.aborted || document.visibilityState === "hidden")
+      throw new DOMException("Cancelled", "AbortError");
+  };
+  try {
+    check();
+    const mime = pickMimeType((m) => MediaRecorder.isTypeSupported(m));
+    if (!mime) throw new Error("unsupported");
+    mic = await getMic();
+    check();
+    graph = getAudioGraph();
+    const comp = createStageCompositor({
+      stage: opts.stage,
+      confetti: opts.confetti,
+      width: VIDEO_WIDTH,
+      height: VIDEO_HEIGHT,
+    });
+    holder = comp.canvas;
+    holder.setAttribute("aria-hidden", "true");
+    holder.style.cssText =
+      "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
+    document.body.appendChild(holder);
+    comp.draw();
+    videoStream = holder.captureStream(FPS);
+    if (graph) {
+      recDest = graph.ctx.createMediaStreamDestination();
+      graph.out.connect(recDest);
+      if (mic) {
+        micSource = graph.ctx.createMediaStreamSource(mic);
+        micSource.connect(recDest); // recording only: never speakers
+      }
+    }
+    stream = new MediaStream([
+      ...videoStream.getVideoTracks(),
+      ...(recDest?.stream.getAudioTracks() ?? mic?.getAudioTracks() ?? []),
+    ]);
+    const recorder = new MediaRecorder(stream, {
+      mimeType: mime,
+      videoBitsPerSecond: 2_500_000,
+      audioBitsPerSecond: 96_000,
+    });
+    const chunks: Blob[] = [];
+    let interrupted = false;
+    let stopping = false;
+    let settled = false;
+    let fallback: ReturnType<typeof setTimeout> | undefined;
+    let resolveResult: (r: RecordingResult) => void = () => {};
+    let rejectResult: (e: Error) => void = () => {};
+    const done = new Promise<RecordingResult>((resolve, reject) => {
+      resolveResult = resolve;
+      rejectResult = reject;
+    });
+    // A caller can attach its completion handler after start returns.
+    void done.catch(() => undefined);
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(fallback);
+      cleanup();
+      const mimeType = recorder.mimeType || mime;
+      const blob = new Blob(chunks, { type: mimeType.split(";")[0] ?? "video/webm" });
+      if (blob.size) resolveResult({ blob, mimeType, interrupted });
+      else rejectResult(new Error("empty"));
+    };
+    const stop = (early = false) => {
+      interrupted ||= early;
+      if (stopping) return done;
+      stopping = true;
+      if (interrupted) opts.onInterrupted?.();
+      // Install completion handlers at construction, not only when Parar is tapped.
       try {
-        if (recorder.state !== "inactive") recorder.stop();
+        if (recorder.state !== "inactive") {
+          try {
+            recorder.requestData();
+          } catch {
+            /* stop still flushes final data */
+          }
+          recorder.stop();
+        } else {
+          fallback = setTimeout(finish, 0);
+        }
       } catch {
-        // ignore
+        fallback = setTimeout(finish, 0);
       }
       cleanup();
-    },
-  };
+      if (!settled && !fallback) fallback = setTimeout(finish, 2000);
+      return done;
+    };
+    recorder.ondataavailable = (e) => {
+      if (e.data.size) chunks.push(e.data);
+    };
+    recorder.onstop = () => {
+      if (!stopping) {
+        interrupted = true;
+        opts.onInterrupted?.();
+      }
+      finish();
+    };
+    recorder.onerror = () => {
+      void stop(true);
+    };
+    abort = () => {
+      void stop(true);
+    };
+    opts.signal?.addEventListener("abort", onAbort, { once: true });
+    recorder.start(1000);
+    let last = 0;
+    const loop = (now: number) => {
+      if (cleaned) return;
+      if (now - last >= 1000 / FPS - 2) {
+        last = now;
+        try {
+          comp.draw();
+        } catch {
+          /* retain last valid frame */
+        }
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    void requestWakeLock().then((w) => {
+      if (cleaned) void w?.release().catch(() => undefined);
+      else wake = w;
+    });
+    return {
+      micDenied: !mic,
+      done,
+      stop,
+      cancel: () => {
+        void stop(true);
+      },
+    };
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
 }

@@ -113,6 +113,8 @@ function RoletaPage() {
   const [today, setToday] = useState("");
   const stageRef = useRef<HTMLElement>(null);
   const recRef = useRef<StageRecording | null>(null);
+  const startAbortRef = useRef<AbortController | null>(null);
+  const interruptRef = useRef<() => void>(() => {});
   const recWinnerRef = useRef<string | null>(null);
   const [recStart, setRecStart] = useState<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
@@ -185,17 +187,22 @@ function RoletaPage() {
     showCamera(null, "user");
   };
 
-  // leaving the screen never leaves a recording (or the camera) running
-  useEffect(
-    () => () => {
-      recRef.current?.cancel();
-      recRef.current = null;
-      stopStream(camRef.current);
-      camRef.current = null;
-      setRecording(false);
-    },
-    [setRecording],
-  );
+  // Backgrounding also invalidates permission requests that cannot be dismissed by JS.
+  useEffect(() => {
+    const leave = () => interruptRef.current();
+    const visibility = () => {
+      if (document.visibilityState === "hidden") leave();
+    };
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("pagehide", leave);
+    document.addEventListener("freeze", leave);
+    return () => {
+      leave();
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("pagehide", leave);
+      document.removeEventListener("freeze", leave);
+    };
+  }, []);
 
   const askRecordMode = () => {
     if (busy || recording) return;
@@ -216,19 +223,32 @@ function RoletaPage() {
       toast.error(UNSUPPORTED_MESSAGE, { duration: 7000 });
       return;
     }
+    const controller = new AbortController();
+    startAbortRef.current = controller;
     setBusy(true);
     let camera: MediaStream | null = null;
     try {
       unlockAudio(settingsRef.current.volume);
       if (mode === "camera") {
         camera = await openCamera("user");
+        if (controller.signal.aborted || !mountedRef.current) {
+          stopStream(camera);
+          return;
+        }
+        camRef.current = camera;
         if (!camera) toast(CAMERA_FAIL_MESSAGE, { duration: 6000 });
       }
       const rec = await startStageRecording({
         stage: stageRef.current,
         confetti: confettiRef.current,
+        signal: controller.signal,
+        onInterrupted: () => {
+          closeCamera();
+          setRecording(false);
+          setRecStart(null);
+        },
       });
-      if (!mountedRef.current) {
+      if (controller.signal.aborted || !mountedRef.current) {
         rec.cancel();
         stopStream(camera);
         return;
@@ -245,6 +265,18 @@ function RoletaPage() {
         prize: current.prize,
         startedAt: Date.now(),
       };
+      void rec.done
+        .then((result) => finishRecording(result))
+        .catch(() => {
+          toast.error("Não deu para recuperar o vídeo desta gravação. Tente de novo.");
+        })
+        .finally(() => {
+          if (recRef.current === rec) recRef.current = null;
+          closeCamera();
+          setRecording(false);
+          setRecStart(null);
+          setBusy(false);
+        });
       if (rec.micDenied) {
         toast("Sem o microfone: o vídeo vai gravar só a roleta e os sons do app.", {
           duration: 6000,
@@ -252,8 +284,12 @@ function RoletaPage() {
       }
     } catch {
       stopStream(camera);
-      toast.error(UNSUPPORTED_MESSAGE, { duration: 7000 });
+      closeCamera();
+      setRecording(false);
+      if (!controller.signal.aborted)
+        toast.error("Não deu para começar a gravar. Tente de novo.", { duration: 7000 });
     } finally {
+      if (startAbortRef.current === controller) startAbortRef.current = null;
       setBusy(false);
     }
   };
@@ -266,69 +302,77 @@ function RoletaPage() {
     // many phones can't open both cameras at once: close this one first
     stopStream(cam.stream);
     camRef.current = null;
+    const controller = new AbortController();
+    startAbortRef.current = controller;
     let stream = await openCamera(to);
     let facing = to;
-    if (!stream) {
+    if (!stream && !controller.signal.aborted) {
       stream = await openCamera(from);
       facing = from;
       if (stream) toast("Não deu para trocar de câmera.", { duration: 4000 });
     }
-    if (!recRef.current || !mountedRef.current) {
+    if (controller.signal.aborted || !recRef.current || !mountedRef.current) {
       stopStream(stream);
     } else {
       showCamera(stream, facing);
       if (!stream) toast(CAMERA_FAIL_MESSAGE, { duration: 6000 });
     }
+    if (startAbortRef.current === controller) startAbortRef.current = null;
     setFlipping(false);
   };
 
-  const stopRecording = async () => {
+  const finishRecording = (result: import("@/lib/recorder").RecordingResult) => {
+    const metadata = recMetadata.current ?? {
+      drawId: current.id,
+      title: current.title,
+      prize: current.prize,
+      startedAt: recStart ?? Date.now(),
+    };
+    const id = crypto.randomUUID();
+    const recordedAt = Date.now();
+    const fileName = videoFileName(metadata.title, new Date(recordedAt), result.mimeType);
+    const mimeType = result.mimeType.split(";")[0] ?? "video/webm";
+    const video: SavedVideo = {
+      id,
+      userId,
+      drawId: metadata.drawId,
+      drawTitle: metadata.title,
+      prize: metadata.prize,
+      winnerName: recWinnerRef.current,
+      recordedAt,
+      duration: (recordedAt - metadata.startedAt) / 1000,
+      size: result.blob.size,
+      mimeType,
+      fileName,
+      storagePath: `${userId}/${id}.${mimeType === "video/mp4" ? "mp4" : "webm"}`,
+    };
+    setReadyVideo({
+      id,
+      blob: result.blob,
+      mimeType: result.mimeType,
+      fileName,
+      message: shareMessage(metadata.title, recWinnerRef.current, metadata.prize),
+      interrupted: result.interrupted ?? false,
+    });
+    void enqueue(video, result.blob);
+  };
+
+  const stopRecording = async (interrupted = false) => {
     const rec = recRef.current;
-    if (!rec || busy) return;
-    setBusy(true);
-    recRef.current = null;
-    try {
-      const result = await rec.stop();
-      const metadata = recMetadata.current ?? {
-        drawId: current.id,
-        title: current.title,
-        prize: current.prize,
-        startedAt: recStart ?? Date.now(),
-      };
-      const id = crypto.randomUUID();
-      const recordedAt = Date.now();
-      const fileName = videoFileName(metadata.title, new Date(recordedAt), result.mimeType);
-      const mimeType = result.mimeType.split(";")[0] ?? "video/webm";
-      const video: SavedVideo = {
-        id,
-        userId,
-        drawId: metadata.drawId,
-        drawTitle: metadata.title,
-        prize: metadata.prize,
-        winnerName: recWinnerRef.current,
-        recordedAt,
-        duration: (recordedAt - metadata.startedAt) / 1000,
-        size: result.blob.size,
-        mimeType,
-        fileName,
-        storagePath: `${userId}/${id}.${mimeType === "video/mp4" ? "mp4" : "webm"}`,
-      };
-      setReadyVideo({
-        id,
-        blob: result.blob,
-        mimeType: result.mimeType,
-        fileName,
-        message: shareMessage(metadata.title, recWinnerRef.current, metadata.prize),
-      });
-      void enqueue(video, result.blob);
-    } catch {
-      toast.error(UNSUPPORTED_MESSAGE, { duration: 7000 });
-    } finally {
-      closeCamera();
-      setRecording(false);
-      setRecStart(null);
-      setBusy(false);
+    startAbortRef.current?.abort();
+    closeCamera();
+    setRecording(false);
+    setRecStart(null);
+    if (!rec) {
+      if (!startAbortRef.current) setBusy(false);
+      return;
     }
+    setBusy(true);
+    // Completion is observed exactly once by the handler installed at startup.
+    await rec.stop(interrupted).catch(() => undefined);
+  };
+  interruptRef.current = () => {
+    void stopRecording(true);
   };
 
   useEffect(() => {
@@ -642,7 +686,7 @@ function RoletaPage() {
             variant="destructive"
             size="xl"
             className="px-4"
-            disabled={spinning || busy}
+            disabled={busy}
             onClick={() => void stopRecording()}
           >
             <Square className="fill-current" /> Parar
