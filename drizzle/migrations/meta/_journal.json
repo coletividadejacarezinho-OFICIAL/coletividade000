@@ -15,6 +15,20 @@
       "when": 1794768544780,
       "tag": "0001_narrow_roleta_api_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794776827080,
+      "tag": "0002_individual_google_roleta",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794776945088,
+      "tag": "0003_narrow_individual_account_grants",
+      "breakpoints": true
     }
   ]
 }

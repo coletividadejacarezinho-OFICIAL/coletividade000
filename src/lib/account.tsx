@@ -10,7 +10,7 @@ import { clearCloudImages } from "./cloud-data";
 
 interface Account {
   email: string;
-  owner: boolean;
+  userId: string;
   online: boolean;
   signOut: () => Promise<void>;
 }
@@ -24,7 +24,7 @@ export function useAccount() {
 export function AccountGate({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<{
     email: string;
-    owner: boolean;
+    userId: string;
     allowed: boolean;
   } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -64,7 +64,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
         const { data, error: accessError } = await supabase.rpc("roleta_enter");
         if (accessError) throw accessError;
         if (!alive || run !== generation) return;
-        const result = data as { email: string; owner: boolean; allowed: boolean };
+        const result = data as { email: string; userId: string; allowed: boolean };
         setAccount(result);
         setError(false);
       } catch {
@@ -86,6 +86,8 @@ export function AccountGate({ children }: { children: ReactNode }) {
         setAccount(null);
         clearCloudImages();
       } else {
+        setAccount(null);
+        clearCloudImages();
         setLoading(true);
         window.setTimeout(() => void check(), 0);
       }
@@ -116,23 +118,13 @@ export function AccountGate({ children }: { children: ReactNode }) {
     await navigate({ to: "/auth", replace: true });
   };
   if (!loading && account?.allowed)
-    return <Context.Provider value={{ ...account, online, signOut }}>{children}</Context.Provider>;
+    return <Context.Provider key={account.userId} value={{ ...account, online, signOut }}>{children}</Context.Provider>;
   return (
     <div className="pt-safe pb-safe px-safe flex h-dvh flex-col items-center justify-center gap-5 bg-gradient-stage px-6 text-center">
       <img src={logo} alt="Coletividade Jacarezinho PR" className="h-48 w-48 shrink-0" />
       <h1 className="font-display text-3xl text-gold">Roleta Coletividade</h1>
-      <p className="text-xl font-bold text-muted-foreground">Área da administradora</p>
       {loading ? (
         <p role="status">Carregando…</p>
-      ) : account ? (
-        <>
-          <p className="max-w-sm text-lg font-bold">
-            Acesso não autorizado. Peça para a administradora liberar o seu Gmail.
-          </p>
-          <Button variant="soft" size="touch" onClick={() => void signOut()}>
-            Sair
-          </Button>
-        </>
       ) : (
         <>
           {error && (

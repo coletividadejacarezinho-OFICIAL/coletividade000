@@ -7,7 +7,7 @@ export const Route = createFileRoute("/auth")({
       { title: "Entrar · Roleta Coletividade" },
       {
         name: "description",
-        content: "Acesso Google à área da administradora da Roleta Coletividade.",
+        content: "Entre com Google para acessar seus próprios sorteios na Roleta Coletividade.",
       },
       { property: "og:title", content: "Entrar · Roleta Coletividade" },
       { property: "og:description", content: "Acesso à Roleta Coletividade com sua conta Google." },

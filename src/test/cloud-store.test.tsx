@@ -15,7 +15,7 @@ beforeEach(() => {
   store = undefined;
   localStorage.clear();
   Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
-  mocks.account.mockReturnValue({ owner: true, email: "owner@gmail.com", online: true });
+  mocks.account.mockReturnValue({ userId: "account-a", email: "owner@gmail.com", online: true });
   mocks.read.mockResolvedValue({ data: createSeedData(), revision: 2 });
 });
 afterEach(cleanup);
@@ -51,19 +51,52 @@ it("keeps the existing local copy untouched until and after migration", async ()
   await act(async () => {
     button.click();
   });
-  await waitFor(() => expect(mocks.write).toHaveBeenCalledWith(data, 0));
+  await waitFor(() => expect(mocks.write).toHaveBeenCalledWith(data, 0, "account-a"));
   expect(localStorage.getItem(STORAGE_KEY)).toBe(raw);
 });
-it("does not show local migration to an authorized non-owner", async () => {
+it("offers local migration to every new Google account", async () => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(createSeedData()));
-  mocks.account.mockReturnValue({ owner: false, email: "member@gmail.com", online: true });
+  mocks.account.mockReturnValue({ userId: "account-b", email: "member@gmail.com", online: true });
   mocks.read.mockResolvedValue({ data: null, revision: 0 });
   render(
     <StoreProvider>
       <Probe />
     </StoreProvider>,
   );
-  await screen.findByText("Aguarde a dona levar os dados para a nuvem.");
-  expect(screen.queryByRole("button", { name: "Levar tudo" })).toBeNull();
+  await screen.findByRole("button", { name: "Levar tudo" });
+  expect(mocks.read).toHaveBeenCalledWith("account-b");
+  expect(mocks.write).not.toHaveBeenCalled();
+});
+it("starts a new account without local data with an empty Enigma Premiado", async () => {
+  mocks.read.mockResolvedValue({ data: null, revision: 0 });
+  mocks.write.mockResolvedValue(1);
+  render(<StoreProvider><Probe /></StoreProvider>);
+  await waitFor(() => expect(store?.ready).toBe(true));
+  expect(store?.current.title).toBe("Enigma Premiado");
+  expect(store?.current.names).toEqual([]);
+  expect(store?.current.winners).toEqual([]);
+  expect(store?.data.merchants).toEqual([]);
+});
+it("starting from zero preserves the legacy device copy", async () => {
+  const raw = JSON.stringify(createSeedData());
+  localStorage.setItem(STORAGE_KEY, raw);
+  mocks.read.mockResolvedValue({ data: null, revision: 0 });
+  mocks.write.mockResolvedValue(1);
+  render(<StoreProvider><Probe /></StoreProvider>);
+  const button = await screen.findByRole("button", { name: "Começar do zero" });
+  await act(async () => button.click());
+  expect(store?.current.title).toBe("Enigma Premiado");
+  expect(store?.current.names).toEqual([]);
+  expect(localStorage.getItem(STORAGE_KEY)).toBe(raw);
+});
+it("keeps existing Cloud data instead of replacing it with a local copy", async () => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(createSeedData()));
+  const cloud = createSeedData();
+  const draw = cloud.draws[0];
+  if (!draw) throw new Error("Missing draw");
+  draw.names = ["Existing Cloud participant"];
+  mocks.read.mockResolvedValue({ data: cloud, revision: 9 });
+  render(<StoreProvider><Probe /></StoreProvider>);
+  await screen.findByText("Existing Cloud participant");
   expect(mocks.write).not.toHaveBeenCalled();
 });

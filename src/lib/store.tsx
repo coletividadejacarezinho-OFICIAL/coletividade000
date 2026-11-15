@@ -52,7 +52,7 @@ interface Store {
 const StoreContext = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const { online, owner, email } = useAccount();
+  const { online, userId } = useAccount();
   const [data, setData] = useState<AppData | null>(null);
   const [spinning, setSpinning] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -70,7 +70,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (writing.current || reading.current || spinningRef.current || !navigator.onLine) return;
     reading.current = true;
     try {
-      const result = await readCloudData();
+      const result = await readCloudData(userId);
       if (writing.current || spinningRef.current) return;
       revision.current = result.revision;
       if (result.data) {
@@ -78,7 +78,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setData(result.data);
         setMigration(null);
         setFailed(false);
-      } else if (owner) {
+      } else {
         const raw = window.localStorage.getItem(STORAGE_KEY);
         let old: AppData | null = null;
         try {
@@ -98,7 +98,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           });
           writing.current = true;
           try {
-            revision.current = await writeCloudData(empty, result.revision);
+            revision.current = await writeCloudData(empty, result.revision, userId);
             latest.current = empty;
             setData(empty);
           } finally {
@@ -111,7 +111,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     } finally {
       reading.current = false;
     }
-  }, [owner]);
+  }, [userId]);
 
   useEffect(() => {
     void refresh();
@@ -121,7 +121,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       window.clearInterval(timer);
       window.removeEventListener("online", refresh);
     };
-  }, [refresh, email]);
+  }, [refresh]);
 
   const migrate = async (take: boolean) => {
     if (writing.current || !navigator.onLine || !migration) return;
@@ -137,7 +137,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     writing.current = true;
     setSaving(true);
     try {
-      revision.current = await writeCloudData(next, revision.current);
+      revision.current = await writeCloudData(next, revision.current, userId);
       latest.current = next;
       setData(next);
       setMigration(null);
@@ -166,7 +166,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setSaving(true);
       const next = normalizeData(fn(latest.current));
       try {
-        revision.current = await writeCloudData(next, revision.current);
+        revision.current = await writeCloudData(next, revision.current, userId);
         latest.current = next;
         setData(next);
         setFailed(false);
@@ -176,7 +176,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           error && typeof error === "object" && "message" in error ? String(error.message) : "";
         toast.error(
           message.includes("Conflict")
-            ? "Outra pessoa alterou os dados. Confira e tente novamente."
+            ? "Sua conta alterou os dados em outra tela. Confira e tente novamente."
             : "Não foi possível salvar. Conecte à internet e tente novamente.",
         );
         return false;
@@ -186,7 +186,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         void refresh();
       }
     },
-    [refresh],
+    [refresh, userId],
   );
 
   const store = useMemo<Store>(() => {
@@ -246,7 +246,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       <div className="pt-safe pb-safe flex h-dvh flex-col items-center justify-center gap-5 bg-background px-6 text-center">
         <h1 className="font-display text-3xl text-gold">Roleta Coletividade</h1>
         <p className="max-w-sm text-xl font-bold">
-          Encontramos sorteios salvos neste celular. Quer levar para a nuvem?
+          Encontramos sorteios salvos neste celular. Quer levar para a sua conta?
         </p>
         <Button
           variant="gold"
@@ -275,9 +275,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             ? "Sem internet. Conecte para salvar."
             : failed
               ? "Não deu para carregar os dados."
-              : owner
-                ? "Carregando…"
-                : "Aguarde a dona levar os dados para a nuvem."}
+              : "Carregando…"}
         </p>
         <Button variant="soft" onClick={() => void refresh()}>
           Tentar novamente

@@ -26,6 +26,24 @@ export type Database = {
         }
         Relationships: []
       }
+      roleta_account_state: {
+        Row: {
+          payload: Json | null
+          revision: number
+          user_id: string
+        }
+        Insert: {
+          payload?: Json | null
+          revision?: number
+          user_id: string
+        }
+        Update: {
+          payload?: Json | null
+          revision?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       roleta_state: {
         Row: {
           id: number

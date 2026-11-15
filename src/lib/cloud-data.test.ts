@@ -12,7 +12,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   clearCloudImages();
 });
-describe("shared Cloud data", () => {
+describe("individual Cloud data", () => {
   it("retains draws, participants, winners, settings and merchants on migration", async () => {
     const data = createSeedData();
     const draw = data.draws[0];
@@ -31,13 +31,13 @@ describe("shared Cloud data", () => {
       data: new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], { type: "image/png" }),
       error: null,
     });
-    const packed = await packCloudData(data);
+    const packed = await packCloudData(data, "account-a");
     expect(packed.merchants[0]?.logo).toMatch(/^storage:/);
-    expect(await unpackCloudData(packed)).toEqual(data);
+    expect(await unpackCloudData(packed, "account-a")).toEqual(data);
   });
   it("never accepts a concurrent write conflict as saved", async () => {
     mocks.rpc.mockResolvedValue({ data: null, error: new Error("Conflict") });
-    await expect(writeCloudData(createSeedData(), 4)).rejects.toThrow("Conflict");
+    await expect(writeCloudData(createSeedData(), 4, "account-a")).rejects.toThrow("Conflict");
     expect(mocks.rpc.mock.calls[0]?.[1].expected_revision).toBe(4);
   });
   it("backs up a logo as image data rather than an expiring private URL", async () => {
@@ -56,7 +56,17 @@ describe("shared Cloud data", () => {
       data: new Blob(["image"], { type: "image/png" }),
       error: null,
     });
-    const result = await unpackCloudData(data);
+    const result = await unpackCloudData(data, "account-a");
     expect(result.merchants[0]?.logo).toBe("data:image/png;base64,aW1hZ2U=");
+  });
+  it("uploads identical logos separately for different accounts", async () => {
+    const data = createSeedData();
+    data.merchants = [{ id: "shop", name: "Loja", logo: "data:image/png;base64,aW1hZ2U=", address: "", contact: "", createdAt: 1 }];
+    mocks.upload.mockResolvedValue({ error: null });
+    await packCloudData(data, "account-a");
+    await packCloudData(data, "account-b");
+    expect(mocks.upload).toHaveBeenCalledTimes(2);
+    expect(mocks.upload.mock.calls[0]?.[0]).toMatch(/^account-a\//);
+    expect(mocks.upload.mock.calls[1]?.[0]).toMatch(/^account-b\//);
   });
 });
