@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  COUNTDOWN_STEPS,
+  COUNTDOWN_STEP_MS,
+  DEFAULT_SETTINGS,
   MAX_NAMES,
   addNames,
   createSeedData,
@@ -8,6 +11,7 @@ import {
   parsePastedList,
   randomIndex,
   removeFirst,
+  reviveData,
   targetRotation,
 } from "./roleta";
 
@@ -71,5 +75,29 @@ describe("dados de exemplo", () => {
     expect(draw.prize).toBe("Cortesia do dia");
     expect(draw.names).toHaveLength(16);
     expect(data.settings.spinDuration).toBe(7);
+  });
+});
+
+describe("contagem regressiva", () => {
+  it("vem ligada", () => {
+    expect(DEFAULT_SETTINGS.countdown).toBe(true);
+  });
+
+  it("fica ligada ao abrir dados salvos antes de existir a opção", () => {
+    const old = createSeedData();
+    const { countdown: _ignored, ...oldSettings } = old.settings;
+    const revived = reviveData({ ...old, settings: oldSettings as typeof old.settings });
+    expect(revived.settings.countdown).toBe(true);
+  });
+
+  it("respeita quando foi desligada", () => {
+    const old = createSeedData();
+    const revived = reviveData({ ...old, settings: { ...old.settings, countdown: false } });
+    expect(revived.settings.countdown).toBe(false);
+  });
+
+  it("mostra 3, 2, 1 e VALENDO!, um por segundo", () => {
+    expect(COUNTDOWN_STEPS).toEqual(["3", "2", "1", "VALENDO!"]);
+    expect(COUNTDOWN_STEP_MS).toBe(1000);
   });
 });

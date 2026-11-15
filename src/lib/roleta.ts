@@ -31,6 +31,7 @@ export interface Settings {
   spinDuration: SpinDuration;
   idleSpin: boolean;
   allowDuplicates: boolean;
+  countdown: boolean;
 }
 
 export interface AppData {
@@ -47,7 +48,16 @@ export const DEFAULT_SETTINGS: Settings = {
   spinDuration: 7,
   idleSpin: true,
   allowDuplicates: false,
+  countdown: true,
 };
+
+/** Countdown shown before the wheel spins: one step per second, then the spin starts. */
+export const COUNTDOWN_STEPS = ["3", "2", "1", "VALENDO!"] as const;
+export const COUNTDOWN_STEP_MS = 1000;
+/** The wheel starts this long after "VALENDO!" appears. */
+export const COUNTDOWN_SPIN_DELAY_MS = 450;
+/** Drum roll runs under the numbers, until "VALENDO!". */
+export const COUNTDOWN_ROLL_SECONDS = ((COUNTDOWN_STEPS.length - 1) * COUNTDOWN_STEP_MS) / 1000;
 
 export const SAMPLE_NAMES = [
   "Ana Paula",

@@ -179,6 +179,81 @@ export function playApplause(duration = 3.2) {
   }
 }
 
+function snareHit(c: AudioContext, out: AudioNode, at: number, vol: number) {
+  const src = c.createBufferSource();
+  src.buffer = noise(c);
+  const bp = c.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.frequency.value = 2400;
+  bp.Q.value = 0.8;
+  const g = c.createGain();
+  g.gain.setValueAtTime(vol, at);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + 0.07);
+  src.connect(bp).connect(g).connect(out);
+  src.start(at, Math.random() * 1.5, 0.09);
+}
+
+/** Snare roll that speeds up and grows louder for `seconds`. */
+export function playDrumRoll(seconds: number) {
+  const a = audio();
+  if (!a || seconds <= 0) return;
+  const { ctx: c, out } = a;
+  const t0 = c.currentTime + 0.02;
+  let t = 0;
+  while (t < seconds) {
+    const p = t / seconds;
+    snareHit(c, out, t0 + t, 0.08 + p * 0.16);
+    t += 0.17 - p * 0.135; // ~6 hits/s → ~28 hits/s
+  }
+}
+
+/** Strong hit for each countdown number. */
+export function playCountBeat() {
+  const a = audio();
+  if (!a) return;
+  const { ctx: c, out } = a;
+  const t = c.currentTime + 0.01;
+  drum(c, out, t, 0.6);
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.type = "triangle";
+  o.frequency.setValueAtTime(220, t);
+  o.frequency.exponentialRampToValueAtTime(110, t + 0.18);
+  g.gain.setValueAtTime(0.25, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+  o.connect(g).connect(out);
+  o.start(t);
+  o.stop(t + 0.25);
+  snareHit(c, out, t, 0.22);
+}
+
+/** Lively "VALENDO!" sting: quick rising brass + crash. */
+export function playCountGo() {
+  const a = audio();
+  if (!a) return;
+  const { ctx: c, out } = a;
+  const t = c.currentTime + 0.01;
+  const n = (semi: number) => 261.63 * Math.pow(2, semi / 12);
+  brass(c, out, n(0), t, 0.1, 0.1);
+  brass(c, out, n(4), t + 0.08, 0.1, 0.1);
+  brass(c, out, n(7), t + 0.16, 0.1, 0.1);
+  for (const s of [12, 16, 19]) brass(c, out, n(s), t + 0.24, 0.6, 0.07);
+  drum(c, out, t, 0.6);
+  drum(c, out, t + 0.24, 0.5);
+  const src = c.createBufferSource();
+  src.buffer = noise(c);
+  const hp = c.createBiquadFilter();
+  hp.type = "highpass";
+  hp.frequency.value = 5000;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t + 0.24);
+  g.gain.linearRampToValueAtTime(0.14, t + 0.26);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+  src.connect(hp).connect(g).connect(out);
+  src.start(t + 0.24);
+  src.stop(t + 1.5);
+}
+
 export function vibrate(pattern: number | number[]) {
   if (typeof navigator !== "undefined" && "vibrate" in navigator) {
     try {

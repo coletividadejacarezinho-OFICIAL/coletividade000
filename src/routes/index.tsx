@@ -10,10 +10,30 @@ import { Wheel, type WheelHandle } from "@/components/roleta/Wheel";
 import { VideoReadySheet, type ReadyVideo } from "@/components/roleta/VideoReadySheet";
 import { launchConfetti } from "@/components/roleta/confetti";
 import { Button } from "@/components/ui/button";
-import { MIN_NAMES, makeId, randomIndex, removeFirst, turnsFor } from "@/lib/roleta";
-import { playApplause, playFanfare, playTick, unlockAudio, vibrate } from "@/lib/sound";
+import {
+  COUNTDOWN_ROLL_SECONDS,
+  COUNTDOWN_SPIN_DELAY_MS,
+  COUNTDOWN_STEPS,
+  COUNTDOWN_STEP_MS,
+  MIN_NAMES,
+  makeId,
+  randomIndex,
+  removeFirst,
+  turnsFor,
+} from "@/lib/roleta";
+import {
+  playApplause,
+  playCountBeat,
+  playCountGo,
+  playDrumRoll,
+  playFanfare,
+  playTick,
+  unlockAudio,
+  vibrate,
+} from "@/lib/sound";
 import { canRecord, startStageRecording, type StageRecording } from "@/lib/recorder";
 import { useStore } from "@/lib/store";
+import { cn } from "@/lib/utils";
 import { UNSUPPORTED_MESSAGE, formatElapsed, shareMessage, videoFileName } from "@/lib/video";
 
 export const Route = createFileRoute("/")({
@@ -59,6 +79,43 @@ function RoletaPage() {
   const [elapsed, setElapsed] = useState(0);
   const [busy, setBusy] = useState(false);
   const [readyVideo, setReadyVideo] = useState<ReadyVideo | null>(null);
+  const [countStep, setCountStep] = useState<number | null>(null);
+  const countTimers = useRef<number[]>([]);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      for (const id of countTimers.current) window.clearTimeout(id);
+      countTimers.current = [];
+    };
+  }, []);
+
+  /** Shows 3, 2, 1, VALENDO! over the wheel; resolves when the wheel should start. */
+  const runCountdown = () =>
+    new Promise<void>((resolve) => {
+      const later = (fn: () => void, ms: number) =>
+        countTimers.current.push(window.setTimeout(fn, ms));
+      if (settingsRef.current.sound) playDrumRoll(COUNTDOWN_ROLL_SECONDS);
+      COUNTDOWN_STEPS.forEach((_, i) => {
+        later(() => {
+          setCountStep(i);
+          const isGo = i === COUNTDOWN_STEPS.length - 1;
+          vibrate(isGo ? [60, 40, 120] : 50);
+          if (settingsRef.current.sound) {
+            if (isGo) playCountGo();
+            else playCountBeat();
+          }
+        }, i * COUNTDOWN_STEP_MS);
+      });
+      const goAt = (COUNTDOWN_STEPS.length - 1) * COUNTDOWN_STEP_MS;
+      later(() => {
+        countTimers.current = [];
+        resolve();
+      }, goAt + COUNTDOWN_SPIN_DELAY_MS);
+      later(() => setCountStep(null), goAt + 950);
+    });
 
   useEffect(() => {
     if (recStart === null) return;
@@ -173,6 +230,14 @@ function RoletaPage() {
     setSpinning(true);
     if (liveNameRef.current) liveNameRef.current.textContent = "…";
 
+    if (settings.countdown) {
+      await runCountdown();
+      if (!mountedRef.current || !wheelRef.current) {
+        setSpinning(false);
+        return;
+      }
+    }
+
     await wheelRef.current.spin(
       list,
       index,
@@ -246,6 +311,23 @@ function RoletaPage() {
               logoSrc={logo}
               onTick={onTick}
             />
+            {countStep !== null && (
+              <div
+                className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
+                aria-live="assertive"
+              >
+                <span
+                  key={countStep}
+                  data-rec="countdown"
+                  className={cn(
+                    "animate-count-pop whitespace-nowrap font-display leading-none text-countdown",
+                    countStep === COUNTDOWN_STEPS.length - 1 ? "text-[19cqw]" : "text-[48cqw]",
+                  )}
+                >
+                  {COUNTDOWN_STEPS[countStep]}
+                </span>
+              </div>
+            )}
             {winner && (
               <button
                 type="button"

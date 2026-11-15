@@ -213,6 +213,11 @@ function AjustesPage() {
             </div>
           </div>
           <ToggleRow
+            label="Contagem regressiva antes do giro"
+            checked={s.countdown}
+            onChange={(v) => updateSettings({ countdown: v })}
+          />
+          <ToggleRow
             label="Girar devagar enquanto espera"
             checked={s.idleSpin}
             onChange={(v) => updateSettings({ idleSpin: v })}

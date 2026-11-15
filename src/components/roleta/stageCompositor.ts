@@ -193,6 +193,42 @@ export function createStageCompositor({ stage, confetti, width, height }: Opts):
     ctx.restore();
   };
 
+  // big countdown number: gold fill, dark outline, follows the CSS scale/fade animation
+  const drawCountdown = (el: HTMLElement, origin: DOMRect, k: number) => {
+    const st = getComputedStyle(el);
+    const alpha = parseFloat(st.opacity);
+    if (!(alpha > 0.01)) return;
+    const text = (el.textContent ?? "").trim();
+    if (!text) return;
+    const m = st.transform && st.transform !== "none" ? new DOMMatrixReadOnly(st.transform) : null;
+    const scale = m ? Math.hypot(m.a, m.b) : 1;
+    const r = el.getBoundingClientRect();
+    const cx = (r.left + r.width / 2 - origin.left) * k;
+    const cy = (r.top + r.height / 2 - origin.top) * k;
+    const size = parseFloat(st.fontSize) * scale * k;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = `${st.fontStyle} ${st.fontWeight} ${size}px ${st.fontFamily}`;
+    if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = size * 0.1;
+    ctx.strokeStyle = pal.emeraldDeep;
+    ctx.shadowColor = pal.shadow;
+    ctx.shadowBlur = size * 0.08;
+    ctx.shadowOffsetY = size * 0.04;
+    ctx.strokeText(text, cx, cy);
+    ctx.shadowColor = "transparent";
+    const g = ctx.createLinearGradient(0, cy - size / 2, 0, cy + size / 2);
+    g.addColorStop(0, pal.goldBright);
+    g.addColorStop(0.45, pal.gold);
+    g.addColorStop(1, pal.goldDeep);
+    ctx.fillStyle = g;
+    ctx.fillText(text, cx, cy);
+    ctx.restore();
+  };
+
   const draw = () => {
     const origin = stage.getBoundingClientRect();
     if (origin.width === 0) return;
@@ -216,6 +252,7 @@ export function createStageCompositor({ stage, confetti, width, height }: Opts):
       if (kind === "text") drawText(el, origin, k);
       else if (kind === "box") drawBox(el, origin, k);
       else if (kind === "pointer") drawPointer(el, origin, k);
+      else if (kind === "countdown") drawCountdown(el, origin, k);
       else if (kind === "img" || kind === "canvas") {
         const r = el.getBoundingClientRect();
         const src = el as HTMLImageElement | HTMLCanvasElement;

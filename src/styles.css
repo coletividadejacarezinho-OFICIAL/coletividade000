@@ -292,6 +292,43 @@
   }
 }
 
+@keyframes count-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  22% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@utility animate-count-pop {
+  animation: count-pop 0.95s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+@utility text-countdown {
+  background-image: var(--gradient-gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 0.05em var(--emerald-deep);
+  paint-order: stroke fill;
+  filter: drop-shadow(0 0.04em 0.06em var(--rec-shadow));
+}
+
 @utility animate-rec-blink {
   animation: rec-blink 1s ease-in-out infinite;
 }
