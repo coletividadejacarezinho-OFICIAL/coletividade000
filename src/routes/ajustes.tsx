@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { format } from "date-fns";
-import { Download, Upload, Volume2 } from "lucide-react";
+import { CheckCircle2, Download, Expand, Shrink, Smartphone, Upload, Volume2 } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -8,6 +8,7 @@ import { ConfirmButton } from "@/components/app/ConfirmButton";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
+import { useFullscreen, useInstallState } from "@/lib/install";
 import { isAppData, reviveData, type SpinDuration } from "@/lib/roleta";
 import { playApplause, playFanfare, playTick, setVolume, unlockAudio } from "@/lib/sound";
 import { useStore } from "@/lib/store";
@@ -73,6 +74,8 @@ function AjustesPage() {
   const { data, updateSettings, replaceAll, eraseAll } = useStore();
   const s = data.settings;
   const fileRef = useRef<HTMLInputElement>(null);
+  const install = useInstallState();
+  const fullscreen = useFullscreen();
 
   const testSound = () => {
     if (!s.sound) {
@@ -114,6 +117,45 @@ function AjustesPage() {
   return (
     <div className="h-full overflow-y-auto overscroll-contain">
       <div className="space-y-6 p-4 pb-8">
+        <Section title="Instalar no celular">
+          <div className="space-y-3 p-4">
+            {install.installed ? (
+              <p className="flex items-center gap-2 text-lg font-extrabold text-success">
+                <CheckCircle2 className="h-6 w-6 shrink-0" /> App já instalado neste celular
+              </p>
+            ) : install.canPrompt ? (
+              <Button
+                variant="gold"
+                size="xl"
+                className="w-full"
+                onClick={() =>
+                  void install.promptInstall().then((ok) => ok && toast.success("App instalado!"))
+                }
+              >
+                <Smartphone /> Instalar o app
+              </Button>
+            ) : (
+              <p className="text-base font-bold leading-snug">
+                No Chrome, toque nos 3 pontinhos ⋮ e depois em Instalar app ou Adicionar à tela
+                inicial.
+              </p>
+            )}
+            <Button
+              variant="soft"
+              size="touch"
+              className="w-full text-lg"
+              onClick={() =>
+                void fullscreen.toggle().then((ok) => {
+                  if (!ok) toast("Este celular não deixa usar tela cheia por aqui.");
+                })
+              }
+            >
+              {fullscreen.active ? <Shrink /> : <Expand />}
+              {fullscreen.active ? "Sair da tela cheia" : "Tela cheia"}
+            </Button>
+          </div>
+        </Section>
+
         <Section title="Som">
           <ToggleRow
             label="Som ligado"

@@ -8,6 +8,10 @@
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { VitePWA } from "vite-plugin-pwa";
+
+// Changes every build so the cached start page ("/") refreshes after each publish.
+const BUILD_ID = new Date().toISOString();
 
 export default defineConfig({
   tanstackStart: {
@@ -15,4 +19,53 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  plugins: [
+    // Offline support for the installed app. The manifest is a static file in public/;
+    // registration happens only through src/lib/pwa.ts (never in dev or Lovable preview).
+    VitePWA({
+      strategies: "generateSW",
+      registerType: "autoUpdate",
+      injectRegister: null,
+      manifest: false,
+      filename: "sw.js",
+      // Lovable builds always publish the browser files from dist/client.
+      outDir: "dist/client",
+      devOptions: { enabled: false },
+      workbox: {
+        globPatterns: ["**/*.{js,css,webp,png,svg,ico,woff2,webmanifest}"],
+        navigateFallback: null,
+        additionalManifestEntries: [{ url: "/", revision: BUILD_ID }],
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        runtimeCaching: [
+          {
+            // Pages: always try the network first; offline falls back to the cached start page.
+            urlPattern: ({ request, url }) =>
+              request.mode === "navigate" &&
+              !url.pathname.startsWith("/~oauth") &&
+              !url.pathname.startsWith("/api"),
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "pages",
+              networkTimeoutSeconds: 4,
+              precacheFallback: { fallbackURL: "/" },
+            },
+          },
+          {
+            urlPattern: ({ url }) =>
+              url.origin === "https://fonts.googleapis.com" ||
+              url.origin === "https://fonts.gstatic.com",
+            handler: "StaleWhileRevalidate",
+            options: {
+              cacheName: "google-fonts",
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
+            },
+          },
+        ],
+      },
+    }),
+  ],
 });
