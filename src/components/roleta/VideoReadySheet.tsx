@@ -1,0 +1,115 @@
+import { Download, Share2, X } from "lucide-react";
+import { useEffect, useMemo } from "react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
+import { isMp4 } from "@/lib/video";
+
+export interface ReadyVideo {
+  blob: Blob;
+  mimeType: string;
+  fileName: string;
+  message: string;
+}
+
+interface Props {
+  video: ReadyVideo | null;
+  onClose: () => void;
+}
+
+function download(url: string, fileName: string) {
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+export function VideoReadySheet({ video, onClose }: Props) {
+  const url = useMemo(() => (video ? URL.createObjectURL(video.blob) : null), [video]);
+  useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
+
+  const share = async () => {
+    if (!video || !url) return;
+    const file = new File([video.blob], video.fileName, {
+      type: video.mimeType.split(";")[0] ?? "video/mp4",
+    });
+    try {
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], text: video.message, title: video.message });
+        return;
+      }
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return;
+    }
+    download(url, video.fileName);
+    try {
+      await navigator.clipboard?.writeText(video.message);
+    } catch {
+      // clipboard may be blocked; the download still happened
+    }
+    toast("Este celular não compartilha daqui. O vídeo foi salvo: mande pelo WhatsApp.", {
+      duration: 6000,
+    });
+  };
+
+  return (
+    <Drawer
+      open={!!video}
+      onOpenChange={(o) => !o && onClose()}
+      shouldScaleBackground={false}
+      handleOnly
+    >
+      <DrawerContent className="mx-auto max-h-[96dvh] max-w-xl">
+        <DrawerHeader className="pb-2 text-left">
+          <DrawerTitle className="font-display text-2xl font-normal text-gold">
+            Vídeo do sorteio pronto
+          </DrawerTitle>
+          <DrawerDescription className="text-muted-foreground">{video?.message}</DrawerDescription>
+        </DrawerHeader>
+        <div className="min-h-0 px-4">
+          {url && (
+            <video
+              key={url}
+              src={url}
+              controls
+              playsInline
+              className="mx-auto max-h-[52dvh] w-auto rounded-2xl border border-primary/40 bg-emerald-deep"
+            />
+          )}
+          {video && !isMp4(video.mimeType) && (
+            <p className="mt-2 text-center text-sm font-bold text-muted-foreground">
+              Este celular só grava em WebM, não em MP4. O WhatsApp pode não aceitar.
+            </p>
+          )}
+        </div>
+        <DrawerFooter className="pb-safe gap-2">
+          <Button variant="gold" size="xl" className="w-full" onClick={() => void share()}>
+            <Share2 /> Mandar no WhatsApp
+          </Button>
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              variant="soft"
+              size="touch"
+              onClick={() => url && video && download(url, video.fileName)}
+            >
+              <Download /> Salvar no celular
+            </Button>
+            <Button variant="soft" size="touch" onClick={onClose}>
+              <X /> Fechar
+            </Button>
+          </div>
+        </DrawerFooter>
+      </DrawerContent>
+    </Drawer>
+  );
+}

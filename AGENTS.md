@@ -36,3 +36,5 @@ use the editor.
 - The wheel is drawn on a canvas (`src/components/roleta/Wheel.tsx`) and reads its colors from CSS tokens — canvas scales to 200 slices where DOM/SVG would not.
 - Sounds are synthesized with Web Audio in `src/lib/sound.ts`; never add third-party audio files.
 - Each bottom tab is its own route; the shared header/tab bar is `AppShell`, rendered in `__root.tsx`.
+- Video recording redraws the stage into a hidden 1080x1920 canvas (`src/components/roleta/stageCompositor.ts`) from elements marked `data-rec`; only marked stage elements enter the video — mark new stage content with `data-rec` or it won't be recorded.
+- Recording audio taps the shared Web Audio master into a MediaStream destination; the microphone connects only to that destination, never to the speakers (no echo). Logic lives in `src/lib/recorder.ts`; pure format/name/message helpers in `src/lib/video.ts` with tests.

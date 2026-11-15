@@ -1,17 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Video } from "lucide-react";
+import { Square, Video } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import logo from "@/assets/logo-coletividade.webp";
 import { Wheel, type WheelHandle } from "@/components/roleta/Wheel";
+import { VideoReadySheet, type ReadyVideo } from "@/components/roleta/VideoReadySheet";
 import { launchConfetti } from "@/components/roleta/confetti";
 import { Button } from "@/components/ui/button";
 import { MIN_NAMES, makeId, randomIndex, removeFirst, turnsFor } from "@/lib/roleta";
 import { playApplause, playFanfare, playTick, unlockAudio, vibrate } from "@/lib/sound";
+import { canRecord, startStageRecording, type StageRecording } from "@/lib/recorder";
 import { useStore } from "@/lib/store";
+import { UNSUPPORTED_MESSAGE, formatElapsed, shareMessage, videoFileName } from "@/lib/video";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -38,7 +41,7 @@ interface WinnerShown {
 }
 
 function RoletaPage() {
-  const { current, data, spinning, setSpinning, updateDraw } = useStore();
+  const { current, data, spinning, setSpinning, recording, setRecording, updateDraw } = useStore();
   const settings = data.settings;
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -49,6 +52,81 @@ function RoletaPage() {
   const [winner, setWinner] = useState<WinnerShown | null>(null);
   const [flashKey, setFlashKey] = useState(0);
   const [today, setToday] = useState("");
+  const stageRef = useRef<HTMLElement>(null);
+  const recRef = useRef<StageRecording | null>(null);
+  const recWinnerRef = useRef<string | null>(null);
+  const [recStart, setRecStart] = useState<number | null>(null);
+  const [elapsed, setElapsed] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [readyVideo, setReadyVideo] = useState<ReadyVideo | null>(null);
+
+  useEffect(() => {
+    if (recStart === null) return;
+    const id = window.setInterval(() => setElapsed((Date.now() - recStart) / 1000), 250);
+    return () => window.clearInterval(id);
+  }, [recStart]);
+
+  // leaving the screen never leaves a recording running
+  useEffect(
+    () => () => {
+      recRef.current?.cancel();
+      recRef.current = null;
+      setRecording(false);
+    },
+    [setRecording],
+  );
+
+  const startRecording = async () => {
+    if (busy || recording) return;
+    if (!stageRef.current || !canRecord()) {
+      toast.error(UNSUPPORTED_MESSAGE, { duration: 7000 });
+      return;
+    }
+    setBusy(true);
+    try {
+      unlockAudio(settingsRef.current.volume);
+      const rec = await startStageRecording({
+        stage: stageRef.current,
+        confetti: confettiRef.current,
+      });
+      recRef.current = rec;
+      recWinnerRef.current = null;
+      setElapsed(0);
+      setRecStart(Date.now());
+      setRecording(true);
+      if (rec.micDenied) {
+        toast("Sem o microfone: o vídeo vai gravar só a roleta e os sons do app.", {
+          duration: 6000,
+        });
+      }
+    } catch {
+      toast.error(UNSUPPORTED_MESSAGE, { duration: 7000 });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const stopRecording = async () => {
+    const rec = recRef.current;
+    if (!rec || busy) return;
+    setBusy(true);
+    recRef.current = null;
+    try {
+      const result = await rec.stop();
+      setReadyVideo({
+        blob: result.blob,
+        mimeType: result.mimeType,
+        fileName: videoFileName(current.title, new Date(), result.mimeType),
+        message: shareMessage(current.title, recWinnerRef.current, current.prize),
+      });
+    } catch {
+      toast.error(UNSUPPORTED_MESSAGE, { duration: 7000 });
+    } finally {
+      setRecording(false);
+      setRecStart(null);
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
     setToday(format(new Date(), "d 'de' MMMM 'de' yyyy", { locale: ptBR }));
@@ -108,20 +186,36 @@ function RoletaPage() {
       pendingRemoval: d.removeWinner ? name : undefined,
     }));
     setSpinning(false);
+    if (recRef.current) recWinnerRef.current = name;
     setWinner({ name, prize });
     celebrate();
   };
 
   const count = current.names.length;
+  const helpText = !recording
+    ? "Toque em Gravar, fale com o pessoal, depois toque em GIRAR"
+    : winner
+      ? "Fale com o ganhador e toque em Parar"
+      : "Gravando sua voz e a roleta. Toque em GIRAR";
 
   return (
     <div className="flex h-full flex-col">
       <div className="stage-frame flex min-h-0 flex-1 items-center justify-center px-2 pt-2">
         <section
+          ref={stageRef}
           className="status-stage relative flex flex-col items-center justify-between overflow-hidden rounded-[1.75rem] border border-primary/30 bg-gradient-stage px-[4cqw] py-[2.5cqh] shadow-card"
           aria-label="Roleta do sorteio"
         >
+          {recording && (
+            <span
+              className="absolute right-[3cqw] top-[2cqh] z-30 animate-rec-blink rounded-full bg-destructive px-3 py-1 text-sm font-extrabold tabular-nums text-destructive-foreground shadow-card"
+              role="status"
+            >
+              ● {formatElapsed(elapsed)}
+            </span>
+          )}
           <img
+            data-rec="img"
             src={logo}
             alt="Coletividade Jacarezinho PR"
             width={512}
@@ -129,10 +223,16 @@ function RoletaPage() {
             className="h-[14cqh] w-[14cqh] drop-shadow-xl"
           />
           <div className="w-full text-center leading-none">
-            <h1 className="truncate font-display text-[8.5cqw] text-gradient-gold drop-shadow">
+            <h1
+              data-rec="text"
+              className="truncate font-display text-[8.5cqw] text-gradient-gold drop-shadow"
+            >
               {current.title}
             </h1>
-            <p className="mt-[0.8cqh] truncate text-[4.4cqw] font-extrabold text-cream">
+            <p
+              data-rec="text"
+              className="mt-[0.8cqh] truncate text-[4.4cqw] font-extrabold text-cream"
+            >
               Prêmio: <span className="text-gold-bright">{current.prize || "—"}</span>
             </p>
           </div>
@@ -153,15 +253,24 @@ function RoletaPage() {
                 className="absolute left-1/2 top-1/2 z-20 w-[96cqw] -translate-x-1/2 -translate-y-1/2"
                 aria-label="Fechar faixa do ganhador"
               >
-                <div className="animate-winner-pop rounded-2xl border-[3px] border-gold bg-emerald-deep/95 px-[4cqw] py-[2cqh] text-center shadow-gold">
-                  <p className="font-display text-[5.5cqw] tracking-widest text-gold">
+                <div
+                  data-rec="box"
+                  className="animate-winner-pop rounded-2xl border-[3px] border-gold bg-emerald-deep/95 px-[4cqw] py-[2cqh] text-center shadow-gold"
+                >
+                  <p
+                    data-rec="text"
+                    className="font-display text-[5.5cqw] tracking-widest text-gold"
+                  >
                     GANHADOR(A)
                   </p>
-                  <p className="my-[0.6cqh] line-clamp-2 break-words font-display text-[11cqw] leading-[1.05] text-cream">
+                  <p
+                    data-rec="text"
+                    className="my-[0.6cqh] line-clamp-2 break-words font-display text-[11cqw] leading-[1.05] text-cream"
+                  >
                     {winner.name}
                   </p>
                   {winner.prize && (
-                    <p className="text-[4.4cqw] font-extrabold text-gold-bright">
+                    <p data-rec="text" className="text-[4.4cqw] font-extrabold text-gold-bright">
                       Prêmio: {winner.prize}
                     </p>
                   )}
@@ -171,38 +280,56 @@ function RoletaPage() {
           </div>
 
           <div
+            data-rec="box"
             className="flex h-[8.5cqh] w-full items-center justify-center rounded-2xl border-2 border-primary/50 bg-emerald-deep/80 px-[3cqw] text-center shadow-glow"
             aria-live="polite"
           >
             {spinning ? (
               <span
                 key="live"
+                data-rec="text"
                 ref={liveNameRef}
                 className="truncate font-display text-[8cqw] text-gold-bright"
               />
             ) : (
-              <span key="idle" className="truncate text-[4.6cqw] font-extrabold text-cream">
+              <span
+                key="idle"
+                data-rec="text"
+                className="truncate text-[4.6cqw] font-extrabold text-cream"
+              >
                 {count} participantes · boa sorte!
               </span>
             )}
           </div>
 
-          <p className="text-[3.4cqw] font-bold text-muted-foreground">
+          <p data-rec="text" className="text-[3.4cqw] font-bold text-muted-foreground">
             Jacarezinho · PR{today && <> · {today}</>}
           </p>
         </section>
       </div>
 
-      <div className="flex shrink-0 gap-3 px-4 py-3">
-        <Button
-          variant="soft"
-          size="xl"
-          className="px-4"
-          disabled={spinning}
-          onClick={() => toast("Disponível na próxima etapa")}
-        >
-          <Video /> Gravar
-        </Button>
+      <div className="flex shrink-0 gap-3 px-4 pt-3">
+        {recording ? (
+          <Button
+            variant="destructive"
+            size="xl"
+            className="px-4"
+            disabled={spinning || busy}
+            onClick={() => void stopRecording()}
+          >
+            <Square className="fill-current" /> Parar
+          </Button>
+        ) : (
+          <Button
+            variant="soft"
+            size="xl"
+            className="px-4"
+            disabled={spinning || busy}
+            onClick={() => void startRecording()}
+          >
+            <Video /> Gravar
+          </Button>
+        )}
         <Button
           variant="spin"
           size="xl"
@@ -213,6 +340,9 @@ function RoletaPage() {
           {spinning ? "GIRANDO…" : "GIRAR"}
         </Button>
       </div>
+      <p className="shrink-0 px-4 pb-2 pt-1.5 text-center text-sm font-bold text-muted-foreground">
+        {helpText}
+      </p>
 
       <canvas
         ref={confettiRef}
@@ -222,10 +352,13 @@ function RoletaPage() {
       {flashKey > 0 && (
         <div
           key={flashKey}
+          data-rec-flash
           className="pointer-events-none fixed inset-0 z-40 animate-flash bg-gold-bright"
           aria-hidden
         />
       )}
+
+      <VideoReadySheet video={readyVideo} onClose={() => setReadyVideo(null)} />
     </div>
   );
 }

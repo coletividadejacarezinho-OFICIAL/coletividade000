@@ -333,9 +333,14 @@ export function Wheel({ names, idle, celebrating, logoSrc, onTick, ref }: WheelP
 
   return (
     <div ref={wrapRef} className="relative aspect-square w-full">
-      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full drop-shadow-2xl" />
+      <canvas
+        ref={canvasRef}
+        data-rec="canvas"
+        className="absolute inset-0 h-full w-full drop-shadow-2xl"
+      />
       <div
         ref={pointerRef}
+        data-rec="pointer"
         className="absolute left-1/2 top-[-4%] z-10 w-[11%] origin-[50%_30%] transition-transform duration-75"
         style={{ transform: "translateX(-50%)" }}
         aria-hidden

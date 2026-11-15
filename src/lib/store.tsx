@@ -26,6 +26,8 @@ interface Store {
   current: Draw;
   spinning: boolean;
   setSpinning: (v: boolean) => void;
+  recording: boolean;
+  setRecording: (v: boolean) => void;
   updateDraw: (id: string, patch: Partial<Draw> | ((d: Draw) => Partial<Draw>)) => void;
   addDraw: (draw: Draw, makeCurrent?: boolean) => void;
   deleteDraw: (id: string) => void;
@@ -53,6 +55,7 @@ function loadData(): AppData {
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData | null>(null);
   const [spinning, setSpinning] = useState(false);
+  const [recording, setRecording] = useState(false);
 
   useEffect(() => {
     setData(loadData());
@@ -80,6 +83,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       current,
       spinning,
       setSpinning,
+      recording,
+      setRecording,
       updateDraw: (id, patch) =>
         mutate((d) => ({
           ...d,
@@ -103,7 +108,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           return { ...d, draws: [draw], currentDrawId: draw.id, settings: { ...d.settings } };
         }),
     };
-  }, [data, spinning, mutate]);
+  }, [data, spinning, recording, mutate]);
 
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
 }

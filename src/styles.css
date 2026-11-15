@@ -115,10 +115,18 @@
     var(--gold) 45%,
     var(--gold-deep) 100%
   );
+  /* Stage colors, shared by the CSS gradient and the video recorder */
+  --stage-glow: oklch(0.34 0.09 152);
+  --stage-glow-clear: oklch(0.34 0.09 152 / 0);
+  --stage-halo: oklch(0.8 0.14 85 / 18%);
+  --stage-halo-clear: oklch(0.8 0.14 85 / 0);
+  --stage-top: oklch(0.2 0.05 155);
+  --stage-bottom: oklch(0.16 0.045 156);
+  --rec-shadow: oklch(0 0 0 / 45%);
   --gradient-stage:
-    radial-gradient(120% 70% at 50% 45%, oklch(0.34 0.09 152) 0%, transparent 70%),
-    radial-gradient(80% 40% at 50% 0%, oklch(0.8 0.14 85 / 18%) 0%, transparent 70%),
-    linear-gradient(180deg, oklch(0.2 0.05 155) 0%, oklch(0.16 0.045 156) 100%);
+    radial-gradient(120% 70% at 50% 45%, var(--stage-glow) 0%, transparent 70%),
+    radial-gradient(80% 40% at 50% 0%, var(--stage-halo) 0%, transparent 70%),
+    linear-gradient(180deg, var(--stage-top) 0%, var(--stage-bottom) 100%);
   --gradient-bar: linear-gradient(180deg, oklch(0.18 0.045 156) 0%, oklch(0.15 0.04 156) 100%);
   --shadow-gold: 0 10px 30px -8px oklch(0.8 0.14 85 / 55%);
   --shadow-glow: 0 0 0 2px oklch(0.8 0.14 85 / 60%), 0 0 24px oklch(0.8 0.14 85 / 35%);
@@ -265,6 +273,20 @@
       0 10px 40px -4px oklch(0.8 0.14 85 / 80%),
       0 0 0 4px oklch(0.9 0.12 92 / 25%);
   }
+}
+
+@keyframes rec-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@utility animate-rec-blink {
+  animation: rec-blink 1s ease-in-out infinite;
 }
 
 @utility animate-flash {

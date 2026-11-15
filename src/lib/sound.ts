@@ -188,3 +188,8 @@ export function vibrate(pattern: number | number[]) {
     }
   }
 }
+
+/** Shared audio graph, so a recording can tap the same output the speaker hears. */
+export function getAudioGraph(): { ctx: AudioContext; out: GainNode } | null {
+  return audio();
+}

@@ -14,7 +14,8 @@ const TABS = [
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { ready, current, spinning } = useStore();
+  const { ready, current, spinning, recording } = useStore();
+  const locked = spinning || recording;
 
   if (!ready) {
     return (
@@ -53,7 +54,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <nav
         className={cn(
           "pb-safe shrink-0 border-t border-primary/25 bg-gradient-bar transition-opacity",
-          spinning && "pointer-events-none opacity-50",
+          locked && "pointer-events-none opacity-50",
         )}
         aria-label="Navegação principal"
       >
@@ -62,7 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <li key={to}>
               <Link
                 to={to}
-                aria-disabled={spinning}
+                aria-disabled={locked}
                 className="group flex flex-col items-center gap-0.5 py-2 text-muted-foreground"
                 activeProps={{ className: "text-gold" }}
                 activeOptions={{ exact: true }}
