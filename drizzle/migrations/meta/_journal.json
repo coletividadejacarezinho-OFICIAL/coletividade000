@@ -50,6 +50,13 @@
       "when": 1794779620778,
       "tag": "0006_protect_unused_logo_cleanup_retire_invites",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794780880284,
+      "tag": "0007_restrict_video_operations",
+      "breakpoints": true
     }
   ]
 }

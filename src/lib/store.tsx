@@ -23,6 +23,7 @@ import {
   STORAGE_KEY,
   createDraw,
   createSeedData,
+  finishWinnerRemoval,
   isAppData,
   normalizeData,
   reviveData,
@@ -119,6 +120,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         rememberDeviceData(userId, result.data, result.revision);
         setMigration(null);
         setFailed(false);
+        // The confirmed Cloud marker survives failures, closed apps and two-name lists.
+        if (result.data.draws.some((draw) => draw.pendingRemoval)) {
+          const next = {
+            ...result.data,
+            draws: result.data.draws.map((draw) =>
+              draw.pendingRemoval ? { ...draw, ...finishWinnerRemoval(draw) } : draw,
+            ),
+          };
+          writing.current = true;
+          writeGeneration.current++;
+          setSaving(true);
+          try {
+            const savedRevision = await writeCloudData(next, result.revision, userId);
+            if (!alive.current) return;
+            revision.current = savedRevision;
+            latest.current = next;
+            setData(next);
+            rememberDeviceData(userId, next, savedRevision);
+          } finally {
+            writing.current = false;
+            setSaving(false);
+          }
+        }
       } else {
         const raw = window.localStorage.getItem(STORAGE_KEY);
         let old: AppData | null = null;
@@ -165,6 +189,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("online", refresh);
     };
   }, [refresh]);
+
+  useEffect(() => {
+    if (!spinning && !recording && data?.draws.some((draw) => draw.pendingRemoval))
+      void refresh();
+  }, [spinning, recording, refresh]);
 
   const migrate = async (take: boolean) => {
     if (writing.current || verified === false || !navigator.onLine || !migration) return;
@@ -246,7 +275,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       data: safe,
       current,
       spinning,
-      setSpinning,
+      setSpinning: (value) => {
+        spinningRef.current = value;
+        setSpinning(value);
+      },
       recording,
       setRecording: (value) => {
         recordingRef.current = value;

@@ -128,19 +128,37 @@ function RoletaPage() {
   const [flipping, setFlipping] = useState(false);
   const countTimers = useRef<number[]>([]);
   const mountedRef = useRef(true);
+  const spinRun = useRef(0);
+  const spinActive = useRef(false);
+  const countdownDone = useRef<((completed: boolean) => void) | null>(null);
+  const committedWinner = useRef<WinnerShown | null>(null);
+  const interruptSpin = () => {
+    spinRun.current++;
+    for (const id of countTimers.current) window.clearTimeout(id);
+    countTimers.current = [];
+    countdownDone.current?.(false);
+    countdownDone.current = null;
+    wheelRef.current?.finish();
+    if (mountedRef.current) {
+      setCountStep(null);
+      if (committedWinner.current) setWinner(committedWinner.current);
+    }
+    spinActive.current = false;
+    setSpinning(false);
+  };
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      for (const id of countTimers.current) window.clearTimeout(id);
-      countTimers.current = [];
+      interruptSpin();
     };
   }, []);
 
   /** Shows 3, 2, 1, VALENDO! over the wheel; resolves when the wheel should start. */
   const runCountdown = () =>
-    new Promise<void>((resolve) => {
+    new Promise<boolean>((resolve) => {
+      countdownDone.current = resolve;
       const later = (fn: () => void, ms: number) =>
         countTimers.current.push(window.setTimeout(fn, ms));
       if (settingsRef.current.sound) playDrumRoll(COUNTDOWN_ROLL_SECONDS);
@@ -157,8 +175,8 @@ function RoletaPage() {
       });
       const goAt = (COUNTDOWN_STEPS.length - 1) * COUNTDOWN_STEP_MS;
       later(() => {
-        countTimers.current = [];
-        resolve();
+        countdownDone.current = null;
+        resolve(true);
       }, goAt + COUNTDOWN_SPIN_DELAY_MS);
       later(() => setCountStep(null), goAt + 950);
     });
@@ -372,6 +390,7 @@ function RoletaPage() {
     await rec.stop(interrupted).catch(() => undefined);
   };
   interruptRef.current = () => {
+    interruptSpin();
     void stopRecording(true);
   };
 
@@ -380,7 +399,8 @@ function RoletaPage() {
   }, []);
 
   useEffect(() => {
-    setWinner(null);
+    const previous = current.winners[0];
+    setWinner(previous ? { name: previous.name, prize: current.prize, merchant: merchant?.name ?? "" } : null);
   }, [current.id]);
 
   const onTick = useCallback((name: string) => {
@@ -399,7 +419,7 @@ function RoletaPage() {
   };
 
   const handleSpin = async () => {
-    if (spinning || canEdit === false || !navigator.onLine || !wheelRef.current) return;
+    if (spinActive.current || spinning || canEdit === false || !navigator.onLine || !wheelRef.current) return;
     if (settings.sound) unlockAudio(settings.volume);
 
     const list = finishWinnerRemoval(current).names ?? current.names;
@@ -412,10 +432,17 @@ function RoletaPage() {
     const drawId = current.id;
     const prize = current.prize;
     const merchantName = merchant?.name ?? "";
-    const index = randomIndex(list.length);
-    const name = list[index] ?? "";
+    const run = ++spinRun.current;
+    spinActive.current = true;
+    committedWinner.current = null;
     setWinner(null);
     setSpinning(true);
+    if (settings.countdown) {
+      const completed = await runCountdown();
+      if (!completed || run !== spinRun.current || !mountedRef.current) return;
+    }
+    const index = randomIndex(list.length);
+    const name = list[index] ?? "";
     // Commit the selected winner before animation: disconnects cannot lose a result.
     const saved = await updateDraw(drawId, (d) => ({
       names: list,
@@ -423,18 +450,19 @@ function RoletaPage() {
       pendingRemoval: d.removeWinner ? name : undefined,
     }));
     if (!saved) {
+      if (run !== spinRun.current) return;
+      spinActive.current = false;
       setSpinning(false);
       return;
     }
-    if (liveNameRef.current) liveNameRef.current.textContent = "…";
-
-    if (settings.countdown) {
-      await runCountdown();
-      if (!mountedRef.current || !wheelRef.current) {
-        setSpinning(false);
-        return;
-      }
+    const result = { name, prize, merchant: merchantName };
+    committedWinner.current = result;
+    recWinnerRef.current = name;
+    if (run !== spinRun.current || !mountedRef.current || !wheelRef.current) {
+      if (mountedRef.current) setWinner(result);
+      return;
     }
+    if (liveNameRef.current) liveNameRef.current.textContent = "…";
 
     await wheelRef.current.spin(
       list,
@@ -443,11 +471,14 @@ function RoletaPage() {
       turnsFor(settings.spinDuration),
     );
 
+    if (run !== spinRun.current || !mountedRef.current) return;
+
     if (recRef.current) recWinnerRef.current = name;
     setWinner({ name, prize, merchant: merchantName });
     celebrate();
     countTimers.current.push(
       window.setTimeout(() => {
+        spinActive.current = false;
         if (current.removeWinner)
           void updateDraw(drawId, finishWinnerRemoval).finally(() => setSpinning(false));
         else setSpinning(false);

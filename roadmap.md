@@ -1,5 +1,13 @@
 # Login Google e nuvem
 
+# Correções finais — pedido 22
+
+- [x] Liberar giro/abas após interrupções e restaurar resultado confirmado.
+- [x] Concluir retiradas pendentes ao abrir/reconectar, inclusive com dois nomes.
+- [x] Restringir permissões dos vídeos e corrigir aviso da entrada.
+- [x] Testar regressões e conferir entrada no navegador.
+- [ ] Conferir giro com conta do solicitante e bloqueio em celular real: precisa entrar no preview e usar aparelho real.
+
 # Correção 3 de 3 — pequenos acertos
 
 - [x] Confirmar salvamentos antes de avisar/navegar; bloquear toques repetidos.

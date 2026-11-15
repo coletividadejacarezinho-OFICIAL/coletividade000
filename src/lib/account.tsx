@@ -36,7 +36,6 @@ export function AccountGate({ children }: { children: ReactNode }) {
     allowed: boolean;
   } | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
   const [online, setOnline] = useState(true);
   const [busy, setBusy] = useState(false);
   const [verified, setVerified] = useState(false);
@@ -76,6 +75,10 @@ export function AccountGate({ children }: { children: ReactNode }) {
           data: { session },
         } = await supabase.auth.getSession();
         if (!alive || run !== generation) return;
+        if (!session) {
+          setVerified(false);
+          return;
+        }
         if (session?.user.id && activeAccount.current?.userId !== session.user.id) {
           const cached = readVerifiedAccount(session.user.id);
           activeAccount.current = cached;
@@ -101,11 +104,9 @@ export function AccountGate({ children }: { children: ReactNode }) {
         setAccount(result);
         rememberVerifiedAccount(result);
         setVerified(true);
-        setError(false);
       } catch {
         if (alive && run === generation) {
           setVerified(false);
-          if (!activeAccount.current) setError(true);
         }
       } finally {
         if (alive && run === generation) setLoading(false);
@@ -170,7 +171,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
         <p role="status">Carregando…</p>
       ) : (
         <>
-          {error && (
+          {!online && (
             <p role="alert" className="max-w-sm text-destructive">
               Não deu para conferir o acesso. Conecte à internet e tente novamente.
             </p>
@@ -225,7 +226,6 @@ export function AccountGate({ children }: { children: ReactNode }) {
           <p className="max-w-md text-sm text-muted-foreground">
             Seus sorteios ficam salvos na sua conta
           </p>
-          {!online && <p role="alert">Sem internet. Conecte para salvar.</p>}
         </>
       )}
     </div>

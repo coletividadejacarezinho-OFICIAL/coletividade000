@@ -20,6 +20,36 @@ beforeEach(() => {
   mocks.read.mockResolvedValue({ data: createSeedData(), revision: 2 });
 });
 afterEach(cleanup);
+it("recovers a committed winner on reopening even with only two participants", async () => {
+  const data = createSeedData();
+  const draw = data.draws[0];
+  if (!draw) throw new Error("Missing draw");
+  draw.names = ["Ana", "João"];
+  draw.pendingRemoval = "Ana";
+  draw.winners = [{ id: "winner", name: "Ana", at: 123 }];
+  mocks.read.mockResolvedValue({ data, revision: 2 });
+  mocks.write.mockResolvedValue(3);
+  render(<StoreProvider><Probe /></StoreProvider>);
+  await waitFor(() => expect(store?.current.names).toEqual(["João"]));
+  expect(store?.current.winners).toEqual(draw.winners);
+  expect(store?.current.pendingRemoval).toBeUndefined();
+});
+it("keeps failed removal confirmed data and retries on reconnect without a new spin", async () => {
+  const data = createSeedData();
+  const draw = data.draws[0];
+  if (!draw) throw new Error("Missing draw");
+  draw.names = ["Ana", "João"];
+  draw.pendingRemoval = "Ana";
+  mocks.read.mockResolvedValue({ data, revision: 2 });
+  mocks.write.mockRejectedValueOnce(Error("Network")).mockResolvedValue(3);
+  render(<StoreProvider><Probe /></StoreProvider>);
+  await waitFor(() => expect(mocks.write).toHaveBeenCalledOnce());
+  expect(store?.current.names).toEqual(["Ana", "João"]);
+  expect(store?.current.pendingRemoval).toBe("Ana");
+  await act(async () => window.dispatchEvent(new Event("online")));
+  await waitFor(() => expect(store?.current.names).toEqual(["João"]));
+  expect(mocks.write).toHaveBeenCalledTimes(2);
+});
 it("does not remove names, draws or merchants before Cloud confirms, or after failure", async () => {
   const data = createSeedData();
   data.merchants = [createMerchant({ name: "Loja" })];

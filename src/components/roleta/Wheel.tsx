@@ -5,6 +5,7 @@ import { indexAtPointer, mod, spinEase, targetRotation, randomFloat } from "@/li
 export interface WheelHandle {
   /** Spins until the pointer rests on `winner`. Resolves when the wheel stops. */
   spin: (names: string[], winner: number, durationMs: number, turns: number) => Promise<void>;
+  finish: () => void;
 }
 
 interface WheelProps {
@@ -139,6 +140,14 @@ export function Wheel({ names, idle, celebrating, logoSrc, onTick, ref }: WheelP
     resolve: () => void;
   } | null>(null);
 
+  const finish = () => {
+    const spin = spinRef.current;
+    if (!spin) return;
+    rotationRef.current = spin.to;
+    spinRef.current = null;
+    spin.resolve();
+  };
+
   idleRef.current = idle;
   celebratingRef.current = celebrating;
   onTickRef.current = onTick;
@@ -219,6 +228,7 @@ export function Wheel({ names, idle, celebrating, logoSrc, onTick, ref }: WheelP
     };
     raf = requestAnimationFrame(frame);
     return () => {
+      finish();
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
@@ -315,6 +325,7 @@ export function Wheel({ names, idle, celebrating, logoSrc, onTick, ref }: WheelP
   };
 
   useImperativeHandle(ref, () => ({
+    finish,
     spin: (spinNames, winner, durationMs, turns) =>
       new Promise<void>((resolve) => {
         namesRef.current = spinNames;

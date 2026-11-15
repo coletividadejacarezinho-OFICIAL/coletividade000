@@ -2,6 +2,12 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 const schema = readFileSync("drizzle/migrations/0002_individual_google_roleta.sql", "utf8");
 const grants = readFileSync("drizzle/migrations/0003_narrow_individual_account_grants.sql", "utf8");
+it("limits account video privileges to read, reserve and mark deletion", () => {
+  const videoGrants = readFileSync("drizzle/migrations/0007_restrict_video_operations.sql", "utf8");
+  expect(videoGrants).toContain("REVOKE ALL ON TABLE public.roleta_videos FROM PUBLIC, anon, authenticated");
+  const allowed = videoGrants.match(/GRANT (.+) ON TABLE public.roleta_videos TO authenticated/);
+  expect(allowed?.[1]?.split(", ")).toEqual(["SELECT", "INSERT", "UPDATE"]);
+});
 it("requires a verified Google identity for access", () => {
   expect(schema).toContain("u.email_confirmed_at IS NOT NULL");
   expect(schema).toContain("i.provider='google'");

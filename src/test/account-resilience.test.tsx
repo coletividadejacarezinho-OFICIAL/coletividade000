@@ -60,6 +60,24 @@ beforeEach(() => {
   });
 });
 afterEach(cleanup);
+it("does not verify access when no session exists", async () => {
+  mocks.session.mockResolvedValue({ data: { session: null } });
+  render(<AccountGate><Probe /></AccountGate>);
+  await screen.findByRole("button", { name: "Entrar com Google" });
+  expect(mocks.user).not.toHaveBeenCalled();
+  expect(mocks.enter).not.toHaveBeenCalled();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+it("shows the entry connection warning only offline", async () => {
+  Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
+  render(<AccountGate><Probe /></AccountGate>);
+  await screen.findByRole("alert");
+  expect(screen.getByRole("button", { name: "Entrar com Google" })).toBeDisabled();
+  Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
+  mocks.session.mockResolvedValue({ data: { session: null } });
+  await act(async () => window.dispatchEvent(new Event("online")));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
 it("keeps the mounted app through access-check network errors and retries", async () => {
   render(
     <AccountGate>

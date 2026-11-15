@@ -39,6 +39,7 @@ use the editor.
 - Backup restore validates every row and settings before showing a summary and awaiting explicit confirmation; only a confirmed Cloud save reports success.
 - `AccountGate` checks session and database access before mounting the existing app shell; database functions and storage policies independently authorize every operation, since UI gating is not security.
 - Winners are committed before wheel animation; a disconnect during animation cannot lose a selected winner.
+- Countdown cancellation happens before winner selection; background/unmount settles animation promises and releases the spin lock. Confirmed pending removals are recovered by the account store on refresh/reconnect, independent of participant count, so failures and restarts cannot strand them.
 - Pure draw logic (name parsing, fair random pick, wheel landing math, backup validation) lives in `src/lib/roleta.ts` with tests in `src/lib/roleta.test.ts` — keeps the fairness rules testable without the UI.
 - The wheel is drawn on a canvas (`src/components/roleta/Wheel.tsx`) and reads its colors from CSS tokens — canvas scales to 200 slices where DOM/SVG would not.
 - Sounds are synthesized with Web Audio in `src/lib/sound.ts`; never add third-party audio files.
