@@ -2,10 +2,12 @@
 
 # Vídeos privados por sete dias
 
-- [ ] Armazenamento privado, metadados por conta e limpeza automática independente do app.
-- [ ] Fila durável no aparelho, envio com progresso/reconexão e gravação menor.
-- [ ] Vídeos por sorteio e Meus vídeos; assistir, compartilhar, baixar e apagar.
-- [ ] Testar retenção, privacidade e envio; registrar limites e publicar quando necessário.
+- [x] Armazenamento privado, metadados por conta e limpeza automática agendada a cada hora.
+- [x] Fila durável no aparelho, envio com progresso/reconexão e gravação menor.
+- [x] Vídeos por sorteio e Meus vídeos; assistir, compartilhar, baixar e apagar.
+- [x] Testar retenção, privacidade e envio simulado; gravação/local no navegador.
+- [ ] Conferir envio real com a conta do solicitante: depende de login no preview (não há conta correspondente para sessão de teste).
+- [ ] Publicar a versão para disponibilizar a limpeza agendada no endereço publicado; vencimento bloqueia acesso após 7 dias, remoção física ocorre na execução horária seguinte.
 
 # Correção 1 de 3 — abertura e cópias seguras
 

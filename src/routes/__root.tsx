@@ -19,6 +19,7 @@ import { initInstallPrompt } from "@/lib/install";
 import { registerAppServiceWorker } from "@/lib/pwa";
 import { StoreProvider } from "@/lib/store";
 import { AccountGate } from "@/lib/account";
+import { VideoProvider } from "@/lib/video-store";
 
 function NotFoundComponent() {
   return (
@@ -155,12 +156,14 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AccountGate>
-        <StoreProvider>
-          <AppShell>
-            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-            <Outlet />
-          </AppShell>
-        </StoreProvider>
+        <VideoProvider>
+          <StoreProvider>
+            <AppShell>
+              {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+              <Outlet />
+            </AppShell>
+          </StoreProvider>
+        </VideoProvider>
       </AccountGate>
       <Toaster
         position="top-center"

@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as NomesRouteImport } from './routes/nomes'
 import { Route as SorteiosRouteImport } from './routes/sorteios'
 import { Route as SorteiosListaoRouteImport } from './routes/sorteios_.listao'
+import { Route as ApiPublicVideosCleanupRouteImport } from './routes/api/public/videos-cleanup'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +47,11 @@ const SorteiosListaoRoute = SorteiosListaoRouteImport.update({
   path: '/sorteios/listao',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicVideosCleanupRoute = ApiPublicVideosCleanupRouteImport.update({
+  id: '/api/public/videos-cleanup',
+  path: '/api/public/videos-cleanup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -54,6 +60,7 @@ export interface FileRoutesByFullPath {
   '/nomes': typeof NomesRoute
   '/sorteios': typeof SorteiosRoute
   '/sorteios/listao': typeof SorteiosListaoRoute
+  '/api/public/videos-cleanup': typeof ApiPublicVideosCleanupRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -62,6 +69,7 @@ export interface FileRoutesByTo {
   '/nomes': typeof NomesRoute
   '/sorteios': typeof SorteiosRoute
   '/sorteios/listao': typeof SorteiosListaoRoute
+  '/api/public/videos-cleanup': typeof ApiPublicVideosCleanupRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -71,13 +79,27 @@ export interface FileRoutesById {
   '/nomes': typeof NomesRoute
   '/sorteios': typeof SorteiosRoute
   '/sorteios_/listao': typeof SorteiosListaoRoute
+  '/api/public/videos-cleanup': typeof ApiPublicVideosCleanupRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/ajustes' | '/auth' | '/nomes' | '/sorteios' | '/sorteios/listao'
+    | '/'
+    | '/ajustes'
+    | '/auth'
+    | '/nomes'
+    | '/sorteios'
+    | '/sorteios/listao'
+    | '/api/public/videos-cleanup'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/ajustes' | '/auth' | '/nomes' | '/sorteios' | '/sorteios/listao'
+  to:
+    | '/'
+    | '/ajustes'
+    | '/auth'
+    | '/nomes'
+    | '/sorteios'
+    | '/sorteios/listao'
+    | '/api/public/videos-cleanup'
   id:
     | '__root__'
     | '/'
@@ -86,6 +108,7 @@ export interface FileRouteTypes {
     | '/nomes'
     | '/sorteios'
     | '/sorteios_/listao'
+    | '/api/public/videos-cleanup'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -95,6 +118,7 @@ export interface RootRouteChildren {
   NomesRoute: typeof NomesRoute
   SorteiosRoute: typeof SorteiosRoute
   SorteiosListaoRoute: typeof SorteiosListaoRoute
+  ApiPublicVideosCleanupRoute: typeof ApiPublicVideosCleanupRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -141,6 +165,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SorteiosListaoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/videos-cleanup': {
+      id: '/api/public/videos-cleanup'
+      path: '/api/public/videos-cleanup'
+      fullPath: '/api/public/videos-cleanup'
+      preLoaderRoute: typeof ApiPublicVideosCleanupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -151,6 +182,7 @@ const rootRouteChildren: RootRouteChildren = {
   NomesRoute: NomesRoute,
   SorteiosRoute: SorteiosRoute,
   SorteiosListaoRoute: SorteiosListaoRoute,
+  ApiPublicVideosCleanupRoute: ApiPublicVideosCleanupRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

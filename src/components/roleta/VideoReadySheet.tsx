@@ -12,8 +12,10 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { isMp4 } from "@/lib/video";
+import { uploadText, useVideos } from "@/lib/video-store";
 
 export interface ReadyVideo {
+  id?: string;
   blob: Blob;
   mimeType: string;
   fileName: string;
@@ -35,6 +37,7 @@ function download(url: string, fileName: string) {
 }
 
 export function VideoReadySheet({ video, onClose }: Props) {
+  const { statuses } = useVideos();
   const url = useMemo(() => (video ? URL.createObjectURL(video.blob) : null), [video]);
   useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
 
@@ -77,6 +80,11 @@ export function VideoReadySheet({ video, onClose }: Props) {
           <DrawerDescription className="text-muted-foreground">{video?.message}</DrawerDescription>
         </DrawerHeader>
         <div className="min-h-0 px-4">
+          {video?.id && (
+            <p role="status" className="mb-2 text-center text-sm font-bold text-gold">
+              {uploadText(statuses[video.id] ?? { state: "saved", progress: 100 })}
+            </p>
+          )}
           {url && (
             <video
               key={url}
@@ -91,6 +99,9 @@ export function VideoReadySheet({ video, onClose }: Props) {
               Este celular só grava em WebM, não em MP4. O WhatsApp pode não aceitar.
             </p>
           )}
+          <p className="mt-2 text-center text-xs text-muted-foreground">
+            Este vídeo fica na nuvem por 7 dias. Salve no celular se quiser guardar para sempre.
+          </p>
         </div>
         <DrawerFooter className="pb-safe gap-2">
           <Button variant="gold" size="xl" className="w-full" onClick={() => void share()}>

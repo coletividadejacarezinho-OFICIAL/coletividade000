@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { ConfirmButton } from "@/components/app/ConfirmButton";
+import { VideoLibrary } from "@/components/app/VideoLibrary";
 import { DrawForm, type DrawFormValues } from "@/components/app/DrawForm";
 import { ListaoShareSheet } from "@/components/app/ListaoShareSheet";
 import type { MerchantValues } from "@/components/app/MerchantFields";
@@ -230,6 +231,7 @@ function SorteiosPage() {
                       Apagar
                     </ConfirmButton>
                   </div>
+                  <VideoLibrary drawId={draw.id} />
                 </article>
               );
             })}

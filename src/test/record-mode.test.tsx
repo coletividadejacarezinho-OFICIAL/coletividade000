@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/store", () => ({ useStore: mocks.store }));
+vi.mock("@/lib/account", () => ({ useAccount: () => ({ userId: "test" }) }));
+vi.mock("@/lib/video-store", () => ({ useVideos: () => ({ enqueue: vi.fn() }) }));
 vi.mock("@/lib/recorder", () => ({
   canRecord: mocks.canRecord,
   startStageRecording: mocks.start,

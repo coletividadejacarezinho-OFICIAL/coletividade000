@@ -43,7 +43,8 @@ use the editor.
 - The wheel is drawn on a canvas (`src/components/roleta/Wheel.tsx`) and reads its colors from CSS tokens — canvas scales to 200 slices where DOM/SVG would not.
 - Sounds are synthesized with Web Audio in `src/lib/sound.ts`; never add third-party audio files.
 - Each bottom tab is its own route; the shared header/tab bar is `AppShell`, rendered in `__root.tsx`.
-- Video recording redraws the stage into a hidden 1080x1920 canvas (`src/components/roleta/stageCompositor.ts`) from elements marked `data-rec`; only marked stage elements enter the video — mark new stage content with `data-rec` or it won't be recorded.
+- Video recording redraws the stage into a portrait canvas (`stageCompositor.ts`) from elements marked `data-rec`; only marked elements enter the video.
+- Videos use private per-account Storage plus immutable metadata, an IndexedDB upload queue and resumable browser uploads; expiry blocks access immediately, hourly authenticated cleanup removes files through Storage API before metadata. Never delete draws during video cleanup.
 - Recording audio taps the shared Web Audio master into a MediaStream destination; the microphone connects only to that destination, never to the speakers (no echo). Logic lives in `src/lib/recorder.ts`; pure format/name/message helpers in `src/lib/video.ts` with tests.
 - The "Voz e câmera" camera is owned by the Roleta screen (`src/lib/camera.ts` + `CameraBubble`), not the recorder: the bubble is a `data-rec="camera"` video the compositor copies, so the camera can fail or flip without touching the recording.
 - Installable/offline app: static `public/manifest.webmanifest` + icons in `public/icons/`; offline via `vite-plugin-pwa` (generateSW, `outDir: dist/client` because Lovable publishes browser files from there). Pages are NetworkFirst with the precached "/" as fallback. Register the worker only through `src/lib/pwa.ts`, which refuses dev, iframes and Lovable preview hosts.

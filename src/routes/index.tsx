@@ -40,6 +40,9 @@ import {
 import { openCamera, stopStream, type Facing } from "@/lib/camera";
 import { canRecord, startStageRecording, type StageRecording } from "@/lib/recorder";
 import { useStore } from "@/lib/store";
+import { useVideos } from "@/lib/video-store";
+import { useAccount } from "@/lib/account";
+import { type SavedVideo } from "@/lib/video-library";
 import { cn } from "@/lib/utils";
 import {
   CAMERA_FAIL_MESSAGE,
@@ -77,6 +80,14 @@ interface WinnerShown {
 }
 
 function RoletaPage() {
+  const { userId } = useAccount();
+  const { enqueue } = useVideos();
+  const recMetadata = useRef<{
+    drawId: string;
+    title: string;
+    prize: string;
+    startedAt: number;
+  } | null>(null);
   const {
     current,
     data,
@@ -228,6 +239,12 @@ function RoletaPage() {
       setElapsed(0);
       setRecStart(Date.now());
       setRecording(true);
+      recMetadata.current = {
+        drawId: current.id,
+        title: current.title,
+        prize: current.prize,
+        startedAt: Date.now(),
+      };
       if (rec.micDenied) {
         toast("Sem o microfone: o vídeo vai gravar só a roleta e os sons do app.", {
           duration: 6000,
@@ -272,12 +289,38 @@ function RoletaPage() {
     recRef.current = null;
     try {
       const result = await rec.stop();
+      const metadata = recMetadata.current ?? {
+        drawId: current.id,
+        title: current.title,
+        prize: current.prize,
+        startedAt: recStart ?? Date.now(),
+      };
+      const id = crypto.randomUUID();
+      const recordedAt = Date.now();
+      const fileName = videoFileName(metadata.title, new Date(recordedAt), result.mimeType);
+      const mimeType = result.mimeType.split(";")[0] ?? "video/webm";
+      const video: SavedVideo = {
+        id,
+        userId,
+        drawId: metadata.drawId,
+        drawTitle: metadata.title,
+        prize: metadata.prize,
+        winnerName: recWinnerRef.current,
+        recordedAt,
+        duration: (recordedAt - metadata.startedAt) / 1000,
+        size: result.blob.size,
+        mimeType,
+        fileName,
+        storagePath: `${userId}/${id}.${mimeType === "video/mp4" ? "mp4" : "webm"}`,
+      };
       setReadyVideo({
+        id,
         blob: result.blob,
         mimeType: result.mimeType,
-        fileName: videoFileName(current.title, new Date(), result.mimeType),
-        message: shareMessage(current.title, recWinnerRef.current, current.prize),
+        fileName,
+        message: shareMessage(metadata.title, recWinnerRef.current, metadata.prize),
       });
+      void enqueue(video, result.blob);
     } catch {
       toast.error(UNSUPPORTED_MESSAGE, { duration: 7000 });
     } finally {

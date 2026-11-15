@@ -29,6 +29,20 @@
       "when": 1794776945088,
       "tag": "0003_narrow_individual_account_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794778360239,
+      "tag": "0004_private_draw_videos",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794778526001,
+      "tag": "0005_narrow_video_grants",
+      "breakpoints": true
     }
   ]
 }

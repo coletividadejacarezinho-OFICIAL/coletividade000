@@ -5,8 +5,8 @@ import { createStageCompositor } from "@/components/roleta/stageCompositor";
 import { getAudioGraph } from "./sound";
 import { pickMimeType } from "./video";
 
-export const VIDEO_WIDTH = 1080;
-export const VIDEO_HEIGHT = 1920;
+export const VIDEO_WIDTH = 720;
+export const VIDEO_HEIGHT = 1280;
 const FPS = 30;
 
 export interface RecordingResult {
@@ -98,8 +98,8 @@ export async function startStageRecording(opts: {
 
   const recorder = new MediaRecorder(stream, {
     mimeType: mime,
-    videoBitsPerSecond: 8_000_000,
-    audioBitsPerSecond: 128_000,
+    videoBitsPerSecond: 2_500_000,
+    audioBitsPerSecond: 96_000,
   });
   const chunks: Blob[] = [];
   recorder.ondataavailable = (e) => {

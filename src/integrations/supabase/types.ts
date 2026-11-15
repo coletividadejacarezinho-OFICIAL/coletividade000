@@ -62,6 +62,60 @@ export type Database = {
         }
         Relationships: []
       }
+      roleta_videos: {
+        Row: {
+          deleted_at: string | null
+          draw_id: string
+          draw_title: string
+          duration_seconds: number
+          expires_at: string
+          file_name: string
+          id: string
+          mime_type: string
+          prize: string
+          recorded_at: string
+          size_bytes: number
+          status: string
+          storage_path: string
+          user_id: string
+          winner_name: string | null
+        }
+        Insert: {
+          deleted_at?: string | null
+          draw_id: string
+          draw_title: string
+          duration_seconds: number
+          expires_at: string
+          file_name: string
+          id: string
+          mime_type: string
+          prize?: string
+          recorded_at: string
+          size_bytes: number
+          status?: string
+          storage_path: string
+          user_id: string
+          winner_name?: string | null
+        }
+        Update: {
+          deleted_at?: string | null
+          draw_id?: string
+          draw_title?: string
+          duration_seconds?: number
+          expires_at?: string
+          file_name?: string
+          id?: string
+          mime_type?: string
+          prize?: string
+          recorded_at?: string
+          size_bytes?: number
+          status?: string
+          storage_path?: string
+          user_id?: string
+          winner_name?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           role: string

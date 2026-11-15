@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { ConfirmButton } from "@/components/app/ConfirmButton";
 import { AccountSettings } from "@/components/app/AccountSettings";
 import { AppVersionSettings } from "@/components/app/AppVersionSettings";
+import { VideoLibrary } from "@/components/app/VideoLibrary";
 import { RestoreBackupSheet } from "@/components/app/RestoreBackupSheet";
 import { INVALID_BACKUP_MESSAGE, parseBackup, type BackupPreview } from "@/lib/backup";
 import { Button } from "@/components/ui/button";
@@ -126,6 +127,7 @@ function AjustesPage() {
       <div className="space-y-6 p-4 pb-8">
         <AccountSettings />
         <AppVersionSettings />
+        <VideoLibrary />
         <Section title="Instalar no celular">
           <div className="space-y-3 p-4">
             {install.installed ? (
