@@ -13,14 +13,14 @@ import {
 export const LIST_W = 1080;
 export const LIST_H = 1920;
 const M = 64; // side margin
-const DISPLAY = '"Lilita One", "Nunito", system-ui, sans-serif';
-const SANS = '"Nunito", system-ui, sans-serif';
+export const DISPLAY = '"Lilita One", "Nunito", system-ui, sans-serif';
+export const SANS = '"Nunito", system-ui, sans-serif';
 
 export interface ListImageInfo extends ListInfo {
   merchantLogo?: string | undefined;
 }
 
-function loadImage(src: string): Promise<HTMLImageElement | null> {
+export function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => resolve(img);
@@ -29,7 +29,7 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   });
 }
 
-function roundRect(
+export function roundRect(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -48,7 +48,7 @@ function roundRect(
 }
 
 /** Cuts text with "…" so it fits maxWidth with the current font. */
-function fit(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
+export function fit(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
   if (ctx.measureText(text).width <= maxWidth) return text;
   let lo = 0;
   let hi = text.length;
@@ -61,7 +61,7 @@ function fit(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): str
 }
 
 /** Up to `max` lines; the last one ends with "…" if it still doesn't fit. */
-function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, max: number) {
+export function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, max: number) {
   const words = text.split(/\s+/).filter(Boolean);
   const lines: string[] = [];
   let line = "";
@@ -82,7 +82,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, max
   return lines.slice(0, max).map((l, i, all) => (i === all.length - 1 ? fit(ctx, l, maxWidth) : l));
 }
 
-function palette() {
+export function palette() {
   const css = getComputedStyle(document.documentElement);
   const v = (n: string) => css.getPropertyValue(n).trim();
   return {
@@ -102,9 +102,9 @@ function palette() {
   };
 }
 
-type Pal = ReturnType<typeof palette>;
+export type Pal = ReturnType<typeof palette>;
 
-function goldFill(ctx: CanvasRenderingContext2D, pal: Pal, y0: number, y1: number) {
+export function goldFill(ctx: CanvasRenderingContext2D, pal: Pal, y0: number, y1: number) {
   const g = ctx.createLinearGradient(0, y0, 0, y1);
   g.addColorStop(0, pal.goldBright);
   g.addColorStop(0.45, pal.gold);
@@ -112,7 +112,7 @@ function goldFill(ctx: CanvasRenderingContext2D, pal: Pal, y0: number, y1: numbe
   return g;
 }
 
-function background(ctx: CanvasRenderingContext2D, pal: Pal) {
+export function background(ctx: CanvasRenderingContext2D, pal: Pal) {
   const lin = ctx.createLinearGradient(0, 0, 0, LIST_H);
   lin.addColorStop(0, pal.top);
   lin.addColorStop(1, pal.bottom);

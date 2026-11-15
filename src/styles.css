@@ -53,6 +53,8 @@
   --color-field: var(--field);
   --color-rec: var(--rec);
   --color-cream: var(--cream);
+  --color-silver: var(--silver);
+  --color-bronze: var(--bronze);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -80,6 +82,9 @@
   --cream: oklch(0.99 0.004 290); /* main light text: white */
   --field: oklch(0.255 0.09 290.2); /* #24174a */
   --rec: oklch(0.716 0.181 13.8); /* #ff6b81 */
+  /* Listão medals (gold uses --gold) */
+  --silver: oklch(0.86 0.02 280);
+  --bronze: oklch(0.68 0.12 55);
 
   /* Wheel slices (festive multicolor) and their label color */
   --slice-1: oklch(0.725 0.175 349.8); /* pink */

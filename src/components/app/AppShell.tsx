@@ -65,7 +65,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 to={to}
                 aria-disabled={locked}
                 className="group flex flex-col items-center gap-0.5 py-2 text-muted-foreground data-[status=active]:text-gold"
-                activeOptions={{ exact: true }}
+                activeOptions={{ exact: to === "/" }}
               >
                 <span className="flex h-8 w-14 items-center justify-center rounded-full transition-colors group-data-[status=active]:bg-primary/15">
                   <Icon className="h-6 w-6" strokeWidth={2.2} />

@@ -1,18 +1,22 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { format } from "date-fns";
-import { AtSign, MapPin, Pencil, Plus, Store, Trophy } from "lucide-react";
+import { AtSign, ChevronRight, MapPin, Pencil, Plus, Store, Trophy } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { ConfirmButton } from "@/components/app/ConfirmButton";
 import { DrawForm, type DrawFormValues } from "@/components/app/DrawForm";
+import { ListaoShareSheet } from "@/components/app/ListaoShareSheet";
 import type { MerchantValues } from "@/components/app/MerchantFields";
 import { MerchantForm } from "@/components/app/MerchantForm";
 import { MerchantLogo } from "@/components/app/MerchantLogo";
+import { WhatsAppIcon } from "@/components/app/WhatsAppIcon";
 import { Button } from "@/components/ui/button";
+import { LISTAO_TITLE, LISTAO_TOP_TITLE, companiesLabel } from "@/lib/listao";
 import { shortDate } from "@/lib/lista";
 import { createDraw, createMerchant, findMerchant, type Draw, type Merchant } from "@/lib/roleta";
 import { useStore } from "@/lib/store";
+import { useListao } from "@/lib/useListao";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/sorteios")({
@@ -75,6 +79,8 @@ function SorteiosPage() {
   return (
     <div className="h-full overflow-y-auto overscroll-contain">
       <div className="space-y-4 p-4">
+        <ListaoCard />
+
         <div
           role="tablist"
           aria-label="Mostrar"
@@ -234,6 +240,58 @@ function SorteiosPage() {
   );
 }
 
+function ListaoCard() {
+  const { entries, today } = useListao();
+  const [shareOpen, setShareOpen] = useState(false);
+  const n = entries.length;
+  const top = entries[0];
+  return (
+    <section className="rounded-3xl border-2 border-gold bg-gradient-stage p-4 shadow-gold">
+      <Link
+        to="/sorteios/listao"
+        className="flex items-center gap-3"
+        aria-label={`Abrir o ${LISTAO_TITLE}`}
+      >
+        <span className="shrink-0 text-4xl leading-none" aria-hidden>
+          🎉
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-display text-[1.65rem] leading-tight text-gradient-gold">
+            {LISTAO_TITLE}
+          </h2>
+          <p className="text-base font-extrabold text-cream">
+            {n > 0 ? `${companiesLabel(n)} no Listão agora` : "Nenhuma empresa ainda"}
+          </p>
+          {top && (
+            <p className="truncate text-sm font-bold text-muted-foreground">
+              {LISTAO_TOP_TITLE}: <span className="text-gold-bright">{top.merchant.name}</span>
+            </p>
+          )}
+        </div>
+        <ChevronRight className="h-8 w-8 shrink-0 text-gold" />
+      </Link>
+      {n > 0 && (
+        <>
+          <Button
+            variant="gold"
+            size="touch"
+            className="mt-3 w-full text-lg"
+            onClick={() => setShareOpen(true)}
+          >
+            <WhatsAppIcon /> Divulgar no grupo
+          </Button>
+          <ListaoShareSheet
+            open={shareOpen}
+            onOpenChange={setShareOpen}
+            entries={entries}
+            today={today}
+          />
+        </>
+      )}
+    </section>
+  );
+}
+
 function MerchantsArea() {
   const { data, addMerchant, updateMerchant, deleteMerchant } = useStore();
   const [open, setOpen] = useState(false);
@@ -277,10 +335,7 @@ function MerchantsArea() {
       {data.merchants.map((m) => {
         const uses = data.draws.filter((d) => d.merchantId === m.id).length;
         return (
-          <article
-            key={m.id}
-            className="rounded-3xl border border-border bg-card p-4 shadow-card"
-          >
+          <article key={m.id} className="rounded-3xl border border-border bg-card p-4 shadow-card">
             <div className="flex items-center gap-3">
               <MerchantLogo logo={m.logo} name={m.name} className="h-16 w-16" />
               <div className="min-w-0 flex-1">
