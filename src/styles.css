@@ -85,9 +85,11 @@
   /* Listão medals (gold uses --gold) */
   --silver: oklch(0.86 0.02 280);
   --bronze: oklch(0.68 0.12 55);
-  --google-bg: #131314;
-  --google-border: #8e918f;
-  --google-text: #e3e3e3;
+  --google-bg: #ffffff;
+  --google-border: #747775;
+  --google-text: #1f1f1f;
+  --google-shadow: 0 0 24px -6px oklch(0.859 0.158 85.8 / 45%), 0 8px 16px -8px oklch(0 0 0 / 45%);
+  --google-shadow-pressed: 0 0 30px -2px oklch(0.859 0.158 85.8 / 65%), 0 3px 8px -4px oklch(0 0 0 / 45%);
 
   /* Wheel slices (festive multicolor) and their label color */
   --slice-1: oklch(0.725 0.175 349.8); /* pink */
@@ -195,15 +197,47 @@
   }
 }
 
-.google-sign-in {
+.google-sign-in,
+.google-sign-in:hover {
   background: var(--google-bg);
   color: var(--google-text);
   border: 1px solid var(--google-border);
-  padding: 0 12px;
-  gap: 10px;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
+  width: calc(100% - 48px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  max-width: 448px;
+  height: 64px;
+  flex-shrink: 0;
+  margin-top: 12px;
+  border-radius: 999px;
+  padding: 0 20px;
+  gap: 14px;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 700;
+  box-shadow: var(--google-shadow);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.google-sign-in svg {
+  width: 28px;
+  height: 28px;
+}
+
+.google-sign-in:active:not(:disabled) {
+  transform: translateY(2px) scale(0.98);
+  box-shadow: var(--google-shadow-pressed);
+}
+
+.google-sign-in[aria-busy="true"] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .google-sign-in {
+    transition: none;
+  }
+  .google-sign-in:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 @utility font-display {
