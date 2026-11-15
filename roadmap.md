@@ -1,5 +1,12 @@
 # Login Google e nuvem
 
+# Vídeos privados por sete dias
+
+- [ ] Armazenamento privado, metadados por conta e limpeza automática independente do app.
+- [ ] Fila durável no aparelho, envio com progresso/reconexão e gravação menor.
+- [ ] Vídeos por sorteio e Meus vídeos; assistir, compartilhar, baixar e apagar.
+- [ ] Testar retenção, privacidade e envio; registrar limites e publicar quando necessário.
+
 # Correção 1 de 3 — abertura e cópias seguras
 
 - [x] Abrir com logo indisponível sem perder a referência da imagem.
