@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { formatElapsed, pickMimeType, shareMessage, videoFileName } from "./video";
+import { createSeedData, reviveData, type AppData } from "./roleta";
+import {
+  CAMERA_FAIL_MESSAGE,
+  formatElapsed,
+  pickMimeType,
+  shareMessage,
+  sideForCenter,
+  videoFileName,
+} from "./video";
 
 describe("vídeo do sorteio", () => {
   it("prefere MP4 quando o celular aceita", () => {
@@ -32,5 +40,44 @@ describe("vídeo do sorteio", () => {
   it("mostra o tempo de gravação como 00:12", () => {
     expect(formatElapsed(12)).toBe("00:12");
     expect(formatElapsed(125.7)).toBe("02:05");
+  });
+
+  it("arrastar a bolinha da câmera leva para o canto do lado onde o dedo soltou", () => {
+    expect(sideForCenter(80, 0, 360)).toBe("left");
+    expect(sideForCenter(300, 0, 360)).toBe("right");
+    expect(sideForCenter(250, 100, 360)).toBe("left");
+  });
+
+  it("avisa com a frase certa quando a câmera não abre", () => {
+    expect(CAMERA_FAIL_MESSAGE).toBe("Não deu para abrir a câmera. Vou gravar só a voz");
+  });
+});
+
+describe("escolha de gravação lembrada no celular", () => {
+  it("começa em Só a voz, com a bolinha no canto de cima à esquerda", () => {
+    const data = createSeedData();
+    expect(data.settings.recordMode).toBe("voice");
+    expect(data.settings.cameraSide).toBe("left");
+  });
+
+  it("guarda a última escolha e o lado da bolinha", () => {
+    const data = createSeedData();
+    const saved = JSON.parse(
+      JSON.stringify({
+        ...data,
+        settings: { ...data.settings, recordMode: "camera", cameraSide: "right" },
+      }),
+    ) as AppData;
+    const back = reviveData(saved);
+    expect(back.settings.recordMode).toBe("camera");
+    expect(back.settings.cameraSide).toBe("right");
+  });
+
+  it("dados antigos ou estranhos voltam para Só a voz", () => {
+    const data = createSeedData();
+    const odd = { ...data, settings: { ...data.settings, recordMode: "xyz", cameraSide: 3 } };
+    const back = reviveData(odd as unknown as AppData);
+    expect(back.settings.recordMode).toBe("voice");
+    expect(back.settings.cameraSide).toBe("left");
   });
 });

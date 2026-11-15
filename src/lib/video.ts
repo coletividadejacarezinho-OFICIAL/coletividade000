@@ -3,6 +3,17 @@
 export const UNSUPPORTED_MESSAGE =
   "Este celular não grava por aqui. Use a gravação de tela do próprio celular.";
 
+export const CAMERA_FAIL_MESSAGE = "Não deu para abrir a câmera. Vou gravar só a voz";
+
+/** Where the camera bubble lands after a drag: the half of the stage its center is in. */
+export function sideForCenter(
+  centerX: number,
+  stageLeft: number,
+  stageWidth: number,
+): "left" | "right" {
+  return centerX < stageLeft + stageWidth / 2 ? "left" : "right";
+}
+
 /** MP4 first (WhatsApp accepts it best), then WebM as a last resort. */
 export const MIME_CANDIDATES = [
   'video/mp4;codecs="avc1.42E01E, mp4a.40.2"',

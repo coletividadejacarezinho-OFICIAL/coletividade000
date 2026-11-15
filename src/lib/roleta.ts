@@ -47,7 +47,14 @@ export interface Settings {
   idleSpin: boolean;
   allowDuplicates: boolean;
   countdown: boolean;
+  /** Last choice in "Como você quer gravar?". */
+  recordMode: RecordMode;
+  /** Top corner of the stage where the camera bubble sits. */
+  cameraSide: CameraSide;
 }
+
+export type RecordMode = "voice" | "camera";
+export type CameraSide = "left" | "right";
 
 export interface AppData {
   version: 1;
@@ -65,6 +72,8 @@ export const DEFAULT_SETTINGS: Settings = {
   idleSpin: true,
   allowDuplicates: false,
   countdown: true,
+  recordMode: "voice",
+  cameraSide: "left",
 };
 
 /** Countdown shown before the wheel spins: one step per second, then the spin starts. */
@@ -323,6 +332,15 @@ function reviveMerchant(m: Partial<Merchant>): Merchant | null {
   };
 }
 
+function reviveSettings(value: Partial<Settings> | undefined): Settings {
+  const merged = { ...DEFAULT_SETTINGS, ...(value ?? {}) };
+  return {
+    ...merged,
+    recordMode: merged.recordMode === "camera" ? "camera" : "voice",
+    cameraSide: merged.cameraSide === "right" ? "right" : "left",
+  };
+}
+
 export function reviveData(value: AppData): AppData {
   const merchants = (Array.isArray(value.merchants) ? value.merchants : [])
     .map((m) => reviveMerchant(m))
@@ -331,7 +349,7 @@ export function reviveData(value: AppData): AppData {
   return normalizeData({
     version: 1,
     currentDrawId: value.currentDrawId,
-    settings: { ...DEFAULT_SETTINGS, ...(value.settings ?? {}) },
+    settings: reviveSettings(value.settings),
     merchants,
     draws: value.draws.map((d) => ({
       ...createDraw(),

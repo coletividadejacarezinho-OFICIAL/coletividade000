@@ -7,7 +7,9 @@ import { toast } from "sonner";
 
 import logo from "@/assets/logo.png";
 import { Wheel, type WheelHandle } from "@/components/roleta/Wheel";
+import { CameraBubble } from "@/components/roleta/CameraBubble";
 import { QuickPrizeSheet } from "@/components/roleta/QuickPrizeSheet";
+import { RecordModeSheet } from "@/components/roleta/RecordModeSheet";
 import { VideoReadySheet, type ReadyVideo } from "@/components/roleta/VideoReadySheet";
 import { launchConfetti } from "@/components/roleta/confetti";
 import { Button } from "@/components/ui/button";
@@ -22,6 +24,8 @@ import {
   randomIndex,
   removeFirst,
   turnsFor,
+  type CameraSide,
+  type RecordMode,
 } from "@/lib/roleta";
 import {
   playApplause,
@@ -33,10 +37,17 @@ import {
   unlockAudio,
   vibrate,
 } from "@/lib/sound";
+import { openCamera, stopStream, type Facing } from "@/lib/camera";
 import { canRecord, startStageRecording, type StageRecording } from "@/lib/recorder";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { UNSUPPORTED_MESSAGE, formatElapsed, shareMessage, videoFileName } from "@/lib/video";
+import {
+  CAMERA_FAIL_MESSAGE,
+  UNSUPPORTED_MESSAGE,
+  formatElapsed,
+  shareMessage,
+  videoFileName,
+} from "@/lib/video";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -66,7 +77,16 @@ interface WinnerShown {
 }
 
 function RoletaPage() {
-  const { current, data, spinning, setSpinning, recording, setRecording, updateDraw } = useStore();
+  const {
+    current,
+    data,
+    spinning,
+    setSpinning,
+    recording,
+    setRecording,
+    updateDraw,
+    updateSettings,
+  } = useStore();
   const settings = data.settings;
   const merchant = findMerchant(data, current.merchantId);
   const settingsRef = useRef(settings);
@@ -87,6 +107,10 @@ function RoletaPage() {
   const [readyVideo, setReadyVideo] = useState<ReadyVideo | null>(null);
   const [countStep, setCountStep] = useState<number | null>(null);
   const [quickOpen, setQuickOpen] = useState(false);
+  const [modeOpen, setModeOpen] = useState(false);
+  const [cam, setCam] = useState<{ stream: MediaStream; facing: Facing } | null>(null);
+  const camRef = useRef<MediaStream | null>(null);
+  const [flipping, setFlipping] = useState(false);
   const countTimers = useRef<number[]>([]);
   const mountedRef = useRef(true);
 
@@ -130,29 +154,75 @@ function RoletaPage() {
     return () => window.clearInterval(id);
   }, [recStart]);
 
-  // leaving the screen never leaves a recording running
+  const showCamera = (stream: MediaStream | null, facing: Facing) => {
+    camRef.current = stream;
+    if (!stream) {
+      setCam(null);
+      return;
+    }
+    // if the phone takes the camera away, the bubble goes and the voice keeps recording
+    stream.getVideoTracks()[0]?.addEventListener("ended", () => {
+      if (camRef.current === stream) showCamera(null, facing);
+    });
+    setCam({ stream, facing });
+  };
+
+  const closeCamera = () => {
+    stopStream(camRef.current);
+    showCamera(null, "user");
+  };
+
+  // leaving the screen never leaves a recording (or the camera) running
   useEffect(
     () => () => {
       recRef.current?.cancel();
       recRef.current = null;
+      stopStream(camRef.current);
+      camRef.current = null;
       setRecording(false);
     },
     [setRecording],
   );
 
-  const startRecording = async () => {
+  const askRecordMode = () => {
+    if (busy || recording) return;
+    if (!stageRef.current || !canRecord()) {
+      toast.error(UNSUPPORTED_MESSAGE, { duration: 7000 });
+      return;
+    }
+    setModeOpen(true);
+  };
+
+  const chooseRecordMode = (mode: RecordMode) => {
+    setModeOpen(false);
+    if (mode !== settingsRef.current.recordMode) updateSettings({ recordMode: mode });
+    void startRecording(mode);
+  };
+
+  const startRecording = async (mode: RecordMode) => {
     if (busy || recording) return;
     if (!stageRef.current || !canRecord()) {
       toast.error(UNSUPPORTED_MESSAGE, { duration: 7000 });
       return;
     }
     setBusy(true);
+    let camera: MediaStream | null = null;
     try {
       unlockAudio(settingsRef.current.volume);
+      if (mode === "camera") {
+        camera = await openCamera("user");
+        if (!camera) toast(CAMERA_FAIL_MESSAGE, { duration: 6000 });
+      }
       const rec = await startStageRecording({
         stage: stageRef.current,
         confetti: confettiRef.current,
       });
+      if (!mountedRef.current) {
+        rec.cancel();
+        stopStream(camera);
+        return;
+      }
+      showCamera(camera, "user");
       recRef.current = rec;
       recWinnerRef.current = null;
       setElapsed(0);
@@ -164,10 +234,35 @@ function RoletaPage() {
         });
       }
     } catch {
+      stopStream(camera);
       toast.error(UNSUPPORTED_MESSAGE, { duration: 7000 });
     } finally {
       setBusy(false);
     }
+  };
+
+  const flipCamera = async () => {
+    if (!cam || flipping) return;
+    setFlipping(true);
+    const from = cam.facing;
+    const to: Facing = from === "user" ? "environment" : "user";
+    // many phones can't open both cameras at once: close this one first
+    stopStream(cam.stream);
+    camRef.current = null;
+    let stream = await openCamera(to);
+    let facing = to;
+    if (!stream) {
+      stream = await openCamera(from);
+      facing = from;
+      if (stream) toast("Não deu para trocar de câmera.", { duration: 4000 });
+    }
+    if (!recRef.current || !mountedRef.current) {
+      stopStream(stream);
+    } else {
+      showCamera(stream, facing);
+      if (!stream) toast(CAMERA_FAIL_MESSAGE, { duration: 6000 });
+    }
+    setFlipping(false);
   };
 
   const stopRecording = async () => {
@@ -186,6 +281,7 @@ function RoletaPage() {
     } catch {
       toast.error(UNSUPPORTED_MESSAGE, { duration: 7000 });
     } finally {
+      closeCamera();
       setRecording(false);
       setRecStart(null);
       setBusy(false);
@@ -281,11 +377,24 @@ function RoletaPage() {
         >
           {recording && (
             <span
-              className="absolute right-[3cqw] top-[2cqh] z-30 animate-rec-blink rounded-full bg-destructive px-3 py-1 text-sm font-extrabold tabular-nums text-destructive-foreground shadow-card"
+              className={cn(
+                "absolute top-[2cqh] z-30 animate-rec-blink rounded-full bg-destructive px-3 py-1 text-sm font-extrabold tabular-nums text-destructive-foreground shadow-card",
+                cam && settings.cameraSide === "right" ? "left-[3cqw]" : "right-[3cqw]",
+              )}
               role="status"
             >
               ● {formatElapsed(elapsed)}
             </span>
+          )}
+          {cam && (
+            <CameraBubble
+              stream={cam.stream}
+              mirrored={cam.facing === "user"}
+              side={settings.cameraSide}
+              onSideChange={(side: CameraSide) => updateSettings({ cameraSide: side })}
+              onFlip={() => void flipCamera()}
+              flipping={flipping}
+            />
           )}
           <img
             data-rec="img"
@@ -493,7 +602,7 @@ function RoletaPage() {
             size="xl"
             className="px-4"
             disabled={spinning || busy}
-            onClick={() => void startRecording()}
+            onClick={askRecordMode}
           >
             <Video /> Gravar
           </Button>
@@ -528,6 +637,12 @@ function RoletaPage() {
 
       <VideoReadySheet video={readyVideo} onClose={() => setReadyVideo(null)} />
       <QuickPrizeSheet open={quickOpen} onOpenChange={setQuickOpen} />
+      <RecordModeSheet
+        open={modeOpen}
+        onOpenChange={setModeOpen}
+        last={settings.recordMode}
+        onChoose={chooseRecordMode}
+      />
     </div>
   );
 }

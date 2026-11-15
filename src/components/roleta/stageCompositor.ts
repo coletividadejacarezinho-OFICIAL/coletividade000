@@ -253,6 +253,30 @@ export function createStageCompositor({ stage, confetti, width, height }: Opts):
     ctx.restore();
   };
 
+  // camera bubble: round, filled like object-cover, mirrored for the front camera
+  const drawCamera = (el: HTMLVideoElement, origin: DOMRect, k: number) => {
+    if (el.readyState < 2 || el.videoWidth === 0) return;
+    const r = el.getBoundingClientRect();
+    const x = (r.left - origin.left) * k;
+    const y = (r.top - origin.top) * k;
+    const w = r.width * k;
+    const h = r.height * k;
+    const s = Math.max(w / el.videoWidth, h / el.videoHeight);
+    const dw = el.videoWidth * s;
+    const dh = el.videoHeight * s;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x + w / 2, y + h / 2, Math.min(w, h) / 2, 0, TAU);
+    ctx.clip();
+    if (el.dataset["mirror"] === "1") {
+      ctx.translate(x + w / 2, 0);
+      ctx.scale(-1, 1);
+      ctx.translate(-(x + w / 2), 0);
+    }
+    ctx.drawImage(el, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    ctx.restore();
+  };
+
   const draw = () => {
     const origin = stage.getBoundingClientRect();
     if (origin.width === 0) return;
@@ -278,6 +302,7 @@ export function createStageCompositor({ stage, confetti, width, height }: Opts):
       else if (kind === "pointer") drawPointer(el, origin, k);
       else if (kind === "countdown") drawCountdown(el, origin, k);
       else if (kind === "logo" && el instanceof HTMLImageElement) drawLogo(el, origin, k);
+      else if (kind === "camera" && el instanceof HTMLVideoElement) drawCamera(el, origin, k);
       else if (kind === "img" || kind === "canvas") {
         const r = el.getBoundingClientRect();
         const src = el as HTMLImageElement | HTMLCanvasElement;
