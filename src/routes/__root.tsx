@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppShell } from "@/components/app/AppShell";
 import { Toaster } from "@/components/ui/sonner";
+import { initAutoFullscreen } from "@/lib/fullscreen";
 import { initInstallPrompt } from "@/lib/install";
 import { registerAppServiceWorker } from "@/lib/pwa";
 import { StoreProvider } from "@/lib/store";
@@ -91,6 +92,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "Roleta Coletividade" },
       { name: "description", content: "Roleta de sorteio do grupo Coletividade Jacarezinho PR." },
       { name: "theme-color", content: "#1a1033" },
+      { name: "color-scheme", content: "dark" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
@@ -127,7 +129,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR">
+    // Night purple painted before the stylesheet arrives, so the installed app never flashes white.
+    <html lang="pt-BR" style={{ backgroundColor: "#1a1033", colorScheme: "dark" }}>
       <head>
         <HeadContent />
       </head>
@@ -144,6 +147,7 @@ function RootComponent() {
 
   useEffect(() => {
     initInstallPrompt();
+    initAutoFullscreen();
     void registerAppServiceWorker();
   }, []);
 
@@ -156,6 +160,8 @@ function RootComponent() {
         </AppShell>
         <Toaster
           position="top-center"
+          offset={{ top: "calc(env(safe-area-inset-top) + 16px)" }}
+          mobileOffset={{ top: "calc(env(safe-area-inset-top) + 16px)" }}
           theme="dark"
           style={
             {

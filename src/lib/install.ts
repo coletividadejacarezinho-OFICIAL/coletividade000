@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { enterFullscreen } from "./fullscreen";
+
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
@@ -105,13 +107,7 @@ export function useFullscreen() {
         await document.exitFullscreen();
         return true;
       }
-      if (typeof document.documentElement.requestFullscreen !== "function") return false;
-      await document.documentElement.requestFullscreen({ navigationUI: "hide" });
-      const orientation = screen.orientation as ScreenOrientation & {
-        lock?: (o: "portrait") => Promise<void>;
-      };
-      await orientation.lock?.("portrait").catch(() => undefined);
-      return true;
+      return await enterFullscreen();
     } catch {
       return false;
     }

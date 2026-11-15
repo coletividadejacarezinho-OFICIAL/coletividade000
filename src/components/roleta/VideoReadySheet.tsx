@@ -69,7 +69,7 @@ export function VideoReadySheet({ video, onClose }: Props) {
       shouldScaleBackground={false}
       handleOnly
     >
-      <DrawerContent className="mx-auto max-h-[96dvh] max-w-xl">
+      <DrawerContent className="mx-auto max-w-xl">
         <DrawerHeader className="pb-2 text-left">
           <DrawerTitle className="font-display text-2xl font-normal text-gold">
             Vídeo do sorteio pronto

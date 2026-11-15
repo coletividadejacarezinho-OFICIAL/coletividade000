@@ -19,7 +19,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (!ready) {
     return (
-      <div className="flex h-dvh flex-col items-center justify-center gap-4 bg-gradient-stage">
+      <div className="pt-safe pb-safe flex h-dvh flex-col items-center justify-center gap-4 bg-gradient-stage">
         <img
           src={logo}
           alt="Coletividade Jacarezinho PR"
@@ -35,7 +35,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const count = current.names.length;
 
   return (
-    <div className="mx-auto flex h-dvh max-w-xl flex-col bg-background">
+    <div className="px-safe mx-auto flex h-dvh max-w-xl flex-col bg-background">
       <header className="pt-safe shrink-0 border-b border-border bg-gradient-bar">
         <div className="flex h-14 items-center gap-2.5 px-3">
           <img src={logo} alt="" width={36} height={36} className="h-9 w-9 shrink-0" />

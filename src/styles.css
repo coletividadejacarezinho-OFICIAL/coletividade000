@@ -175,8 +175,12 @@
     text-size-adjust: 100%;
   }
 
+  html,
   body {
     background-color: var(--color-background);
+  }
+
+  body {
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
@@ -230,6 +234,12 @@
 
 @utility pt-safe {
   padding-top: env(safe-area-inset-top);
+}
+
+/* Full screen: keep content clear of the front camera and rounded screen corners. */
+@utility px-safe {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 /* Portrait 9:16 stage (WhatsApp status format) that fits whatever space is left. */

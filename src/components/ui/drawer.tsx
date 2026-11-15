@@ -38,7 +38,8 @@ const DrawerContent = React.forwardRef<
     <DrawerPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto flex-col rounded-t-3xl border border-border bg-card",
+        // never taller than the screen minus the camera area; content stays above the system bar
+        "fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto max-h-[calc(100dvh-env(safe-area-inset-top)-1rem)] flex-col rounded-t-3xl border border-border bg-card pb-[env(safe-area-inset-bottom)]",
         className,
       )}
       {...props}

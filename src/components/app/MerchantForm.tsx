@@ -50,7 +50,7 @@ export function MerchantForm({ open, onOpenChange, editing, onSubmit }: Props) {
       shouldScaleBackground={false}
       repositionInputs={false}
     >
-      <DrawerContent className="mx-auto max-h-[94dvh] max-w-xl">
+      <DrawerContent className="mx-auto max-w-xl">
         <form
           className="flex min-h-0 flex-col"
           onSubmit={(e) => {
