@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Disc3, Gift, Settings, Users } from "lucide-react";
 import type { ReactNode } from "react";
 
-import logo from "@/assets/logo-coletividade.webp";
+import logo from "@/assets/logo.png";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
 

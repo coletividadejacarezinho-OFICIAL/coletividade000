@@ -5,7 +5,7 @@ import { Square, Video } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import logo from "@/assets/logo-coletividade.webp";
+import logo from "@/assets/logo.png";
 import { Wheel, type WheelHandle } from "@/components/roleta/Wheel";
 import { VideoReadySheet, type ReadyVideo } from "@/components/roleta/VideoReadySheet";
 import { launchConfetti } from "@/components/roleta/confetti";
