@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { MerchantPicker } from "@/components/app/MerchantPicker";
 import { Button } from "@/components/ui/button";
@@ -26,9 +26,9 @@ export interface DrawFormValues {
 
 interface DrawFormProps {
   open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onOpenChange: (open: boolean) => void | Promise<unknown>;
   editing?: Draw | null;
-  onSubmit: (values: DrawFormValues) => void;
+  onSubmit: (values: DrawFormValues) => void | Promise<unknown>;
 }
 
 const fresh = (): DrawFormValues => ({
@@ -41,6 +41,8 @@ const fresh = (): DrawFormValues => ({
 });
 
 export function DrawForm({ open, onOpenChange, editing, onSubmit }: DrawFormProps) {
+  const [saving, setSaving] = useState(false);
+  const lock = useRef(false);
   const [values, setValues] = useState<DrawFormValues>(fresh);
 
   useEffect(() => {
@@ -69,14 +71,22 @@ export function DrawForm({ open, onOpenChange, editing, onSubmit }: DrawFormProp
       <DrawerContent className="mx-auto max-w-xl">
         <form
           className="flex min-h-0 flex-col"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            onSubmit({
-              ...values,
-              title: values.title.trim() || "Enigma Premiado",
-              prize: values.prize.trim(),
-              date: /^\d{4}-\d{2}-\d{2}$/.test(values.date) ? values.date : toISODate(new Date()),
-            });
+            if (lock.current) return;
+            lock.current = true;
+            setSaving(true);
+            try {
+              await onSubmit({
+                ...values,
+                title: values.title.trim() || "Enigma Premiado",
+                prize: values.prize.trim(),
+                date: /^\d{4}-\d{2}-\d{2}$/.test(values.date) ? values.date : toISODate(new Date()),
+              });
+            } finally {
+              lock.current = false;
+              setSaving(false);
+            }
           }}
         >
           <DrawerHeader className="text-left">
@@ -166,8 +176,14 @@ export function DrawForm({ open, onOpenChange, editing, onSubmit }: DrawFormProp
             >
               Cancelar
             </Button>
-            <Button type="submit" variant="gold" size="touch" className="flex-1 text-lg">
-              {editing ? "Salvar" : "Criar"}
+            <Button
+              type="submit"
+              disabled={saving}
+              variant="gold"
+              size="touch"
+              className="flex-1 text-lg"
+            >
+              {saving ? "Salvando..." : editing ? "Salvar" : "Criar"}
             </Button>
           </DrawerFooter>
         </form>

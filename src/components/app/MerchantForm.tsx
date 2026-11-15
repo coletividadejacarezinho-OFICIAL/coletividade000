@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   EMPTY_MERCHANT,
@@ -19,12 +19,14 @@ import type { Merchant } from "@/lib/roleta";
 
 interface Props {
   open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onOpenChange: (open: boolean) => void | Promise<unknown>;
   editing?: Merchant | null;
-  onSubmit: (values: MerchantValues) => void;
+  onSubmit: (values: MerchantValues) => void | Promise<unknown>;
 }
 
 export function MerchantForm({ open, onOpenChange, editing, onSubmit }: Props) {
+  const [saving, setSaving] = useState(false);
+  const lock = useRef(false);
   const [values, setValues] = useState<MerchantValues>(EMPTY_MERCHANT);
 
   useEffect(() => {
@@ -53,9 +55,17 @@ export function MerchantForm({ open, onOpenChange, editing, onSubmit }: Props) {
       <DrawerContent className="mx-auto max-w-xl">
         <form
           className="flex min-h-0 flex-col"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            if (clean.name) onSubmit(clean);
+            if (lock.current) return;
+            lock.current = true;
+            setSaving(true);
+            try {
+              if (clean.name) await onSubmit(clean);
+            } finally {
+              lock.current = false;
+              setSaving(false);
+            }
           }}
         >
           <DrawerHeader className="text-left">
@@ -84,9 +94,9 @@ export function MerchantForm({ open, onOpenChange, editing, onSubmit }: Props) {
               variant="gold"
               size="touch"
               className="flex-1 text-lg"
-              disabled={!clean.name}
+              disabled={!clean.name || saving}
             >
-              Salvar
+              {saving ? "Salvando..." : "Salvar"}
             </Button>
           </DrawerFooter>
         </form>

@@ -1,10 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createSeedData } from "./roleta";
-const mocks = vi.hoisted(() => ({ rpc: vi.fn(), upload: vi.fn(), download: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  rpc: vi.fn(),
+  upload: vi.fn(),
+  download: vi.fn(),
+  remove: vi.fn(),
+}));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     rpc: mocks.rpc,
-    storage: { from: () => ({ upload: mocks.upload, download: mocks.download }) },
+    storage: {
+      from: () => ({ upload: mocks.upload, download: mocks.download, remove: mocks.remove }),
+    },
   },
 }));
 import { clearCloudImages, packCloudData, unpackCloudData, writeCloudData } from "./cloud-data";
@@ -13,6 +20,57 @@ beforeEach(() => {
   clearCloudImages();
 });
 describe("individual Cloud data", () => {
+  it("removes an old logo only after a confirmed save and never one still in use", async () => {
+    const data = createSeedData();
+    data.merchants = [
+      {
+        id: "shop",
+        name: "Loja",
+        logo: "storage:account-a/old.png",
+        address: "",
+        contact: "",
+        createdAt: 1,
+      },
+    ];
+    mocks.download.mockResolvedValue({ data: null, error: Error("unavailable") });
+    await unpackCloudData(data, "account-a");
+    mocks.rpc.mockResolvedValue({ data: null, error: Error("save failed") });
+    await expect(writeCloudData({ ...data, merchants: [] }, 1, "account-a")).rejects.toThrow();
+    expect(mocks.remove).not.toHaveBeenCalled();
+    mocks.rpc.mockResolvedValue({ data: 2, error: null });
+    await writeCloudData(data, 1, "account-a");
+    expect(mocks.remove).not.toHaveBeenCalled();
+    mocks.remove.mockResolvedValue({ error: null });
+    await writeCloudData({ ...data, merchants: [] }, 2, "account-a");
+    expect(mocks.remove).toHaveBeenCalledWith(["account-a/old.png"]);
+  });
+  it("cleans a replaced logo and retries failed cleanup on the next confirmed save", async () => {
+    const data = createSeedData();
+    data.merchants = [
+      {
+        id: "shop",
+        name: "Loja",
+        logo: "storage:account-a/old.png",
+        address: "",
+        contact: "",
+        createdAt: 1,
+      },
+    ];
+    mocks.download.mockResolvedValue({ data: null, error: Error("unavailable") });
+    await unpackCloudData(data, "account-a");
+    const next = {
+      ...data,
+      merchants: data.merchants.map((m) => ({ ...m, logo: "storage:account-a/new.png" })),
+    };
+    mocks.rpc.mockResolvedValue({ data: 2, error: null });
+    mocks.remove
+      .mockResolvedValueOnce({ error: Error("network") })
+      .mockResolvedValue({ error: null });
+    await expect(writeCloudData(next, 1, "account-a")).resolves.toBe(2);
+    await writeCloudData(next, 2, "account-a");
+    expect(mocks.remove).toHaveBeenCalledTimes(2);
+    expect(mocks.remove).toHaveBeenLastCalledWith(["account-a/old.png"]);
+  });
   it("keeps the complete document and private logo reference when a logo fails", async () => {
     const data = createSeedData();
     data.merchants = [

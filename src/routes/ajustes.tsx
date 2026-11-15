@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { CheckCircle2, Download, Expand, Shrink, Smartphone, Upload, Volume2 } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { ConfirmButton } from "@/components/app/ConfirmButton";
@@ -78,8 +78,33 @@ function ToggleRow({
 }
 
 function AjustesPage() {
-  const { data, updateSettings, replaceAll, eraseAll } = useStore();
+  const { data, updateSettings, replaceAll, eraseAll, canEdit } = useStore();
   const s = data.settings;
+  const [volumeDraft, setVolumeDraft] = useState<number | null>(null);
+  const [volumeSaving, setVolumeSaving] = useState(false);
+  const volumeLock = useRef(false);
+  const confirmedVolume = useRef(s.volume);
+  confirmedVolume.current = s.volume;
+  useEffect(() => () => setVolume(confirmedVolume.current), []);
+  const [backupSaving, setBackupSaving] = useState(false);
+  const backupLock = useRef(false);
+  useEffect(() => {
+    if (volumeDraft === null) setVolume(s.volume);
+  }, [s.volume, volumeDraft]);
+  const commitVolume = async (value: number) => {
+    if (volumeLock.current) return;
+    volumeLock.current = true;
+    setVolumeSaving(true);
+    try {
+      const saved = await updateSettings({ volume: value });
+      if (saved) confirmedVolume.current = value;
+      setVolume(saved ? value : s.volume);
+    } finally {
+      setVolumeDraft(null);
+      setVolumeSaving(false);
+      volumeLock.current = false;
+    }
+  };
   const fileRef = useRef<HTMLInputElement>(null);
   const [backupPreview, setBackupPreview] = useState<BackupPreview | null>(null);
   const install = useInstallState();
@@ -98,19 +123,29 @@ function AjustesPage() {
     }, 950);
   };
 
-  const saveBackup = () => {
-    const blob = new Blob([JSON.stringify({ ...data, backupCreatedAt: Date.now() }, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `roleta-coletividade-${format(new Date(), "yyyy-MM-dd-HHmm")}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 2000);
-    toast.success("Cópia salva no celular.");
+  const saveBackup = async () => {
+    if (backupLock.current) return;
+    backupLock.current = true;
+    setBackupSaving(true);
+    try {
+      const blob = new Blob([JSON.stringify({ ...data, backupCreatedAt: Date.now() }, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `roleta-coletividade-${format(new Date(), "yyyy-MM-dd-HHmm")}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+      toast("Procure a cópia na pasta Downloads");
+    } catch {
+      toast.error("Não deu para salvar. Tente de novo.");
+    } finally {
+      backupLock.current = false;
+      setBackupSaving(false);
+    }
   };
 
   const restoreBackup = async (file: File) => {
@@ -176,16 +211,19 @@ function AjustesPage() {
           <div className={cn("space-y-3 px-4 py-4", !s.sound && "opacity-50")}>
             <div className="flex items-center justify-between">
               <span className="text-lg font-bold">Volume</span>
-              <span className="font-display text-lg text-gold">{Math.round(s.volume * 100)}%</span>
+              <span className="font-display text-lg text-gold">
+                {Math.round((volumeDraft ?? s.volume) * 100)}%
+              </span>
             </div>
             <Slider
-              value={[Math.round(s.volume * 100)]}
+              value={[Math.round((volumeDraft ?? s.volume) * 100)]}
               min={0}
               max={100}
               step={5}
-              disabled={!s.sound}
+              disabled={!s.sound || !canEdit || volumeSaving}
+              onValueCommit={([v = 0]) => void commitVolume(v / 100)}
               onValueChange={([v = 0]) => {
-                updateSettings({ volume: v / 100 });
+                setVolumeDraft(v / 100);
                 setVolume(v / 100);
               }}
               aria-label="Volume"
@@ -242,8 +280,13 @@ function AjustesPage() {
 
         <Section title="Cópia de segurança">
           <div className="grid grid-cols-2 gap-2 p-4">
-            <Button variant="soft" size="touch" onClick={saveBackup}>
-              <Download /> Salvar cópia
+            <Button
+              variant="soft"
+              size="touch"
+              disabled={backupSaving}
+              onClick={() => void saveBackup()}
+            >
+              <Download /> {backupSaving ? "Salvando..." : "Salvar cópia"}
             </Button>
             <Button variant="soft" size="touch" onClick={() => fileRef.current?.click()}>
               <Upload /> Restaurar cópia
@@ -267,16 +310,20 @@ function AjustesPage() {
             <ConfirmButton
               size="touch"
               className="w-full text-lg"
-              confirmLabel="Toque de novo para apagar tudo"
+              disabled={!canEdit}
+              confirmLabel="Toque de novo para apagar"
+              confirmation="Isso apaga todos os sorteios, nomes e ganhadores. Os comércios e os ajustes continuam."
               onConfirm={async () => {
                 if (!(await eraseAll())) return;
-                toast("Tudo apagado.");
+                toast(
+                  "Todos os sorteios, nomes e ganhadores foram apagados. Os comércios e os ajustes continuam.",
+                );
               }}
             >
-              Apagar tudo
+              Apagar sorteios e nomes
             </ConfirmButton>
             <p className="mt-2 text-center text-sm text-muted-foreground">
-              Apaga todos os sorteios, nomes e ganhadores compartilhados na nuvem.
+              Isso apaga todos os sorteios, nomes e ganhadores. Os comércios e os ajustes continuam.
             </p>
           </div>
         </Section>

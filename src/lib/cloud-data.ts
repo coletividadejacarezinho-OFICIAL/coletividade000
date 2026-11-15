@@ -2,9 +2,13 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { isAppData, reviveData, type AppData } from "./roleta";
 
+const pendingCleanup = new Map<string, Set<string>>();
+const confirmedPaths = new Map<string, Set<string>>();
 const uploaded = new Map<string, string>();
 export function clearCloudImages() {
   uploaded.clear();
+  pendingCleanup.clear();
+  confirmedPaths.clear();
 }
 
 export async function packCloudData(data: AppData, userId: string): Promise<AppData> {
@@ -51,7 +55,9 @@ export async function unpackCloudData(value: unknown, userId: string): Promise<A
       }
     }),
   );
-  return reviveData({ ...value, merchants });
+  const result = reviveData({ ...value, merchants });
+  confirmedPaths.set(userId, logoPaths(value, userId));
+  return result;
 }
 
 export async function readCloudData(userId: string) {
@@ -67,6 +73,19 @@ export async function readCloudData(userId: string) {
   };
 }
 
+function logoPaths(data: AppData, userId: string): Set<string> {
+  return new Set(
+    data.merchants.flatMap((m) => {
+      const path = m.logo?.startsWith("storage:")
+        ? m.logo.slice(8)
+        : m.logo
+          ? uploaded.get(`${userId}:${m.logo}`)
+          : undefined;
+      return path ? [path] : [];
+    }),
+  );
+}
+
 export async function writeCloudData(data: AppData, revision: number, userId: string) {
   const packed = await packCloudData(data, userId);
   const { data: next, error } = await supabase.rpc("roleta_save", {
@@ -74,5 +93,24 @@ export async function writeCloudData(data: AppData, revision: number, userId: st
     new_payload: JSON.parse(JSON.stringify(packed)) as Json,
   });
   if (error) throw error;
+  const before = confirmedPaths.get(userId) ?? new Set<string>();
+  const after = logoPaths(packed, userId);
+  const cleanup = pendingCleanup.get(userId) ?? new Set<string>();
+  for (const path of before) if (!after.has(path)) cleanup.add(path);
+  for (const path of after) cleanup.delete(path);
+  confirmedPaths.set(userId, after);
+  pendingCleanup.set(userId, cleanup);
+  if (cleanup.size) {
+    const paths = [...cleanup];
+    try {
+      const result = await supabase.storage.from("merchant-logos").remove(paths);
+      if (!result.error) {
+        for (const path of paths) cleanup.delete(path);
+        for (const [key, path] of uploaded) if (paths.includes(path)) uploaded.delete(key);
+      }
+    } catch {
+      /* retry on the next confirmed save; never turn a confirmed save into failure */
+    }
+  }
   return next;
 }

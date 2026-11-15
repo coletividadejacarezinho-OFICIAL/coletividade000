@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { createSeedData, STORAGE_KEY } from "@/lib/roleta";
+import { createSeedData, createMerchant, STORAGE_KEY } from "@/lib/roleta";
 const mocks = vi.hoisted(() => ({ read: vi.fn(), write: vi.fn(), account: vi.fn() }));
 vi.mock("@/lib/account", () => ({ useAccount: mocks.account }));
 vi.mock("@/lib/cloud-data", () => ({ readCloudData: mocks.read, writeCloudData: mocks.write }));
@@ -20,6 +20,47 @@ beforeEach(() => {
   mocks.read.mockResolvedValue({ data: createSeedData(), revision: 2 });
 });
 afterEach(cleanup);
+it("does not remove names, draws or merchants before Cloud confirms, or after failure", async () => {
+  const data = createSeedData();
+  data.merchants = [createMerchant({ name: "Loja" })];
+  mocks.read.mockResolvedValue({ data, revision: 2 });
+  render(
+    <StoreProvider>
+      <Probe />
+    </StoreProvider>,
+  );
+  await screen.findByText(/Ana Paula/);
+  mocks.write.mockRejectedValue(Error("failed"));
+  await act(async () => {
+    await store?.updateDraw(data.currentDrawId, { names: [] });
+    await store?.deleteDraw(data.currentDrawId);
+    await store?.deleteMerchant(data.merchants[0]?.id ?? "missing");
+  });
+  expect(store?.current.names).toEqual(data.draws[0]?.names);
+  expect(store?.data.draws).toEqual(data.draws);
+  expect(store?.data.merchants).toEqual(data.merchants);
+});
+it("erase removes draws, names and winners but preserves merchants and settings", async () => {
+  const data = createSeedData();
+  data.merchants = [createMerchant({ name: "Loja" })];
+  data.settings.volume = 0.35;
+  mocks.read.mockResolvedValue({ data, revision: 2 });
+  mocks.write.mockResolvedValue(3);
+  render(
+    <StoreProvider>
+      <Probe />
+    </StoreProvider>,
+  );
+  await screen.findByText(/Ana Paula/);
+  await act(async () => {
+    await store?.eraseAll();
+  });
+  expect(store?.data.draws.some((d) => d.id === data.currentDrawId)).toBe(false);
+  expect(store?.current.names).toEqual([]);
+  expect(store?.current.winners).toEqual([]);
+  expect(store?.data.merchants).toEqual(data.merchants);
+  expect(store?.data.settings).toEqual(data.settings);
+});
 it("does not change participants or call Cloud while offline", async () => {
   render(
     <StoreProvider>

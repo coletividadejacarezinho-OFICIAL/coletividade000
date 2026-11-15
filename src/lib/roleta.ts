@@ -34,7 +34,7 @@ export interface Draw {
   names: string[];
   winners: Winner[];
   removeWinner: boolean;
-  /** Winner that must leave the wheel before the next spin. */
+  /** Winner already committed, awaiting removal when celebration finishes. */
   pendingRemoval?: string | undefined;
   createdAt: number;
 }
@@ -325,7 +325,11 @@ function reviveMerchant(m: Partial<Merchant>): Merchant | null {
   return {
     id: m.id,
     name: m.name,
-    logo: typeof m.logo === "string" && (m.logo.startsWith("data:image/") || m.logo.startsWith("storage:")) ? m.logo : undefined,
+    logo:
+      typeof m.logo === "string" &&
+      (m.logo.startsWith("data:image/") || m.logo.startsWith("storage:"))
+        ? m.logo
+        : undefined,
     address: typeof m.address === "string" ? m.address : "",
     contact: typeof m.contact === "string" ? m.contact : "",
     createdAt: typeof m.createdAt === "number" ? m.createdAt : Date.now(),
@@ -365,4 +369,15 @@ export function reviveData(value: AppData): AppData {
       removeWinner: d.removeWinner !== false,
     })),
   });
+}
+
+/** Complete a committed removal, preserving duplicate entries and winner history. */
+export function finishWinnerRemoval(draw: Draw): Partial<Draw> {
+  return {
+    names:
+      draw.removeWinner && draw.pendingRemoval
+        ? removeFirst(draw.names, draw.pendingRemoval)
+        : draw.names,
+    pendingRemoval: undefined,
+  };
 }

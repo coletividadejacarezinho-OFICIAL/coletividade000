@@ -1,5 +1,13 @@
 # Login Google e nuvem
 
+# Correção 3 de 3 — pequenos acertos
+
+- [x] Confirmar salvamentos antes de avisar/navegar; bloquear toques repetidos.
+- [x] Retirar ganhador após comemoração; corrigir 30 dias e atualização da arte.
+- [x] Salvar volume no fim do gesto; cópia offline; esclarecer apagar sorteios e nomes.
+- [x] Limpar logos sem uso e desativar autorização antiga; 131 testes passaram.
+- [ ] Validar acertos com conta conectada: precisa entrar no preview; ainda não existe conta correspondente ao solicitante.
+
 # Correção 2 de 3 — gravação segura
 
 - [x] Encerrar microfone/câmera em paradas, erros e saída; cancelar permissões pendentes.

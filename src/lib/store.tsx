@@ -225,13 +225,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         toast.error(
           message.includes("Conflict")
             ? "Sua conta alterou os dados em outra tela. Confira e tente novamente."
-            : "Não foi possível salvar. Conecte à internet e tente novamente.",
+            : "Não deu para salvar. Tente de novo.",
         );
         return false;
       } finally {
         writing.current = false;
         setSaving(false);
-        void refresh();
       }
     },
     [refresh, userId, verified],

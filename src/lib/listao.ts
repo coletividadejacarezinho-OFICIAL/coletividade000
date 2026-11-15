@@ -63,7 +63,7 @@ export function buildListao(draws: Draw[], merchants: Merchant[], today: string)
   for (const d of draws) {
     if (!d.merchantId || !byId.has(d.merchantId)) continue;
     const day = dayNumber(d.date);
-    if (day === null || day > now || now - day > LISTAO_DAYS) continue;
+    if (day === null || day > now || now - day >= LISTAO_DAYS) continue;
     const cur = acc.get(d.merchantId) ?? { count: 0, last: day };
     acc.set(d.merchantId, { count: cur.count + 1, last: Math.max(cur.last, day) });
   }
@@ -75,7 +75,7 @@ export function buildListao(draws: Draw[], merchants: Merchant[], today: string)
       merchant,
       count,
       lastDate: fromDayNumber(last),
-      until: fromDayNumber(last + LISTAO_DAYS),
+      until: fromDayNumber(last + LISTAO_DAYS - 1),
     });
   }
   return out.sort(

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ClipboardPaste, Search, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ConfirmButton } from "@/components/app/ConfirmButton";
@@ -44,7 +44,9 @@ export const Route = createFileRoute("/nomes")({
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function NomesPage() {
-  const { current, data, updateDraw } = useStore();
+  const { current, data, updateDraw, canEdit } = useStore();
+  const [removing, setRemoving] = useState<number | null>(null);
+  const removeLock = useRef(false);
   const allowDuplicates = data.settings.allowDuplicates;
   const [name, setName] = useState("");
   const [query, setQuery] = useState("");
@@ -102,8 +104,17 @@ function NomesPage() {
     setPasteOpen(false);
   };
 
-  const removeAt = (index: number) => {
-    updateDraw(current.id, (d) => ({ names: d.names.filter((_, i) => i !== index) }));
+  const removeAt = async (index: number) => {
+    if (removeLock.current) return;
+    removeLock.current = true;
+    setRemoving(index);
+    try {
+      if (await updateDraw(current.id, (d) => ({ names: d.names.filter((_, i) => i !== index) })))
+        toast("Nome retirado.");
+    } finally {
+      removeLock.current = false;
+      setRemoving(null);
+    }
   };
 
   return (
@@ -136,11 +147,11 @@ function NomesPage() {
           <ConfirmButton
             size="touch"
             className="flex-1"
-            disabled={current.names.length === 0}
+            disabled={!canEdit || current.names.length === 0}
             confirmLabel="Toque de novo"
-            onConfirm={() => {
-              updateDraw(current.id, { names: [], pendingRemoval: undefined });
-              toast("Lista limpa.");
+            onConfirm={async () => {
+              if (await updateDraw(current.id, { names: [], pendingRemoval: undefined }))
+                toast("Lista limpa.");
             }}
           >
             Limpar todos
@@ -200,11 +211,12 @@ function NomesPage() {
             <Button
               variant="ghost"
               size="icon"
-              className="h-11 w-11 shrink-0 rounded-full text-muted-foreground [&_svg]:size-6"
+              className="h-11 min-w-11 shrink-0 rounded-full text-muted-foreground [&_svg]:size-6"
               aria-label={`Tirar ${item.name}`}
-              onClick={() => removeAt(item.index)}
+              disabled={!canEdit || removing !== null}
+              onClick={() => void removeAt(item.index)}
             >
-              <X />
+              {removing === item.index ? <span className="text-xs">Salvando...</span> : <X />}
             </Button>
           </li>
         ))}

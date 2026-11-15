@@ -20,9 +20,9 @@ import {
   COUNTDOWN_STEP_MS,
   MIN_NAMES,
   findMerchant,
+  finishWinnerRemoval,
   makeId,
   randomIndex,
-  removeFirst,
   turnsFor,
   type CameraSide,
   type RecordMode,
@@ -402,10 +402,7 @@ function RoletaPage() {
     if (spinning || canEdit === false || !navigator.onLine || !wheelRef.current) return;
     if (settings.sound) unlockAudio(settings.volume);
 
-    let list = current.names;
-    if (current.pendingRemoval) {
-      list = removeFirst(list, current.pendingRemoval);
-    }
+    const list = finishWinnerRemoval(current).names ?? current.names;
     if (list.length < MIN_NAMES) {
       setWinner(null);
       toast.error("Coloque pelo menos 2 nomes na aba Nomes.");
@@ -446,10 +443,16 @@ function RoletaPage() {
       turnsFor(settings.spinDuration),
     );
 
-    setSpinning(false);
     if (recRef.current) recWinnerRef.current = name;
     setWinner({ name, prize, merchant: merchantName });
     celebrate();
+    countTimers.current.push(
+      window.setTimeout(() => {
+        if (current.removeWinner)
+          void updateDraw(drawId, finishWinnerRemoval).finally(() => setSpinning(false));
+        else setSpinning(false);
+      }, 4800),
+    );
   };
 
   const count = current.names.length;

@@ -18,7 +18,7 @@ interface Props {
 export function ListaoShareSheet({ open, onOpenChange, entries, today }: Props) {
   const key = JSON.stringify([
     today,
-    entries.map((e) => [e.merchant.id, e.merchant.name, e.merchant.logo?.length, e.count]),
+    entries.map((e) => [e.merchant.id, e.merchant.name, e.merchant.logo, e.count]),
   ]);
   return (
     <ShareImagesSheet

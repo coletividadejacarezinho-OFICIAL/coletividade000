@@ -75,9 +75,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           Não deu para conectar. Aguarde para salvar.
         </p>
       )}
-      <main className="min-h-0 flex-1" inert={!canEdit && !recording}>
-        {children}
-      </main>
+      <main className="min-h-0 flex-1">{children}</main>
 
       <nav
         className={cn(

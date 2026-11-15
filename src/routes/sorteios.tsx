@@ -1,7 +1,7 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { AtSign, ChevronRight, MapPin, Pencil, Plus, Store, Trophy } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ConfirmButton } from "@/components/app/ConfirmButton";
@@ -44,7 +44,9 @@ export const Route = createFileRoute("/sorteios")({
 type Tab = "sorteios" | "comercios";
 
 function SorteiosPage() {
-  const { data, current, addDraw, updateDraw, deleteDraw, selectDraw } = useStore();
+  const { data, current, addDraw, updateDraw, deleteDraw, selectDraw, canEdit } = useStore();
+  const [selecting, setSelecting] = useState<string | null>(null);
+  const selectLock = useRef(false);
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>("sorteios");
   const [formOpen, setFormOpen] = useState(false);
@@ -200,13 +202,24 @@ function SorteiosPage() {
                       variant={active ? "soft" : "gold"}
                       size="touch"
                       className="px-2 text-sm"
-                      disabled={active}
-                      onClick={() => {
-                        selectDraw(draw.id);
-                        void navigate({ to: "/" });
+                      disabled={active || !canEdit || selecting !== null}
+                      onClick={async () => {
+                        if (selectLock.current) return;
+                        selectLock.current = true;
+                        setSelecting(draw.id);
+                        try {
+                          if (await selectDraw(draw.id)) await navigate({ to: "/" });
+                        } finally {
+                          selectLock.current = false;
+                          setSelecting(null);
+                        }
                       }}
                     >
-                      {active ? "Na roleta" : "Usar na roleta"}
+                      {selecting === draw.id
+                        ? "Salvando..."
+                        : active
+                          ? "Na roleta"
+                          : "Usar na roleta"}
                     </Button>
                     <Button
                       variant="soft"
@@ -223,9 +236,8 @@ function SorteiosPage() {
                       size="touch"
                       className="whitespace-normal px-2 text-sm leading-tight"
                       confirmLabel="Toque de novo"
-                      onConfirm={() => {
-                        deleteDraw(draw.id);
-                        toast("Sorteio apagado.");
+                      onConfirm={async () => {
+                        if (await deleteDraw(draw.id)) toast("Sorteio apagado.");
                       }}
                     >
                       Apagar
@@ -372,9 +384,8 @@ function MerchantsArea() {
                 size="touch"
                 className="whitespace-normal px-2 text-sm leading-tight"
                 confirmLabel="Toque de novo"
-                onConfirm={() => {
-                  deleteMerchant(m.id);
-                  toast("Comércio apagado.");
+                onConfirm={async () => {
+                  if (await deleteMerchant(m.id)) toast("Comércio apagado.");
                 }}
               >
                 Apagar

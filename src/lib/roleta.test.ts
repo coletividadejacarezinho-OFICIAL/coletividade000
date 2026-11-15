@@ -7,6 +7,8 @@ import {
   MAX_NAMES,
   addNames,
   createSeedData,
+  createDraw,
+  finishWinnerRemoval,
   indexAtPointer,
   parsePastedList,
   randomIndex,
@@ -14,6 +16,22 @@ import {
   reviveData,
   targetRotation,
 } from "./roleta";
+
+it("removes only the committed winner after celebration and keeps history", () => {
+  const draw = createDraw({
+    names: ["Ana", "Ana", "João"],
+    pendingRemoval: "Ana",
+    winners: [{ id: "w", name: "Ana", at: 1 }],
+  });
+  const result = { ...draw, ...finishWinnerRemoval(draw) };
+  expect(result.names).toEqual(["Ana", "João"]);
+  expect(result.pendingRemoval).toBeUndefined();
+  expect(result.winners).toEqual(draw.winners);
+});
+it("keeps the winner in the list when removal is disabled", () => {
+  const draw = createDraw({ names: ["Ana", "João"], pendingRemoval: "Ana", removeWinner: false });
+  expect(finishWinnerRemoval(draw).names).toEqual(["Ana", "João"]);
+});
 
 describe("colar lista", () => {
   it("tira números e marcadores do começo da linha", () => {

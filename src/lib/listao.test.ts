@@ -19,6 +19,14 @@ const draw = (m: Merchant | undefined, date: string) =>
   createDraw({ merchantId: m?.id, date, prize: "Cortesia" });
 
 describe("Listão da Alegria", () => {
+  it("a cortesia do dia 1 fica até dia 30, sai dia 31 e usa o logo atual", () => {
+    const a = { ...shop("Loja"), logo: "data:image/png;base64,bmV3" };
+    const draws = [draw(a, "2026-01-01")];
+    const list = buildListao(draws, [a], "2026-01-30");
+    expect(list[0]?.until).toBe("2026-01-30");
+    expect(list[0]?.merchant.logo).toBe("data:image/png;base64,bmV3");
+    expect(buildListao(draws, [a], "2026-01-31")).toEqual([]);
+  });
   it("cada sorteio com comércio conta uma cortesia para ele", () => {
     const a = shop("Pizzaria");
     const list = buildListao([draw(a, "2026-11-10"), draw(a, "2026-11-12")], [a], TODAY);
@@ -32,13 +40,13 @@ describe("Listão da Alegria", () => {
     expect(buildListao([draw(undefined, TODAY)], [a], TODAY)).toEqual([]);
   });
 
-  it("fica no Listão por 30 dias depois da última cortesia e sai sozinho no 31º", () => {
+  it("fica no Listão por 30 dias contando o dia da cortesia e sai sozinho no 31º", () => {
     const a = shop("Pizzaria");
     const draws = [draw(a, "2026-11-12")];
     const entry = buildListao(draws, [a], "2026-11-12")[0];
-    expect(entry?.until).toBe("2026-12-12");
-    expect(buildListao(draws, [a], "2026-12-12")).toHaveLength(1);
-    expect(buildListao(draws, [a], "2026-12-13")).toHaveLength(0);
+    expect(entry?.until).toBe("2026-12-11");
+    expect(buildListao(draws, [a], "2026-12-11")).toHaveLength(1);
+    expect(buildListao(draws, [a], "2026-12-12")).toHaveLength(0);
   });
 
   it("se doar de novo, volta para o Listão", () => {
@@ -46,13 +54,13 @@ describe("Listão da Alegria", () => {
     const draws = [draw(a, "2026-09-01"), draw(a, "2026-11-14")];
     const list = buildListao(draws, [a], TODAY);
     expect(list[0]?.count).toBe(1);
-    expect(list[0]?.until).toBe("2026-12-14");
+    expect(list[0]?.until).toBe("2026-12-13");
   });
 
   it("cortesias antigas (mais de 30 dias) não contam no ranking", () => {
     const a = shop("Pizzaria");
     const draws = [draw(a, "2026-10-16"), draw(a, "2026-10-15"), draw(a, TODAY)];
-    expect(buildListao(draws, [a], TODAY)[0]?.count).toBe(2);
+    expect(buildListao(draws, [a], TODAY)[0]?.count).toBe(1);
   });
 
   it("sorteio com data futura ainda não conta", () => {

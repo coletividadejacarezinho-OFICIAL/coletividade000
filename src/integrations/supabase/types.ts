@@ -143,6 +143,7 @@ export type Database = {
       roleta_can_use: { Args: never; Returns: boolean }
       roleta_enter: { Args: never; Returns: Json }
       roleta_is_owner: { Args: never; Returns: boolean }
+      roleta_logo_unused: { Args: { file_path: string }; Returns: boolean }
       roleta_save: {
         Args: { expected_revision: number; new_payload: Json }
         Returns: number

@@ -43,6 +43,13 @@
       "when": 1794778526001,
       "tag": "0005_narrow_video_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794779620778,
+      "tag": "0006_protect_unused_logo_cleanup_retire_invites",
+      "breakpoints": true
     }
   ]
 }
