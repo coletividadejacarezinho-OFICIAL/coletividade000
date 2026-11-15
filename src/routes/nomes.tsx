@@ -1,0 +1,228 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { ClipboardPaste, Search, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+
+import { ConfirmButton } from "@/components/app/ConfirmButton";
+import { Button } from "@/components/ui/button";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { MAX_NAMES, addNames, nameKey, parsePastedList } from "@/lib/roleta";
+import { useStore } from "@/lib/store";
+
+export const Route = createFileRoute("/nomes")({
+  head: () => ({
+    meta: [
+      { title: "Nomes · Roleta Coletividade" },
+      {
+        name: "description",
+        content: "Coloque, cole e organize os nomes que vão participar do sorteio.",
+      },
+      { property: "og:title", content: "Nomes · Roleta Coletividade" },
+      {
+        property: "og:description",
+        content: "Lista de participantes do sorteio da Coletividade Jacarezinho PR.",
+      },
+    ],
+  }),
+  component: NomesPage,
+});
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+function NomesPage() {
+  const { current, data, updateDraw } = useStore();
+  const allowDuplicates = data.settings.allowDuplicates;
+  const [name, setName] = useState("");
+  const [query, setQuery] = useState("");
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState("");
+
+  const filtered = useMemo(() => {
+    const q = nameKey(query);
+    return current.names
+      .map((n, i) => ({ name: n, index: i }))
+      .filter((item) => !q || nameKey(item.name).includes(q));
+  }, [current.names, query]);
+
+  const addOne = () => {
+    const result = addNames(current.names, [name], allowDuplicates);
+    if (result.duplicates) {
+      toast.error("Esse nome já está na lista.");
+      return;
+    }
+    if (result.overLimit) {
+      toast.error(`A roleta aceita no máximo ${MAX_NAMES} nomes.`);
+      return;
+    }
+    if (result.added) {
+      updateDraw(current.id, { names: result.names });
+      setName("");
+    }
+  };
+
+  const addPasted = () => {
+    const incoming = parsePastedList(pasteText);
+    const result = addNames(current.names, incoming, allowDuplicates);
+    updateDraw(current.id, { names: result.names });
+    const parts = [
+      plural(result.added, "nome entrou", "nomes entraram"),
+      plural(result.duplicates, "repetido ignorado", "repetidos ignorados"),
+    ];
+    if (result.overLimit)
+      parts.push(`${result.overLimit} ficaram de fora (limite de ${MAX_NAMES})`);
+    toast.success(parts.join(" · "));
+    setPasteText("");
+    setPasteOpen(false);
+  };
+
+  const removeAt = (index: number) => {
+    updateDraw(current.id, (d) => ({ names: d.names.filter((_, i) => i !== index) }));
+  };
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="shrink-0 space-y-3 border-b border-primary/15 p-4">
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            addOne();
+          }}
+        >
+          <Input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Escreva um nome"
+            aria-label="Nome do participante"
+            className="h-14 rounded-2xl bg-secondary text-lg"
+            enterKeyHint="done"
+          />
+          <Button type="submit" variant="gold" size="xl" disabled={!name.trim()}>
+            Pôr
+          </Button>
+        </form>
+
+        <div className="flex gap-2">
+          <Button variant="soft" size="touch" className="flex-1" onClick={() => setPasteOpen(true)}>
+            <ClipboardPaste /> Colar lista
+          </Button>
+          <ConfirmButton
+            size="touch"
+            className="flex-1"
+            disabled={current.names.length === 0}
+            confirmLabel="Toque de novo"
+            onConfirm={() => {
+              updateDraw(current.id, { names: [], pendingRemoval: undefined });
+              toast("Lista limpa.");
+            }}
+          >
+            Limpar todos
+          </ConfirmButton>
+        </div>
+
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Procurar um nome"
+            aria-label="Procurar um nome"
+            className="h-12 rounded-2xl pl-11 text-base"
+            type="search"
+          />
+        </div>
+
+        <p className="text-sm font-bold text-muted-foreground">
+          {plural(current.names.length, "nome", "nomes")} em{" "}
+          <span className="text-gold">{current.title}</span> · máximo {MAX_NAMES}
+        </p>
+      </div>
+
+      <ol className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-4">
+        {filtered.length === 0 && (
+          <li className="py-10 text-center text-lg font-bold text-muted-foreground">
+            {current.names.length === 0
+              ? "Nenhum nome ainda. Escreva um nome ou cole a lista."
+              : "Nenhum nome encontrado."}
+          </li>
+        )}
+        {filtered.map((item) => (
+          <li
+            key={`${item.index}-${item.name}`}
+            className="flex items-center gap-3 rounded-2xl bg-card py-2 pl-3 pr-2 shadow-card"
+          >
+            <span className="w-9 shrink-0 text-right font-display text-lg text-gold">
+              {item.index + 1}
+            </span>
+            <span className="min-w-0 flex-1 truncate text-lg font-bold">{item.name}</span>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-11 w-11 shrink-0 rounded-full text-muted-foreground [&_svg]:size-6"
+              aria-label={`Tirar ${item.name}`}
+              onClick={() => removeAt(item.index)}
+            >
+              <X />
+            </Button>
+          </li>
+        ))}
+      </ol>
+
+      <Drawer
+        open={pasteOpen}
+        onOpenChange={setPasteOpen}
+        shouldScaleBackground={false}
+        repositionInputs={false}
+      >
+        <DrawerContent className="mx-auto max-w-xl">
+          <DrawerHeader className="text-left">
+            <DrawerTitle className="font-display text-2xl font-normal text-gold">
+              Colar lista
+            </DrawerTitle>
+            <DrawerDescription className="text-muted-foreground">
+              Cole a lista do WhatsApp, um nome por linha. Números e marcadores no começo saem
+              sozinhos.
+            </DrawerDescription>
+          </DrawerHeader>
+          <div className="px-4">
+            <Textarea
+              value={pasteText}
+              onChange={(e) => setPasteText(e.target.value)}
+              placeholder={"1. Maria\n2- João\n3) Ana\n• Pedro"}
+              className="h-56 rounded-2xl bg-secondary text-lg"
+              aria-label="Lista de nomes"
+            />
+          </div>
+          <DrawerFooter className="pb-safe flex-row gap-3">
+            <Button
+              variant="soft"
+              size="touch"
+              className="flex-1"
+              onClick={() => setPasteOpen(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="gold"
+              size="touch"
+              className="flex-1 text-lg"
+              disabled={!pasteText.trim()}
+              onClick={addPasted}
+            >
+              Pôr na lista
+            </Button>
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>
+    </div>
+  );
+}

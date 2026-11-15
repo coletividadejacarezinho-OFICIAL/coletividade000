@@ -1,9 +1,6 @@
 /*
  * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
- * - Keep every @import in this top block, above @theme and the rest of the file. Install an
- *   npm package before @importing its CSS. Never @import a remote URL (web fonts, CDN CSS): the
- *   build resolves @import from the filesystem. Load those with a <link> in the head() of
- *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
+ * Keep every @import in this top block. Web fonts load via <link> in src/routes/__root.tsx.
  */
 @import "tailwindcss" source(none);
 @source "../src";
@@ -12,24 +9,14 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Design system definition.
- *
- * The design lives in this file: oklch color tokens on the shadcn variables
- * (--background, --foreground, --primary, --secondary, --muted, --accent, ...) plus
- * new tokens as needed, font tokens, and custom styles and animations.
- *
- * The @theme inline block maps CSS custom properties to Tailwind utility
- * classes (e.g. --color-primary -> bg-primary, text-primary).
- *
- * The :root and .dark blocks define the actual color values using oklch.
- * All colors MUST use oklch format.
- *
- * To add a new semantic color:
- * 1. Add the variable to :root (light value) and .dark (dark value)
- * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ * Roleta Coletividade design system.
+ * Deep emerald background, gold highlights, warm white text — taken from the group logo.
  */
 
 @theme inline {
+  --font-display: "Lilita One", "Nunito", system-ui, sans-serif;
+  --font-sans: "Nunito", system-ui, sans-serif;
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -57,6 +44,12 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-ring-offset-background: var(--background);
+  --color-gold: var(--gold);
+  --color-gold-bright: var(--gold-bright);
+  --color-gold-deep: var(--gold-deep);
+  --color-emerald-deep: var(--emerald-deep);
+  --color-emerald: var(--emerald);
+  --color-cream: var(--cream);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -73,74 +66,77 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
-}
+  --radius: 1rem;
 
-.dark {
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
+  /* Brand */
+  --emerald-deep: oklch(0.22 0.055 155);
+  --emerald: oklch(0.36 0.09 152);
+  --gold: oklch(0.8 0.14 85);
+  --gold-bright: oklch(0.9 0.12 92);
+  --gold-deep: oklch(0.62 0.13 70);
+  --cream: oklch(0.97 0.02 90);
+
+  /* Wheel slices (festive, on-brand) and their label colors */
+  --slice-1: oklch(0.44 0.11 152);
+  --slice-2: oklch(0.82 0.14 86);
+  --slice-3: oklch(0.96 0.025 90);
+  --slice-4: oklch(0.55 0.19 27);
+  --slice-5: oklch(0.31 0.08 156);
+  --slice-6: oklch(0.73 0.15 62);
+  --confetti-blue: oklch(0.7 0.15 240);
+  --confetti-pink: oklch(0.72 0.2 350);
+  --confetti-lime: oklch(0.85 0.17 140);
+  --slice-ink-dark: oklch(0.22 0.055 155);
+  --slice-ink-light: oklch(0.98 0.015 90);
+
+  --background: oklch(0.2 0.05 155);
+  --foreground: var(--cream);
+  --card: oklch(0.26 0.06 154);
+  --card-foreground: var(--cream);
+  --popover: oklch(0.25 0.06 154);
+  --popover-foreground: var(--cream);
+  --primary: var(--gold);
+  --primary-foreground: oklch(0.2 0.05 155);
+  --secondary: oklch(0.31 0.07 153);
+  --secondary-foreground: var(--cream);
+  --muted: oklch(0.29 0.05 154);
+  --muted-foreground: oklch(0.8 0.04 120);
+  --accent: oklch(0.33 0.08 152);
+  --accent-foreground: var(--gold-bright);
+  --destructive: oklch(0.63 0.21 27);
+  --destructive-foreground: var(--cream);
+  --border: oklch(0.8 0.14 85 / 22%);
+  --input: oklch(0.8 0.14 85 / 30%);
+  --ring: var(--gold);
+
+  --gradient-gold: linear-gradient(
+    180deg,
+    var(--gold-bright) 0%,
+    var(--gold) 45%,
+    var(--gold-deep) 100%
+  );
+  --gradient-stage:
+    radial-gradient(120% 70% at 50% 45%, oklch(0.34 0.09 152) 0%, transparent 70%),
+    radial-gradient(80% 40% at 50% 0%, oklch(0.8 0.14 85 / 18%) 0%, transparent 70%),
+    linear-gradient(180deg, oklch(0.2 0.05 155) 0%, oklch(0.16 0.045 156) 100%);
+  --gradient-bar: linear-gradient(180deg, oklch(0.18 0.045 156) 0%, oklch(0.15 0.04 156) 100%);
+  --shadow-gold: 0 10px 30px -8px oklch(0.8 0.14 85 / 55%);
+  --shadow-glow: 0 0 0 2px oklch(0.8 0.14 85 / 60%), 0 0 24px oklch(0.8 0.14 85 / 35%);
+  --shadow-card: 0 10px 30px -12px oklch(0 0 0 / 55%);
+
+  --chart-1: var(--gold);
+  --chart-2: var(--emerald);
+  --chart-3: var(--cream);
+  --chart-4: oklch(0.6 0.18 30);
+  --chart-5: oklch(0.55 0.12 200);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--cream);
+  --sidebar-primary: var(--gold);
+  --sidebar-primary-foreground: var(--emerald-deep);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--gold-bright);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--gold);
 }
 
 @layer base {
@@ -148,8 +144,150 @@
     border-color: var(--color-border);
   }
 
+  html,
   body {
+    height: 100%;
+    overscroll-behavior: none;
+  }
+
+  body {
+    background: var(--gradient-bar);
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
   }
+
+  button {
+    touch-action: manipulation;
+  }
+}
+
+@utility font-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+}
+
+@utility bg-gradient-gold {
+  background-image: var(--gradient-gold);
+}
+
+@utility bg-gradient-stage {
+  background: var(--gradient-stage);
+}
+
+@utility bg-gradient-bar {
+  background: var(--gradient-bar);
+}
+
+@utility text-gradient-gold {
+  background-image: var(--gradient-gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility shadow-gold {
+  box-shadow: var(--shadow-gold);
+}
+
+@utility shadow-glow {
+  box-shadow: var(--shadow-glow);
+}
+
+@utility shadow-card {
+  box-shadow: var(--shadow-card);
+}
+
+@utility pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.35rem);
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Portrait 9:16 stage (WhatsApp status format) that fits whatever space is left. */
+@utility stage-frame {
+  container-type: size;
+}
+
+@utility status-stage {
+  width: min(100cqw, calc(100cqh * 9 / 16));
+  height: min(100cqh, calc(100cqw * 16 / 9));
+  container-type: size;
+}
+
+@keyframes flash {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes winner-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) rotate(-4deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.06) rotate(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes pulse-gold {
+  0%,
+  100% {
+    box-shadow: var(--shadow-gold);
+  }
+  50% {
+    box-shadow:
+      0 10px 40px -4px oklch(0.8 0.14 85 / 80%),
+      0 0 0 4px oklch(0.9 0.12 92 / 25%);
+  }
+}
+
+@utility animate-flash {
+  animation: flash 0.7s ease-out forwards;
+}
+
+@utility animate-winner-pop {
+  animation: winner-pop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+@utility animate-pulse-gold {
+  animation: pulse-gold 2.2s ease-in-out infinite;
+}
+
+@utility bg-shimmer-gold {
+  background-image: linear-gradient(
+    100deg,
+    var(--gold-deep) 0%,
+    var(--gold-bright) 25%,
+    var(--gold) 50%,
+    var(--gold-bright) 75%,
+    var(--gold-deep) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 3.5s linear infinite;
 }

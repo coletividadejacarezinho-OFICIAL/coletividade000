@@ -1,0 +1,228 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { format } from "date-fns";
+import { Download, Upload, Volume2 } from "lucide-react";
+import { useRef, type ReactNode } from "react";
+import { toast } from "sonner";
+
+import { ConfirmButton } from "@/components/app/ConfirmButton";
+import { Button } from "@/components/ui/button";
+import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
+import { isAppData, reviveData, type SpinDuration } from "@/lib/roleta";
+import { playApplause, playFanfare, playTick, setVolume, unlockAudio } from "@/lib/sound";
+import { useStore } from "@/lib/store";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/ajustes")({
+  head: () => ({
+    meta: [
+      { title: "Ajustes · Roleta Coletividade" },
+      {
+        name: "description",
+        content: "Som, tempo do giro, nomes repetidos e cópia de segurança da roleta.",
+      },
+      { property: "og:title", content: "Ajustes · Roleta Coletividade" },
+      { property: "og:description", content: "Ajustes da Roleta Coletividade." },
+    ],
+  }),
+  component: AjustesPage,
+});
+
+const DURATIONS: { value: SpinDuration; label: string }[] = [
+  { value: 5, label: "Curto · 5 s" },
+  { value: 7, label: "Normal · 7 s" },
+  { value: 11, label: "Longo · 11 s" },
+];
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h2 className="px-1 font-display text-xl text-gold">{title}</h2>
+      <div className="divide-y divide-primary/10 overflow-hidden rounded-3xl bg-card shadow-card">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+function ToggleRow({
+  label,
+  checked,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <label
+      className={cn(
+        "flex min-h-16 items-center justify-between gap-4 px-4 py-3",
+        disabled && "opacity-50",
+      )}
+    >
+      <span className="text-lg font-bold">{label}</span>
+      <Switch checked={checked} onCheckedChange={onChange} disabled={disabled} />
+    </label>
+  );
+}
+
+function AjustesPage() {
+  const { data, updateSettings, replaceAll, eraseAll } = useStore();
+  const s = data.settings;
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const testSound = () => {
+    if (!s.sound) {
+      toast("O som está desligado.");
+      return;
+    }
+    unlockAudio(s.volume);
+    for (let i = 0; i < 8; i++) window.setTimeout(playTick, i * 110);
+    window.setTimeout(() => {
+      playFanfare();
+      if (s.applause) playApplause();
+    }, 950);
+  };
+
+  const saveBackup = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `roleta-coletividade-${format(new Date(), "yyyy-MM-dd-HHmm")}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+    toast.success("Cópia salva no celular.");
+  };
+
+  const restoreBackup = async (file: File) => {
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      if (!isAppData(parsed)) throw new Error("invalid");
+      replaceAll(reviveData(parsed));
+      toast.success("Cópia restaurada.");
+    } catch {
+      toast.error("Esse arquivo não é uma cópia da Roleta Coletividade.");
+    }
+  };
+
+  return (
+    <div className="h-full overflow-y-auto overscroll-contain">
+      <div className="space-y-6 p-4 pb-8">
+        <Section title="Som">
+          <ToggleRow
+            label="Som ligado"
+            checked={s.sound}
+            onChange={(v) => updateSettings({ sound: v })}
+          />
+          <div className={cn("space-y-3 px-4 py-4", !s.sound && "opacity-50")}>
+            <div className="flex items-center justify-between">
+              <span className="text-lg font-bold">Volume</span>
+              <span className="font-display text-lg text-gold">{Math.round(s.volume * 100)}%</span>
+            </div>
+            <Slider
+              value={[Math.round(s.volume * 100)]}
+              min={0}
+              max={100}
+              step={5}
+              disabled={!s.sound}
+              onValueChange={([v = 0]) => {
+                updateSettings({ volume: v / 100 });
+                setVolume(v / 100);
+              }}
+              aria-label="Volume"
+            />
+          </div>
+          <ToggleRow
+            label="Aplausos"
+            checked={s.applause}
+            disabled={!s.sound}
+            onChange={(v) => updateSettings({ applause: v })}
+          />
+          <div className="p-4">
+            <Button variant="soft" size="touch" className="w-full text-lg" onClick={testSound}>
+              <Volume2 /> Testar o som
+            </Button>
+          </div>
+        </Section>
+
+        <Section title="Roleta">
+          <div className="space-y-3 px-4 py-4">
+            <span className="text-lg font-bold">Tempo do giro</span>
+            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Tempo do giro">
+              {DURATIONS.map((d) => (
+                <Button
+                  key={d.value}
+                  role="radio"
+                  aria-checked={s.spinDuration === d.value}
+                  variant={s.spinDuration === d.value ? "gold" : "soft"}
+                  size="touch"
+                  className="whitespace-normal px-2 text-sm font-extrabold leading-tight"
+                  onClick={() => updateSettings({ spinDuration: d.value })}
+                >
+                  {d.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+          <ToggleRow
+            label="Girar devagar enquanto espera"
+            checked={s.idleSpin}
+            onChange={(v) => updateSettings({ idleSpin: v })}
+          />
+          <ToggleRow
+            label="Aceitar nomes repetidos"
+            checked={s.allowDuplicates}
+            onChange={(v) => updateSettings({ allowDuplicates: v })}
+          />
+        </Section>
+
+        <Section title="Cópia de segurança">
+          <div className="grid grid-cols-2 gap-2 p-4">
+            <Button variant="soft" size="touch" onClick={saveBackup}>
+              <Download /> Salvar cópia
+            </Button>
+            <Button variant="soft" size="touch" onClick={() => fileRef.current?.click()}>
+              <Upload /> Restaurar cópia
+            </Button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void restoreBackup(f);
+                e.target.value = "";
+              }}
+            />
+          </div>
+        </Section>
+
+        <Section title="Zona de perigo">
+          <div className="p-4">
+            <ConfirmButton
+              size="touch"
+              className="w-full text-lg"
+              confirmLabel="Toque de novo para apagar tudo"
+              onConfirm={() => {
+                eraseAll();
+                toast("Tudo apagado.");
+              }}
+            >
+              Apagar tudo
+            </ConfirmButton>
+            <p className="mt-2 text-center text-sm text-muted-foreground">
+              Apaga todos os sorteios, nomes e ganhadores deste celular.
+            </p>
+          </div>
+        </Section>
+      </div>
+    </div>
+  );
+}

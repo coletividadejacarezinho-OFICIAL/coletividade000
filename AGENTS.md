@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- All app data lives in the browser's localStorage through `src/lib/store.tsx` (no backend, no auth) — the app is a single-user, on-device tool.
+- Pure draw logic (name parsing, fair random pick, wheel landing math, backup validation) lives in `src/lib/roleta.ts` with tests in `src/lib/roleta.test.ts` — keeps the fairness rules testable without the UI.
+- The wheel is drawn on a canvas (`src/components/roleta/Wheel.tsx`) and reads its colors from CSS tokens — canvas scales to 200 slices where DOM/SVG would not.
+- Sounds are synthesized with Web Audio in `src/lib/sound.ts`; never add third-party audio files.
+- Each bottom tab is its own route; the shared header/tab bar is `AppShell`, rendered in `__root.tsx`.
