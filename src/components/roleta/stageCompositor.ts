@@ -193,6 +193,27 @@ export function createStageCompositor({ stage, confetti, width, height }: Opts):
     ctx.restore();
   };
 
+  // shop logo: light rounded tile with the whole image inside (object-contain)
+  const drawLogo = (el: HTMLImageElement, origin: DOMRect, k: number) => {
+    if (!el.complete || el.naturalWidth === 0) return;
+    const r = el.getBoundingClientRect();
+    const st = getComputedStyle(el);
+    const x = (r.left - origin.left) * k;
+    const y = (r.top - origin.top) * k;
+    const w = r.width * k;
+    const h = r.height * k;
+    roundRect(ctx, x, y, w, h, parseFloat(st.borderTopLeftRadius) * k || 0);
+    ctx.fillStyle = st.backgroundColor;
+    ctx.fill();
+    const pad = (parseFloat(st.paddingLeft) || 0) * k;
+    const iw = w - pad * 2;
+    const ih = h - pad * 2;
+    const s = Math.min(iw / el.naturalWidth, ih / el.naturalHeight);
+    const dw = el.naturalWidth * s;
+    const dh = el.naturalHeight * s;
+    ctx.drawImage(el, x + pad + (iw - dw) / 2, y + pad + (ih - dh) / 2, dw, dh);
+  };
+
   // big countdown number: gold fill, dark outline, follows the CSS scale/fade animation
   const drawCountdown = (el: HTMLElement, origin: DOMRect, k: number) => {
     const st = getComputedStyle(el);
@@ -253,6 +274,7 @@ export function createStageCompositor({ stage, confetti, width, height }: Opts):
       else if (kind === "box") drawBox(el, origin, k);
       else if (kind === "pointer") drawPointer(el, origin, k);
       else if (kind === "countdown") drawCountdown(el, origin, k);
+      else if (kind === "logo" && el instanceof HTMLImageElement) drawLogo(el, origin, k);
       else if (kind === "img" || kind === "canvas") {
         const r = el.getBoundingClientRect();
         const src = el as HTMLImageElement | HTMLCanvasElement;

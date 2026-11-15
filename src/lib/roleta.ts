@@ -12,10 +12,25 @@ export interface Winner {
   at: number;
 }
 
+/** Partner shop that offers the day's courtesy (cortesia). */
+export interface Merchant {
+  id: string;
+  name: string;
+  /** Small image as a data URL, picked from the phone gallery. */
+  logo?: string | undefined;
+  address: string;
+  contact: string;
+  createdAt: number;
+}
+
 export interface Draw {
   id: string;
   title: string;
+  /** The courtesy given away ("Cortesia"). */
   prize: string;
+  merchantId?: string | undefined;
+  /** Draw day as YYYY-MM-DD (local time). */
+  date: string;
   names: string[];
   winners: Winner[];
   removeWinner: boolean;
@@ -39,6 +54,7 @@ export interface AppData {
   draws: Draw[];
   currentDrawId: string;
   settings: Settings;
+  merchants: Merchant[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -83,11 +99,34 @@ export function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+/** Local calendar day as YYYY-MM-DD. */
+export function toISODate(date: Date): string {
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${mm}-${dd}`;
+}
+
+/** "2026-11-15" → local Date at midnight (invalid input → today). */
+export function fromISODate(iso: string): Date {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return new Date();
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+export function createMerchant(partial: Partial<Merchant> = {}): Merchant {
+  return { id: makeId(), name: "", address: "", contact: "", createdAt: Date.now(), ...partial };
+}
+
+export function findMerchant(data: AppData, id: string | undefined): Merchant | undefined {
+  return id ? data.merchants.find((m) => m.id === id) : undefined;
+}
+
 export function createDraw(partial: Partial<Draw> = {}): Draw {
   return {
     id: makeId(),
     title: "Enigma Premiado",
     prize: "",
+    date: toISODate(new Date()),
     names: [],
     winners: [],
     removeWinner: true,
@@ -98,7 +137,13 @@ export function createDraw(partial: Partial<Draw> = {}): Draw {
 
 export function createSeedData(): AppData {
   const draw = createDraw({ prize: "Cortesia do dia", names: [...SAMPLE_NAMES] });
-  return { version: 1, draws: [draw], currentDrawId: draw.id, settings: { ...DEFAULT_SETTINGS } };
+  return {
+    version: 1,
+    draws: [draw],
+    currentDrawId: draw.id,
+    settings: { ...DEFAULT_SETTINGS },
+    merchants: [],
+  };
 }
 
 /** Always keep at least one draw and a valid current draw. */
@@ -108,7 +153,7 @@ export function normalizeData(data: AppData): AppData {
   const currentDrawId = draws.some((d) => d.id === data.currentDrawId)
     ? data.currentDrawId
     : first.id;
-  return { ...data, draws, currentDrawId };
+  return { ...data, draws, currentDrawId, merchants: data.merchants ?? [] };
 }
 
 // ---------- names ----------
@@ -255,6 +300,7 @@ export function isAppData(value: unknown): value is AppData {
   const v = value as Partial<AppData>;
   if (v.version !== 1 || !Array.isArray(v.draws) || typeof v.currentDrawId !== "string")
     return false;
+  if (v.merchants !== undefined && !Array.isArray(v.merchants)) return false;
   return v.draws.every((d: Partial<Draw>) => {
     return (
       typeof d.id === "string" &&
@@ -265,15 +311,38 @@ export function isAppData(value: unknown): value is AppData {
   });
 }
 
+function reviveMerchant(m: Partial<Merchant>): Merchant | null {
+  if (typeof m.id !== "string" || typeof m.name !== "string" || !m.name.trim()) return null;
+  return {
+    id: m.id,
+    name: m.name,
+    logo: typeof m.logo === "string" && m.logo.startsWith("data:image/") ? m.logo : undefined,
+    address: typeof m.address === "string" ? m.address : "",
+    contact: typeof m.contact === "string" ? m.contact : "",
+    createdAt: typeof m.createdAt === "number" ? m.createdAt : Date.now(),
+  };
+}
+
 export function reviveData(value: AppData): AppData {
+  const merchants = (Array.isArray(value.merchants) ? value.merchants : [])
+    .map((m) => reviveMerchant(m))
+    .filter((m): m is Merchant => m !== null);
+  const known = new Set(merchants.map((m) => m.id));
   return normalizeData({
     version: 1,
     currentDrawId: value.currentDrawId,
     settings: { ...DEFAULT_SETTINGS, ...(value.settings ?? {}) },
+    merchants,
     draws: value.draws.map((d) => ({
       ...createDraw(),
       ...d,
       prize: typeof d.prize === "string" ? d.prize : "",
+      merchantId:
+        typeof d.merchantId === "string" && known.has(d.merchantId) ? d.merchantId : undefined,
+      date:
+        typeof d.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.date)
+          ? d.date
+          : toISODate(new Date(typeof d.createdAt === "number" ? d.createdAt : Date.now())),
       names: d.names.filter((n): n is string => typeof n === "string").slice(0, MAX_NAMES),
       removeWinner: d.removeWinner !== false,
     })),

@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { toast } from "sonner";
 
 import {
   STORAGE_KEY,
@@ -17,6 +18,7 @@ import {
   reviveData,
   type AppData,
   type Draw,
+  type Merchant,
   type Settings,
 } from "./roleta";
 
@@ -33,6 +35,10 @@ interface Store {
   deleteDraw: (id: string) => void;
   selectDraw: (id: string) => void;
   updateSettings: (patch: Partial<Settings>) => void;
+  addMerchant: (merchant: Merchant) => void;
+  updateMerchant: (id: string, patch: Partial<Merchant>) => void;
+  /** Also clears the shop from draws that used it. */
+  deleteMerchant: (id: string) => void;
   replaceAll: (data: AppData) => void;
   eraseAll: () => void;
 }
@@ -66,7 +72,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     } catch {
-      // storage full or blocked; nothing else to do offline
+      // storage full or blocked: warn, since photos of shops take space
+      toast.error(
+        "O celular está sem espaço para guardar. Apague fotos de comércios que não usa.",
+        {
+          id: "storage-full",
+          duration: 7000,
+        },
+      );
     }
   }, [data]);
 
@@ -101,6 +114,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       deleteDraw: (id) => mutate((d) => ({ ...d, draws: d.draws.filter((dr) => dr.id !== id) })),
       selectDraw: (id) => mutate((d) => ({ ...d, currentDrawId: id })),
       updateSettings: (patch) => mutate((d) => ({ ...d, settings: { ...d.settings, ...patch } })),
+      addMerchant: (merchant) => mutate((d) => ({ ...d, merchants: [merchant, ...d.merchants] })),
+      updateMerchant: (id, patch) =>
+        mutate((d) => ({
+          ...d,
+          merchants: d.merchants.map((m) => (m.id === id ? { ...m, ...patch } : m)),
+        })),
+      deleteMerchant: (id) =>
+        mutate((d) => ({
+          ...d,
+          merchants: d.merchants.filter((m) => m.id !== id),
+          draws: d.draws.map((dr) =>
+            dr.merchantId === id ? { ...dr, merchantId: undefined } : dr,
+          ),
+        })),
       replaceAll: (next) => mutate(() => next),
       eraseAll: () =>
         mutate((d) => {

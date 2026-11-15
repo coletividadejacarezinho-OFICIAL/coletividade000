@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { ConfirmButton } from "@/components/app/ConfirmButton";
+import { ListShareSheet } from "@/components/app/ListShareSheet";
+import { WhatsAppIcon } from "@/components/app/WhatsAppIcon";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -15,7 +17,8 @@ import {
 } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { MAX_NAMES, addNames, nameKey, parsePastedList } from "@/lib/roleta";
+import { EMPTY_LIST_MESSAGE } from "@/lib/lista";
+import { MAX_NAMES, addNames, findMerchant, nameKey, parsePastedList } from "@/lib/roleta";
 import { useStore } from "@/lib/store";
 
 export const Route = createFileRoute("/nomes")({
@@ -31,6 +34,8 @@ export const Route = createFileRoute("/nomes")({
         property: "og:description",
         content: "Lista de participantes do sorteio da Coletividade Jacarezinho PR.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: NomesPage,
@@ -45,6 +50,19 @@ function NomesPage() {
   const [query, setQuery] = useState("");
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState("");
+  const [shareOpen, setShareOpen] = useState(false);
+  const merchant = findMerchant(data, current.merchantId);
+  const listInfo = useMemo(
+    () => ({
+      title: current.title,
+      merchant: merchant?.name ?? "",
+      merchantLogo: merchant?.logo,
+      prize: current.prize,
+      date: current.date,
+      names: current.names,
+    }),
+    [current.title, current.prize, current.date, current.names, merchant?.name, merchant?.logo],
+  );
 
   const filtered = useMemo(() => {
     const q = nameKey(query);
@@ -141,6 +159,21 @@ function NomesPage() {
           />
         </div>
 
+        <Button
+          variant="gold"
+          size="xl"
+          className="w-full [&_svg]:size-7"
+          onClick={() => {
+            if (current.names.length === 0) {
+              toast.error(EMPTY_LIST_MESSAGE);
+              return;
+            }
+            setShareOpen(true);
+          }}
+        >
+          <WhatsAppIcon /> Mandar lista no grupo
+        </Button>
+
         <p className="text-sm font-bold text-muted-foreground">
           {plural(current.names.length, "nome", "nomes")} em{" "}
           <span className="text-gold">{current.title}</span> · máximo {MAX_NAMES}
@@ -223,6 +256,8 @@ function NomesPage() {
           </DrawerFooter>
         </DrawerContent>
       </Drawer>
+
+      <ListShareSheet open={shareOpen} onOpenChange={setShareOpen} info={listInfo} />
     </div>
   );
 }

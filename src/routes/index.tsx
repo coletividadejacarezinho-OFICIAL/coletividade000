@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import logo from "@/assets/logo.png";
+import { MerchantLogo } from "@/components/app/MerchantLogo";
 import { Wheel, type WheelHandle } from "@/components/roleta/Wheel";
 import { VideoReadySheet, type ReadyVideo } from "@/components/roleta/VideoReadySheet";
 import { launchConfetti } from "@/components/roleta/confetti";
@@ -16,6 +17,7 @@ import {
   COUNTDOWN_STEPS,
   COUNTDOWN_STEP_MS,
   MIN_NAMES,
+  findMerchant,
   makeId,
   randomIndex,
   removeFirst,
@@ -50,6 +52,8 @@ export const Route = createFileRoute("/")({
         property: "og:description",
         content: "Roleta de sorteio do grupo Coletividade Jacarezinho PR.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: RoletaPage,
@@ -58,11 +62,13 @@ export const Route = createFileRoute("/")({
 interface WinnerShown {
   name: string;
   prize: string;
+  merchant: string;
 }
 
 function RoletaPage() {
   const { current, data, spinning, setSpinning, recording, setRecording, updateDraw } = useStore();
   const settings = data.settings;
+  const merchant = findMerchant(data, current.merchantId);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
@@ -225,6 +231,7 @@ function RoletaPage() {
 
     const drawId = current.id;
     const prize = current.prize;
+    const merchantName = merchant?.name ?? "";
     const index = randomIndex(list.length);
     setWinner(null);
     setSpinning(true);
@@ -252,7 +259,7 @@ function RoletaPage() {
     }));
     setSpinning(false);
     if (recRef.current) recWinnerRef.current = name;
-    setWinner({ name, prize });
+    setWinner({ name, prize, merchant: merchantName });
     celebrate();
   };
 
@@ -300,6 +307,21 @@ function RoletaPage() {
             >
               Prêmio: <span className="text-gold-bright">{current.prize || "—"}</span>
             </p>
+            {merchant && (
+              <div className="mt-[0.8cqh] flex items-center justify-center gap-[2cqw]">
+                {merchant.logo && (
+                  <MerchantLogo
+                    rec
+                    logo={merchant.logo}
+                    name={merchant.name}
+                    className="h-[4.6cqh] w-[4.6cqh] rounded-[1.2cqh] p-[0.4cqh]"
+                  />
+                )}
+                <p data-rec="text" className="min-w-0 truncate text-[4cqw] font-bold text-cream">
+                  Oferecimento: <span className="text-gold-bright">{merchant.name}</span>
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="relative mt-[1.5cqh] w-[min(88cqw,50cqh)]">
@@ -354,6 +376,11 @@ function RoletaPage() {
                   {winner.prize && (
                     <p data-rec="text" className="text-[4.4cqw] font-extrabold text-gold-bright">
                       Prêmio: {winner.prize}
+                    </p>
+                  )}
+                  {winner.merchant && (
+                    <p data-rec="text" className="mt-[0.3cqh] text-[3.8cqw] font-bold text-cream">
+                      Oferecimento: {winner.merchant}
                     </p>
                   )}
                 </div>
