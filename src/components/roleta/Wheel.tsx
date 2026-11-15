@@ -23,30 +23,31 @@ interface Palette {
   gold: string;
   goldBright: string;
   goldDeep: string;
-  emeraldDeep: string;
+  night: string;
   cream: string;
 }
 
-const DARK_INK_SLICES = new Set([1, 2, 5]);
+const SLICE_COLORS = 7;
+const DARK_INK_SLICES = new Set([0, 1, 2, 3, 4, 5, 6]);
 const TAU = Math.PI * 2;
 
 function readPalette(el: HTMLElement): Palette {
   const cs = getComputedStyle(el);
   const v = (n: string) => cs.getPropertyValue(n).trim();
   return {
-    slices: [1, 2, 3, 4, 5, 6].map((i) => v(`--slice-${i}`)),
+    slices: Array.from({ length: SLICE_COLORS }, (_, i) => v(`--slice-${i + 1}`)),
     inkDark: v("--slice-ink-dark"),
     inkLight: v("--slice-ink-light"),
     gold: v("--gold"),
     goldBright: v("--gold-bright"),
     goldDeep: v("--gold-deep"),
-    emeraldDeep: v("--emerald-deep"),
+    night: v("--night"),
     cream: v("--cream"),
   };
 }
 
 function sliceColorIndex(i: number, n: number): number {
-  const c = i % 6;
+  const c = i % SLICE_COLORS;
   // avoid the same color touching where the wheel wraps around
   if (n > 1 && i === n - 1 && c === 0) return 2;
   return c;
@@ -78,7 +79,7 @@ function renderSlices(
   if (n === 0) {
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, TAU);
-    ctx.fillStyle = p.slices[4] ?? p.emeraldDeep;
+    ctx.fillStyle = p.slices[4] ?? p.night;
     ctx.fill();
     return;
   }
@@ -261,7 +262,7 @@ export function Wheel({ names, idle, celebrating, logoSrc, onTick, ref }: WheelP
     ctx.beginPath();
     ctx.arc(c, c, r, 0, TAU);
     ctx.lineWidth = Math.max(2, css * 0.008);
-    ctx.strokeStyle = p.emeraldDeep;
+    ctx.strokeStyle = p.night;
     ctx.stroke();
 
     // blinking lights
@@ -356,11 +357,11 @@ export function Wheel({ names, idle, celebrating, logoSrc, onTick, ref }: WheelP
           <path
             d="M20 50 L4 16 A16 16 0 1 1 36 16 Z"
             fill="url(#ptr-gold)"
-            stroke="var(--emerald-deep)"
+            stroke="var(--night)"
             strokeWidth="3"
             strokeLinejoin="round"
           />
-          <circle cx="20" cy="16" r="6" fill="var(--emerald-deep)" />
+          <circle cx="20" cy="16" r="6" fill="var(--night)" />
         </svg>
       </div>
     </div>

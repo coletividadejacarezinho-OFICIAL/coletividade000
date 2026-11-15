@@ -54,7 +54,7 @@ export function createStageCompositor({ stage, confetti, width, height }: Opts):
     gold: v("--gold"),
     goldBright: v("--gold-bright"),
     goldDeep: v("--gold-deep"),
-    emeraldDeep: v("--emerald-deep"),
+    night: v("--night"),
     shadow: v("--rec-shadow"),
   };
 
@@ -184,11 +184,11 @@ export function createStageCompositor({ stage, confetti, width, height }: Opts):
     ctx.shadowColor = "transparent";
     ctx.lineWidth = 3;
     ctx.lineJoin = "round";
-    ctx.strokeStyle = pal.emeraldDeep;
+    ctx.strokeStyle = pal.night;
     ctx.stroke(path);
     ctx.beginPath();
     ctx.arc(20, 16, 6, 0, TAU);
-    ctx.fillStyle = pal.emeraldDeep;
+    ctx.fillStyle = pal.night;
     ctx.fill();
     ctx.restore();
   };
@@ -235,7 +235,7 @@ export function createStageCompositor({ stage, confetti, width, height }: Opts):
     ctx.textBaseline = "middle";
     ctx.lineJoin = "round";
     ctx.lineWidth = size * 0.1;
-    ctx.strokeStyle = pal.emeraldDeep;
+    ctx.strokeStyle = pal.night;
     ctx.shadowColor = pal.shadow;
     ctx.shadowBlur = size * 0.08;
     ctx.shadowOffsetY = size * 0.04;

@@ -130,12 +130,12 @@ export function ListShareSheet({ open, onOpenChange, info }: Props) {
                   key={u}
                   src={u}
                   alt={`Lista de participantes, parte ${i + 1} de ${total}`}
-                  className="mx-auto aspect-[9/16] h-[50dvh] shrink-0 snap-center rounded-2xl border border-primary/40 bg-emerald-deep"
+                  className="mx-auto aspect-[9/16] h-[50dvh] shrink-0 snap-center rounded-2xl border border-border bg-night"
                 />
               ))}
             </div>
           ) : (
-            <div className="mx-auto flex aspect-[9/16] h-[50dvh] items-center justify-center rounded-2xl border border-primary/30 bg-emerald-deep p-6 text-center text-lg font-bold text-muted-foreground">
+            <div className="mx-auto flex aspect-[9/16] h-[50dvh] items-center justify-center rounded-2xl border border-border bg-night p-6 text-center text-lg font-bold text-muted-foreground">
               {failed
                 ? "Não deu para montar a imagem. Tente mandar como texto."
                 : "Montando a imagem…"}

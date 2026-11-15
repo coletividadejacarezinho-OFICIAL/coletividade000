@@ -83,7 +83,7 @@ export function VideoReadySheet({ video, onClose }: Props) {
               src={url}
               controls
               playsInline
-              className="mx-auto max-h-[52dvh] w-auto rounded-2xl border border-primary/40 bg-emerald-deep"
+              className="mx-auto max-h-[52dvh] w-auto rounded-2xl border border-border bg-night"
             />
           )}
           {video && !isMp4(video.mimeType) && (

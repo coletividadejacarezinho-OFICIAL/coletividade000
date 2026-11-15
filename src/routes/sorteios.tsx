@@ -128,7 +128,7 @@ function SorteiosPage() {
                   key={draw.id}
                   className={cn(
                     "rounded-3xl border bg-card p-4 shadow-card",
-                    active ? "border-primary shadow-glow" : "border-primary/15",
+                    active ? "border-primary shadow-glow" : "border-border",
                   )}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -265,7 +265,7 @@ function MerchantsArea() {
       </Button>
 
       {data.merchants.length === 0 && (
-        <div className="rounded-3xl border border-primary/15 bg-card p-6 text-center shadow-card">
+        <div className="rounded-3xl border border-border bg-card p-6 text-center shadow-card">
           <Store className="mx-auto h-10 w-10 text-gold" />
           <p className="mt-2 text-lg font-bold">Nenhum comércio ainda.</p>
           <p className="text-base text-muted-foreground">
@@ -279,7 +279,7 @@ function MerchantsArea() {
         return (
           <article
             key={m.id}
-            className="rounded-3xl border border-primary/15 bg-card p-4 shadow-card"
+            className="rounded-3xl border border-border bg-card p-4 shadow-card"
           >
             <div className="flex items-center gap-3">
               <MerchantLogo logo={m.logo} name={m.name} className="h-16 w-16" />

@@ -108,7 +108,7 @@ function NomesPage() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="shrink-0 space-y-3 border-b border-primary/15 p-4">
+      <div className="shrink-0 space-y-3 border-b border-border p-4">
         <form
           className="flex gap-2"
           onSubmit={(e) => {
@@ -121,7 +121,7 @@ function NomesPage() {
             onChange={(e) => setName(e.target.value)}
             placeholder="Escreva um nome"
             aria-label="Nome do participante"
-            className="h-14 rounded-2xl bg-secondary text-lg"
+            className="h-14 rounded-2xl bg-field text-lg"
             enterKeyHint="done"
           />
           <Button type="submit" variant="gold" size="xl" disabled={!name.trim()}>
@@ -191,7 +191,7 @@ function NomesPage() {
         {filtered.map((item) => (
           <li
             key={`${item.index}-${item.name}`}
-            className="flex items-center gap-3 rounded-2xl bg-card py-2 pl-3 pr-2 shadow-card"
+            className="flex items-center gap-3 rounded-2xl border border-border bg-card py-2 pl-3 pr-2 shadow-card"
           >
             <span className="w-9 shrink-0 text-right font-display text-lg text-gold">
               {item.index + 1}
@@ -231,7 +231,7 @@ function NomesPage() {
               value={pasteText}
               onChange={(e) => setPasteText(e.target.value)}
               placeholder={"1. Maria\n2- João\n3) Ana\n• Pedro"}
-              className="h-56 rounded-2xl bg-secondary text-lg"
+              className="h-56 rounded-2xl bg-field text-lg"
               aria-label="Lista de nomes"
             />
           </div>

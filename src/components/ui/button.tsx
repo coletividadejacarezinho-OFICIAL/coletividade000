@@ -18,9 +18,10 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
         gold: "bg-gradient-gold text-primary-foreground font-display shadow-gold active:scale-[0.97] transition-transform",
         spin: "bg-shimmer-gold text-primary-foreground font-display animate-pulse-gold active:scale-[0.96] transition-transform",
-        soft: "border border-primary/40 bg-secondary text-foreground shadow-sm hover:bg-accent active:scale-[0.97] transition-transform",
+        soft: "border border-border bg-secondary text-foreground shadow-sm hover:bg-accent active:scale-[0.97] transition-transform",
         danger:
-          "border border-destructive/60 bg-destructive/15 text-destructive-foreground hover:bg-destructive/25 active:scale-[0.97] transition-transform",
+          "border border-destructive/60 bg-destructive/15 text-destructive hover:bg-destructive/25 active:scale-[0.97] transition-transform",
+        rec: "border-2 border-rec bg-secondary text-foreground shadow-sm hover:bg-accent active:scale-[0.97] transition-transform [&_svg]:text-rec",
       },
       size: {
         default: "h-9 px-4 py-2",

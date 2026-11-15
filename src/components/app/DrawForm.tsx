@@ -143,7 +143,7 @@ export function DrawForm({ open, onOpenChange, editing, onSubmit }: DrawFormProp
                   id="draw-merchant"
                   value={values.merchantId}
                   onChange={(e) => setValues((v) => ({ ...v, merchantId: e.target.value }))}
-                  className="h-12 min-w-0 flex-1 rounded-xl border border-input bg-background px-3 text-lg font-semibold text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="h-12 min-w-0 flex-1 rounded-xl border border-input bg-field px-3 text-lg font-semibold text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   <option value="">
                     {merchants.length ? "Escolha o comércio" : "Nenhum comércio salvo ainda"}
@@ -156,7 +156,7 @@ export function DrawForm({ open, onOpenChange, editing, onSubmit }: DrawFormProp
                 </select>
               </div>
               {adding ? (
-                <div className="mt-2 space-y-3 rounded-2xl border border-primary/30 bg-secondary/60 p-3">
+                <div className="mt-2 space-y-3 rounded-2xl border border-border bg-secondary/60 p-3">
                   <p className="font-display text-lg text-gold">Novo comércio</p>
                   <MerchantFields
                     idPrefix="draw-new-merchant"

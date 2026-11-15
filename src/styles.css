@@ -10,7 +10,7 @@
 
 /*
  * Roleta Coletividade design system.
- * Deep emerald background, gold highlights, warm white text — taken from the group logo.
+ * Night-purple background, golden-yellow highlights, white text, festive multicolor wheel.
  */
 
 @theme inline {
@@ -48,8 +48,10 @@
   --color-gold: var(--gold);
   --color-gold-bright: var(--gold-bright);
   --color-gold-deep: var(--gold-deep);
-  --color-emerald-deep: var(--emerald-deep);
-  --color-emerald: var(--emerald);
+  --color-night: var(--night);
+  --color-plum: var(--plum);
+  --color-field: var(--field);
+  --color-rec: var(--rec);
   --color-cream: var(--cream);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -70,45 +72,48 @@
   --radius: 1rem;
 
   /* Brand */
-  --emerald-deep: oklch(0.22 0.055 155);
-  --emerald: oklch(0.36 0.09 152);
-  --gold: oklch(0.8 0.14 85);
-  --gold-bright: oklch(0.9 0.12 92);
-  --gold-deep: oklch(0.62 0.13 70);
-  --cream: oklch(0.97 0.02 90);
+  --night: oklch(0.209 0.066 293); /* #1a1033 */
+  --plum: oklch(0.349 0.123 288.2);
+  --gold: oklch(0.859 0.158 85.8); /* #ffc83d */
+  --gold-bright: oklch(0.912 0.126 92.8);
+  --gold-deep: oklch(0.737 0.15 75);
+  --cream: oklch(0.99 0.004 290); /* main light text: white */
+  --field: oklch(0.255 0.09 290.2); /* #24174a */
+  --rec: oklch(0.716 0.181 13.8); /* #ff6b81 */
 
-  /* Wheel slices (festive, on-brand) and their label colors */
-  --slice-1: oklch(0.44 0.11 152);
-  --slice-2: oklch(0.82 0.14 86);
-  --slice-3: oklch(0.96 0.025 90);
-  --slice-4: oklch(0.55 0.19 27);
-  --slice-5: oklch(0.31 0.08 156);
-  --slice-6: oklch(0.73 0.15 62);
+  /* Wheel slices (festive multicolor) and their label color */
+  --slice-1: oklch(0.725 0.175 349.8); /* pink */
+  --slice-2: oklch(0.758 0.159 55.9); /* orange */
+  --slice-3: oklch(0.905 0.166 98.1); /* yellow */
+  --slice-4: oklch(0.8 0.182 151.7); /* green */
+  --slice-5: oklch(0.785 0.133 181.9); /* turquoise */
+  --slice-6: oklch(0.714 0.143 254.6); /* blue */
+  --slice-7: oklch(0.709 0.159 293.5); /* lilac */
   --confetti-blue: oklch(0.7 0.15 240);
   --confetti-pink: oklch(0.72 0.2 350);
   --confetti-lime: oklch(0.85 0.17 140);
-  --slice-ink-dark: oklch(0.22 0.055 155);
-  --slice-ink-light: oklch(0.98 0.015 90);
+  --slice-ink-dark: oklch(0.209 0.066 293);
+  --slice-ink-light: oklch(0.209 0.066 293);
 
-  --background: oklch(0.2 0.05 155);
+  --background: var(--night);
   --foreground: var(--cream);
-  --card: oklch(0.26 0.06 154);
+  --card: oklch(0.295 0.104 289); /* #2d1f5c */
   --card-foreground: var(--cream);
-  --popover: oklch(0.25 0.06 154);
+  --popover: oklch(0.295 0.104 289);
   --popover-foreground: var(--cream);
   --primary: var(--gold);
-  --primary-foreground: oklch(0.2 0.05 155);
-  --secondary: oklch(0.31 0.07 153);
+  --primary-foreground: oklch(0.283 0.06 73.4); /* very dark brown */
+  --secondary: var(--field);
   --secondary-foreground: var(--cream);
-  --muted: oklch(0.29 0.05 154);
-  --muted-foreground: oklch(0.8 0.04 120);
-  --accent: oklch(0.33 0.08 152);
+  --muted: oklch(0.255 0.09 290.2);
+  --muted-foreground: oklch(0.772 0.063 297.4); /* #b9add9 */
+  --accent: oklch(0.349 0.123 288.2);
   --accent-foreground: var(--gold-bright);
-  --destructive: oklch(0.63 0.21 27);
-  --destructive-foreground: var(--cream);
-  --success: oklch(0.8 0.17 150);
-  --border: oklch(0.8 0.14 85 / 22%);
-  --input: oklch(0.8 0.14 85 / 30%);
+  --destructive: var(--rec);
+  --destructive-foreground: var(--night);
+  --success: oklch(0.779 0.165 157.3);
+  --border: oklch(0.406 0.121 289.8); /* #4a3a85 */
+  --input: oklch(0.406 0.121 289.8);
   --ring: var(--gold);
 
   --gradient-gold: linear-gradient(
@@ -117,32 +122,32 @@
     var(--gold) 45%,
     var(--gold-deep) 100%
   );
-  /* Stage colors, shared by the CSS gradient and the video recorder */
-  --stage-glow: oklch(0.34 0.09 152);
-  --stage-glow-clear: oklch(0.34 0.09 152 / 0);
-  --stage-halo: oklch(0.8 0.14 85 / 18%);
-  --stage-halo-clear: oklch(0.8 0.14 85 / 0);
-  --stage-top: oklch(0.2 0.05 155);
-  --stage-bottom: oklch(0.16 0.045 156);
+  /* Stage colors, shared by the CSS gradient, the video recorder and the list image */
+  --stage-glow: oklch(0.36 0.13 290);
+  --stage-glow-clear: oklch(0.36 0.13 290 / 0);
+  --stage-halo: oklch(0.859 0.158 85.8 / 12%);
+  --stage-halo-clear: oklch(0.859 0.158 85.8 / 0);
+  --stage-top: oklch(0.2 0.066 293);
+  --stage-bottom: oklch(0.16 0.055 293);
   --rec-shadow: oklch(0 0 0 / 45%);
   --gradient-stage:
     radial-gradient(120% 70% at 50% 45%, var(--stage-glow) 0%, transparent 70%),
     radial-gradient(80% 40% at 50% 0%, var(--stage-halo) 0%, transparent 70%),
     linear-gradient(180deg, var(--stage-top) 0%, var(--stage-bottom) 100%);
-  --gradient-bar: linear-gradient(180deg, oklch(0.18 0.045 156) 0%, oklch(0.15 0.04 156) 100%);
-  --shadow-gold: 0 10px 30px -8px oklch(0.8 0.14 85 / 55%);
-  --shadow-glow: 0 0 0 2px oklch(0.8 0.14 85 / 60%), 0 0 24px oklch(0.8 0.14 85 / 35%);
+  --gradient-bar: linear-gradient(180deg, oklch(0.295 0.104 289) 0%, oklch(0.27 0.098 289.5) 100%);
+  --shadow-gold: 0 10px 30px -8px oklch(0.859 0.158 85.8 / 50%);
+  --shadow-glow: 0 0 0 2px oklch(0.859 0.158 85.8 / 60%), 0 0 24px oklch(0.859 0.158 85.8 / 35%);
   --shadow-card: 0 10px 30px -12px oklch(0 0 0 / 55%);
 
   --chart-1: var(--gold);
-  --chart-2: var(--emerald);
+  --chart-2: var(--plum);
   --chart-3: var(--cream);
-  --chart-4: oklch(0.6 0.18 30);
-  --chart-5: oklch(0.55 0.12 200);
+  --chart-4: var(--rec);
+  --chart-5: oklch(0.785 0.133 181.9);
   --sidebar: var(--card);
   --sidebar-foreground: var(--cream);
   --sidebar-primary: var(--gold);
-  --sidebar-primary-foreground: var(--emerald-deep);
+  --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: var(--accent);
   --sidebar-accent-foreground: var(--gold-bright);
   --sidebar-border: var(--border);
@@ -166,7 +171,6 @@
   }
 
   body {
-    background: var(--gradient-bar);
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
@@ -277,8 +281,8 @@
   }
   50% {
     box-shadow:
-      0 10px 40px -4px oklch(0.8 0.14 85 / 80%),
-      0 0 0 4px oklch(0.9 0.12 92 / 25%);
+      0 10px 40px -4px oklch(0.859 0.158 85.8 / 80%),
+      0 0 0 4px oklch(0.912 0.126 92.8 / 25%);
   }
 }
 
@@ -324,7 +328,7 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  -webkit-text-stroke: 0.05em var(--emerald-deep);
+  -webkit-text-stroke: 0.05em var(--night);
   paint-order: stroke fill;
   filter: drop-shadow(0 0.04em 0.06em var(--rec-shadow));
 }

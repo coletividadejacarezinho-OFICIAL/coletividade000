@@ -39,7 +39,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2">
       <h2 className="px-1 font-display text-xl text-gold">{title}</h2>
-      <div className="divide-y divide-primary/10 overflow-hidden rounded-3xl bg-card shadow-card">
+      <div className="divide-y divide-border overflow-hidden rounded-3xl border border-border bg-card shadow-card">
         {children}
       </div>
     </section>

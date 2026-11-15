@@ -275,7 +275,7 @@ function RoletaPage() {
       <div className="stage-frame flex min-h-0 flex-1 items-center justify-center px-2 pt-2">
         <section
           ref={stageRef}
-          className="status-stage relative flex flex-col items-center justify-between overflow-hidden rounded-[1.75rem] border border-primary/30 bg-gradient-stage px-[4cqw] py-[2.5cqh] shadow-card"
+          className="status-stage relative flex flex-col items-center justify-between overflow-hidden rounded-[1.75rem] border border-border bg-gradient-stage px-[4cqw] py-[2.5cqh] shadow-card"
           aria-label="Roleta do sorteio"
         >
           {recording && (
@@ -359,7 +359,7 @@ function RoletaPage() {
               >
                 <div
                   data-rec="box"
-                  className="animate-winner-pop rounded-2xl border-[3px] border-gold bg-emerald-deep/95 px-[4cqw] py-[2cqh] text-center shadow-gold"
+                  className="animate-winner-pop rounded-2xl border-[3px] border-gold bg-night/95 px-[4cqw] py-[2cqh] text-center shadow-gold"
                 >
                   <p
                     data-rec="text"
@@ -390,7 +390,7 @@ function RoletaPage() {
 
           <div
             data-rec="box"
-            className="flex h-[8.5cqh] w-full items-center justify-center rounded-2xl border-2 border-primary/50 bg-emerald-deep/80 px-[3cqw] text-center shadow-glow"
+            className="flex h-[8.5cqh] w-full items-center justify-center rounded-2xl border-2 border-primary/50 bg-night/80 px-[3cqw] text-center shadow-glow"
             aria-live="polite"
           >
             {spinning ? (
@@ -430,7 +430,7 @@ function RoletaPage() {
           </Button>
         ) : (
           <Button
-            variant="soft"
+            variant="rec"
             size="xl"
             className="px-4"
             disabled={spinning || busy}

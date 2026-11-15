@@ -90,7 +90,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { title: "Roleta Coletividade" },
       { name: "description", content: "Roleta de sorteio do grupo Coletividade Jacarezinho PR." },
-      { name: "theme-color", content: "#001709" },
+      { name: "theme-color", content: "#1a1033" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },

@@ -95,7 +95,7 @@ function palette() {
     gold: v("--gold"),
     goldBright: v("--gold-bright"),
     goldDeep: v("--gold-deep"),
-    emeraldDeep: v("--emerald-deep"),
+    night: v("--night"),
     card: v("--card"),
     cream: v("--cream"),
     shadow: v("--rec-shadow"),
@@ -232,7 +232,7 @@ async function drawPart(
   ctx.save();
   ctx.lineJoin = "round";
   ctx.lineWidth = 10;
-  ctx.strokeStyle = pal.emeraldDeep;
+  ctx.strokeStyle = pal.night;
   ctx.strokeText(title, LIST_W / 2, 338);
   ctx.fillStyle = goldFill(ctx, pal, 338 - size / 2, 338 + size / 2);
   ctx.fillText(title, LIST_W / 2, 338);
@@ -250,7 +250,7 @@ async function drawPart(
   if (info.merchant || info.prize) {
     const boxH = 200;
     roundRect(ctx, M, y, LIST_W - M * 2, boxH, 36);
-    ctx.fillStyle = pal.emeraldDeep;
+    ctx.fillStyle = pal.night;
     ctx.fill();
     ctx.lineWidth = 5;
     ctx.strokeStyle = pal.gold;
@@ -292,7 +292,7 @@ async function drawPart(
     roundRect(ctx, (LIST_W - w) / 2, y, w, 58, 29);
     ctx.fillStyle = goldFill(ctx, pal, y, y + 58);
     ctx.fill();
-    ctx.fillStyle = pal.emeraldDeep;
+    ctx.fillStyle = pal.night;
     ctx.fillText(label, LIST_W / 2, y + 31);
     y += 58 + 22;
   }

@@ -36,14 +36,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="mx-auto flex h-dvh max-w-xl flex-col bg-background">
-      <header className="pt-safe shrink-0 border-b border-primary/20 bg-gradient-bar">
+      <header className="pt-safe shrink-0 border-b border-border bg-gradient-bar">
         <div className="flex h-14 items-center gap-2.5 px-3">
           <img src={logo} alt="" width={36} height={36} className="h-9 w-9 shrink-0" />
           <div className="min-w-0 flex-1 leading-tight">
             <p className="truncate font-display text-[15px] text-gold">Coletividade Jacarezinho</p>
             <p className="truncate text-xs font-semibold text-muted-foreground">{current.title}</p>
           </div>
-          <span className="shrink-0 rounded-full border border-primary/40 bg-secondary px-3 py-1 text-sm font-extrabold text-gold-bright">
+          <span className="shrink-0 rounded-full border border-border bg-secondary px-3 py-1 text-sm font-extrabold text-gold-bright">
             {count} {count === 1 ? "nome" : "nomes"}
           </span>
         </div>
@@ -53,7 +53,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <nav
         className={cn(
-          "pb-safe shrink-0 border-t border-primary/25 bg-gradient-bar transition-opacity",
+          "pb-safe shrink-0 border-t border-border bg-gradient-bar transition-opacity",
           locked && "pointer-events-none opacity-50",
         )}
         aria-label="Navegação principal"
@@ -64,8 +64,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 to={to}
                 aria-disabled={locked}
-                className="group flex flex-col items-center gap-0.5 py-2 text-muted-foreground"
-                activeProps={{ className: "text-gold" }}
+                className="group flex flex-col items-center gap-0.5 py-2 text-muted-foreground data-[status=active]:text-gold"
                 activeOptions={{ exact: true }}
               >
                 <span className="flex h-8 w-14 items-center justify-center rounded-full transition-colors group-data-[status=active]:bg-primary/15">
