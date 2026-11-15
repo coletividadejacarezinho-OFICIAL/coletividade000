@@ -1,11 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { Disc3, Gift, Settings, Users } from "lucide-react";
-import type { ReactNode } from "react";
+import { useLayoutEffect, type ReactNode } from "react";
 
 import logo from "@/assets/logo.png";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
 import { useAccount } from "@/lib/account";
+import { appUpdate } from "@/lib/app-update";
+import { AppUpdateNotice } from "./AppUpdateNotice";
 
 const TABS = [
   { to: "/", label: "Roleta", icon: Disc3 },
@@ -18,6 +20,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { ready, current, spinning, recording, canEdit, saving } = useStore();
   const { online } = useAccount();
   const locked = spinning || recording;
+  useLayoutEffect(() => {
+    appUpdate.setBusy(locked || saving);
+  }, [locked, saving]);
 
   if (!ready) {
     return (
@@ -50,6 +55,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
         </div>
       </header>
+      <AppUpdateNotice />
 
       {!online && (
         <p

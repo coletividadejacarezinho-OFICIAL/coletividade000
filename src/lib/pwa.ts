@@ -1,4 +1,5 @@
 /// <reference types="vite-plugin-pwa/client" />
+import { appUpdate } from "./app-update";
 // The only place the offline service worker is registered. It never runs in dev,
 // inside an iframe, or on Lovable preview hosts; there it removes any stale worker instead.
 
@@ -6,6 +7,7 @@ const SW_PATH = "/sw.js";
 const PREVIEW_LABEL = /^(?:id-preview|preview)(?:-[a-z0-9]+)?--.+$/;
 const LOVABLE_PREVIEW_SUFFIXES = [".lovable.app", ".gpt-eng.com", ".gptengineer.run"];
 const PROJECT_DEV_LABEL = "project--01ff49d9-d33e-4009-a170-828bf0f0394b-dev";
+let started = false;
 
 export function isPreviewHost(hostname: string): boolean {
   const host = hostname.toLowerCase();
@@ -50,13 +52,27 @@ export async function registerAppServiceWorker() {
     isPreviewHost(window.location.hostname) ||
     new URLSearchParams(window.location.search).get("sw") === "off";
   if (refused) {
+    appUpdate.unavailable();
     await unregisterAppWorkers();
     return;
   }
+  if (started) return;
+  started = true;
   try {
-    const { registerSW } = await import("virtual:pwa-register");
-    registerSW({ immediate: true });
+    const registration = await navigator.serviceWorker.register(SW_PATH, {
+      updateViaCache: "none",
+    });
+    await appUpdate.attach(registration, true);
+    void appUpdate.check(navigator.onLine);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") void appUpdate.check(navigator.onLine);
+    });
+    window.addEventListener("online", () => void appUpdate.check(true));
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) void appUpdate.check(navigator.onLine);
+    });
   } catch {
+    appUpdate.unavailable();
     // offline support is a bonus; never break the app
   }
 }

@@ -14,6 +14,7 @@ import { VitePWA } from "vite-plugin-pwa";
 const BUILD_ID = new Date().toISOString();
 
 export default defineConfig({
+  vite: { define: { __APP_BUILD_TIME__: JSON.stringify(BUILD_ID) } },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
@@ -24,7 +25,9 @@ export default defineConfig({
     // registration happens only through src/lib/pwa.ts (never in dev or Lovable preview).
     VitePWA({
       strategies: "generateSW",
-      registerType: "autoUpdate",
+      // Explicit user action while open; waiting releases activate on the next launch.
+      // autoUpdate forces skipWaiting and would interrupt a spin/recording.
+      registerType: "prompt",
       injectRegister: null,
       manifest: false,
       filename: "sw.js",
@@ -36,8 +39,8 @@ export default defineConfig({
         navigateFallback: null,
         additionalManifestEntries: [{ url: "/", revision: BUILD_ID }],
         cleanupOutdatedCaches: true,
-        clientsClaim: true,
-        skipWaiting: true,
+        clientsClaim: false,
+        skipWaiting: false,
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         runtimeCaching: [
           {

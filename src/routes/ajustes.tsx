@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { ConfirmButton } from "@/components/app/ConfirmButton";
 import { AccountSettings } from "@/components/app/AccountSettings";
+import { AppVersionSettings } from "@/components/app/AppVersionSettings";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
@@ -121,6 +122,7 @@ function AjustesPage() {
     <div className="h-full overflow-y-auto overscroll-contain">
       <div className="space-y-6 p-4 pb-8">
         <AccountSettings />
+        <AppVersionSettings />
         <Section title="Instalar no celular">
           <div className="space-y-3 p-4">
             {install.installed ? (
