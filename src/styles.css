@@ -85,6 +85,9 @@
   /* Listão medals (gold uses --gold) */
   --silver: oklch(0.86 0.02 280);
   --bronze: oklch(0.68 0.12 55);
+  --google-bg: #131314;
+  --google-border: #8e918f;
+  --google-text: #e3e3e3;
 
   /* Wheel slices (festive multicolor) and their label color */
   --slice-1: oklch(0.725 0.175 349.8); /* pink */
@@ -190,6 +193,17 @@
   button {
     touch-action: manipulation;
   }
+}
+
+.google-sign-in {
+  background: var(--google-bg);
+  color: var(--google-text);
+  border: 1px solid var(--google-border);
+  padding: 0 12px;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
 }
 
 @utility font-display {

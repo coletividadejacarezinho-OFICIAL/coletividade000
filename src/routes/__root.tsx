@@ -18,6 +18,7 @@ import { initAutoFullscreen } from "@/lib/fullscreen";
 import { initInstallPrompt } from "@/lib/install";
 import { registerAppServiceWorker } from "@/lib/pwa";
 import { StoreProvider } from "@/lib/store";
+import { AccountGate } from "@/lib/account";
 
 function NotFoundComponent() {
   return (
@@ -153,25 +154,27 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <StoreProvider>
-        <AppShell>
-          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
-        </AppShell>
-        <Toaster
-          position="top-center"
-          offset={{ top: "calc(env(safe-area-inset-top) + 16px)" }}
-          mobileOffset={{ top: "calc(env(safe-area-inset-top) + 16px)" }}
-          theme="dark"
-          style={
-            {
-              "--normal-bg": "var(--card)",
-              "--normal-text": "var(--cream)",
-              "--normal-border": "var(--gold)",
-            } as CSSProperties
-          }
-        />
-      </StoreProvider>
+      <AccountGate>
+        <StoreProvider>
+          <AppShell>
+            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+            <Outlet />
+          </AppShell>
+        </StoreProvider>
+      </AccountGate>
+      <Toaster
+        position="top-center"
+        offset={{ top: "calc(env(safe-area-inset-top) + 16px)" }}
+        mobileOffset={{ top: "calc(env(safe-area-inset-top) + 16px)" }}
+        theme="dark"
+        style={
+          {
+            "--normal-bg": "var(--card)",
+            "--normal-text": "var(--cream)",
+            "--normal-border": "var(--gold)",
+          } as CSSProperties
+        }
+      />
     </QueryClientProvider>
   );
 }

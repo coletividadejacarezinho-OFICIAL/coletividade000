@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import logo from "@/assets/logo.png";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
+import { useAccount } from "@/lib/account";
 
 const TABS = [
   { to: "/", label: "Roleta", icon: Disc3 },
@@ -14,7 +15,8 @@ const TABS = [
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { ready, current, spinning, recording } = useStore();
+  const { ready, current, spinning, recording, canEdit, saving } = useStore();
+  const { online } = useAccount();
   const locked = spinning || recording;
 
   if (!ready) {
@@ -49,7 +51,27 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="min-h-0 flex-1">{children}</main>
+      {!online && (
+        <p
+          role="alert"
+          className="shrink-0 bg-destructive px-3 py-2 text-center font-extrabold text-destructive-foreground"
+        >
+          Sem internet. Conecte para salvar.
+        </p>
+      )}
+      {online && saving && (
+        <p role="status" className="shrink-0 text-center text-sm text-gold">
+          Salvando…
+        </p>
+      )}
+      {online && !saving && !canEdit && (
+        <p role="alert" className="shrink-0 px-3 py-2 text-center font-bold text-destructive">
+          Não deu para conectar. Aguarde para salvar.
+        </p>
+      )}
+      <main className="min-h-0 flex-1" inert={!canEdit && !recording}>
+        {children}
+      </main>
 
       <nav
         className={cn(

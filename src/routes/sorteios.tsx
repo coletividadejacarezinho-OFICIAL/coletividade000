@@ -49,9 +49,9 @@ function SorteiosPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Draw | null>(null);
 
-  const submit = (values: DrawFormValues) => {
+  const submit = async (values: DrawFormValues) => {
     if (editing) {
-      updateDraw(editing.id, {
+      const saved = await updateDraw(editing.id, {
         title: values.title,
         prize: values.prize,
         merchantId: values.merchantId || undefined,
@@ -59,9 +59,10 @@ function SorteiosPage() {
         removeWinner: values.removeWinner,
         pendingRemoval: values.removeWinner ? editing.pendingRemoval : undefined,
       });
+      if (!saved) return;
       toast.success("Sorteio salvo.");
     } else {
-      addDraw(
+      const saved = await addDraw(
         createDraw({
           title: values.title,
           prize: values.prize,
@@ -71,6 +72,7 @@ function SorteiosPage() {
           names: values.copyParticipants ? [...current.names] : [],
         }),
       );
+      if (!saved) return;
       toast.success("Sorteio criado e colocado na roleta.");
     }
     setFormOpen(false);
@@ -297,12 +299,12 @@ function MerchantsArea() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Merchant | null>(null);
 
-  const submit = (values: MerchantValues) => {
+  const submit = async (values: MerchantValues) => {
     if (editing) {
-      updateMerchant(editing.id, values);
+      if (!(await updateMerchant(editing.id, values))) return;
       toast.success("Comércio salvo.");
     } else {
-      addMerchant(createMerchant(values));
+      if (!(await addMerchant(createMerchant(values)))) return;
       toast.success("Comércio cadastrado.");
     }
     setOpen(false);

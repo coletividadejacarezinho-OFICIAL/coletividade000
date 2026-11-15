@@ -38,10 +38,10 @@ export function MerchantPicker({ idPrefix, value, onChange, resetKey }: Props) {
   const selected = merchants.find((m) => m.id === value);
   const cleanNew = cleanMerchantValues(newMerchant);
 
-  const saveNewMerchant = () => {
+  const saveNewMerchant = async () => {
     if (!cleanNew.name) return;
     const m = createMerchant(cleanNew);
-    addMerchant(m);
+    if (!(await addMerchant(m))) return;
     onChange(m.id);
     setAdding(false);
     setNewMerchant(EMPTY_MERCHANT);

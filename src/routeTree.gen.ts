@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AjustesRouteImport } from './routes/ajustes'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as NomesRouteImport } from './routes/nomes'
 import { Route as SorteiosRouteImport } from './routes/sorteios'
 import { Route as SorteiosListaoRouteImport } from './routes/sorteios_.listao'
@@ -23,6 +24,11 @@ const IndexRoute = IndexRouteImport.update({
 const AjustesRoute = AjustesRouteImport.update({
   id: '/ajustes',
   path: '/ajustes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NomesRoute = NomesRouteImport.update({
@@ -44,6 +50,7 @@ const SorteiosListaoRoute = SorteiosListaoRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ajustes': typeof AjustesRoute
+  '/auth': typeof AuthRoute
   '/nomes': typeof NomesRoute
   '/sorteios': typeof SorteiosRoute
   '/sorteios/listao': typeof SorteiosListaoRoute
@@ -51,6 +58,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ajustes': typeof AjustesRoute
+  '/auth': typeof AuthRoute
   '/nomes': typeof NomesRoute
   '/sorteios': typeof SorteiosRoute
   '/sorteios/listao': typeof SorteiosListaoRoute
@@ -59,22 +67,31 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/ajustes': typeof AjustesRoute
+  '/auth': typeof AuthRoute
   '/nomes': typeof NomesRoute
   '/sorteios': typeof SorteiosRoute
   '/sorteios_/listao': typeof SorteiosListaoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/ajustes' | '/nomes' | '/sorteios' | '/sorteios/listao'
+  fullPaths:
+    '/' | '/ajustes' | '/auth' | '/nomes' | '/sorteios' | '/sorteios/listao'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/ajustes' | '/nomes' | '/sorteios' | '/sorteios/listao'
+  to: '/' | '/ajustes' | '/auth' | '/nomes' | '/sorteios' | '/sorteios/listao'
   id:
-    '__root__' | '/' | '/ajustes' | '/nomes' | '/sorteios' | '/sorteios_/listao'
+    | '__root__'
+    | '/'
+    | '/ajustes'
+    | '/auth'
+    | '/nomes'
+    | '/sorteios'
+    | '/sorteios_/listao'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AjustesRoute: typeof AjustesRoute
+  AuthRoute: typeof AuthRoute
   NomesRoute: typeof NomesRoute
   SorteiosRoute: typeof SorteiosRoute
   SorteiosListaoRoute: typeof SorteiosListaoRoute
@@ -94,6 +111,13 @@ declare module '@tanstack/react-router' {
       path: '/ajustes'
       fullPath: '/ajustes'
       preLoaderRoute: typeof AjustesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/nomes': {
@@ -123,6 +147,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AjustesRoute: AjustesRoute,
+  AuthRoute: AuthRoute,
   NomesRoute: NomesRoute,
   SorteiosRoute: SorteiosRoute,
   SorteiosListaoRoute: SorteiosListaoRoute,

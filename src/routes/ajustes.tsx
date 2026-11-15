@@ -5,6 +5,7 @@ import { useRef, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { ConfirmButton } from "@/components/app/ConfirmButton";
+import { AccountSettings } from "@/components/app/AccountSettings";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
@@ -24,6 +25,8 @@ export const Route = createFileRoute("/ajustes")({
       },
       { property: "og:title", content: "Ajustes · Roleta Coletividade" },
       { property: "og:description", content: "Ajustes da Roleta Coletividade." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AjustesPage,
@@ -107,7 +110,7 @@ function AjustesPage() {
     try {
       const parsed: unknown = JSON.parse(await file.text());
       if (!isAppData(parsed)) throw new Error("invalid");
-      replaceAll(reviveData(parsed));
+      if (!(await replaceAll(reviveData(parsed)))) return;
       toast.success("Cópia restaurada.");
     } catch {
       toast.error("Esse arquivo não é uma cópia da Roleta Coletividade.");
@@ -117,6 +120,7 @@ function AjustesPage() {
   return (
     <div className="h-full overflow-y-auto overscroll-contain">
       <div className="space-y-6 p-4 pb-8">
+        <AccountSettings />
         <Section title="Instalar no celular">
           <div className="space-y-3 p-4">
             {install.installed ? (
@@ -257,15 +261,15 @@ function AjustesPage() {
               size="touch"
               className="w-full text-lg"
               confirmLabel="Toque de novo para apagar tudo"
-              onConfirm={() => {
-                eraseAll();
+              onConfirm={async () => {
+                if (!(await eraseAll())) return;
                 toast("Tudo apagado.");
               }}
             >
               Apagar tudo
             </ConfirmButton>
             <p className="mt-2 text-center text-sm text-muted-foreground">
-              Apaga todos os sorteios, nomes e ganhadores deste celular.
+              Apaga todos os sorteios, nomes e ganhadores compartilhados na nuvem.
             </p>
           </div>
         </Section>

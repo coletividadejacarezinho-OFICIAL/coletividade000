@@ -46,9 +46,15 @@ export function QuickPrizeSheet({ open, onOpenChange }: Props) {
       <DrawerContent className="mx-auto max-w-xl">
         <form
           className="flex min-h-0 flex-col"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            updateDraw(current.id, { prize: prize.trim(), merchantId: merchantId || undefined });
+            if (
+              !(await updateDraw(current.id, {
+                prize: prize.trim(),
+                merchantId: merchantId || undefined,
+              }))
+            )
+              return;
             toast.success("Cortesia e comércio salvos.");
             onOpenChange(false);
           }}

@@ -86,6 +86,7 @@ function RoletaPage() {
     setRecording,
     updateDraw,
     updateSettings,
+    canEdit,
   } = useStore();
   const settings = data.settings;
   const merchant = findMerchant(data, current.merchantId);
@@ -310,13 +311,12 @@ function RoletaPage() {
   };
 
   const handleSpin = async () => {
-    if (spinning || !wheelRef.current) return;
+    if (spinning || canEdit === false || !navigator.onLine || !wheelRef.current) return;
     if (settings.sound) unlockAudio(settings.volume);
 
     let list = current.names;
     if (current.pendingRemoval) {
       list = removeFirst(list, current.pendingRemoval);
-      updateDraw(current.id, { names: list, pendingRemoval: undefined });
     }
     if (list.length < MIN_NAMES) {
       setWinner(null);
@@ -328,8 +328,19 @@ function RoletaPage() {
     const prize = current.prize;
     const merchantName = merchant?.name ?? "";
     const index = randomIndex(list.length);
+    const name = list[index] ?? "";
     setWinner(null);
     setSpinning(true);
+    // Commit the selected winner before animation: disconnects cannot lose a result.
+    const saved = await updateDraw(drawId, (d) => ({
+      names: list,
+      winners: [{ id: makeId(), name, at: Date.now() }, ...d.winners],
+      pendingRemoval: d.removeWinner ? name : undefined,
+    }));
+    if (!saved) {
+      setSpinning(false);
+      return;
+    }
     if (liveNameRef.current) liveNameRef.current.textContent = "…";
 
     if (settings.countdown) {
@@ -347,11 +358,6 @@ function RoletaPage() {
       turnsFor(settings.spinDuration),
     );
 
-    const name = list[index] ?? "";
-    updateDraw(drawId, (d) => ({
-      winners: [{ id: makeId(), name, at: Date.now() }, ...d.winners],
-      pendingRemoval: d.removeWinner ? name : undefined,
-    }));
     setSpinning(false);
     if (recRef.current) recWinnerRef.current = name;
     setWinner({ name, prize, merchant: merchantName });

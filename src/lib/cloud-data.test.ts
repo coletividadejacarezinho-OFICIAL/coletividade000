@@ -1,0 +1,62 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createSeedData } from "./roleta";
+const mocks = vi.hoisted(() => ({ rpc: vi.fn(), upload: vi.fn(), download: vi.fn() }));
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: {
+    rpc: mocks.rpc,
+    storage: { from: () => ({ upload: mocks.upload, download: mocks.download }) },
+  },
+}));
+import { clearCloudImages, packCloudData, unpackCloudData, writeCloudData } from "./cloud-data";
+beforeEach(() => {
+  vi.clearAllMocks();
+  clearCloudImages();
+});
+describe("shared Cloud data", () => {
+  it("retains draws, participants, winners, settings and merchants on migration", async () => {
+    const data = createSeedData();
+    const draw = data.draws[0];
+    if (!draw) throw new Error("Draw missing");
+    draw.winners = [{ id: "winner", name: "Ana Paula", at: 123 }];
+    draw.removeWinner = true;
+    draw.pendingRemoval = "Ana Paula";
+    data.settings.recordMode = "camera";
+    const logo = "data:image/png;base64,iVBORw0KGgo=";
+    data.merchants = [
+      { id: "shop", name: "Comércio", logo, address: "Rua", contact: "Contato", createdAt: 123 },
+    ];
+    draw.merchantId = "shop";
+    mocks.upload.mockResolvedValue({ error: null });
+    mocks.download.mockResolvedValue({
+      data: new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], { type: "image/png" }),
+      error: null,
+    });
+    const packed = await packCloudData(data);
+    expect(packed.merchants[0]?.logo).toMatch(/^storage:/);
+    expect(await unpackCloudData(packed)).toEqual(data);
+  });
+  it("never accepts a concurrent write conflict as saved", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: new Error("Conflict") });
+    await expect(writeCloudData(createSeedData(), 4)).rejects.toThrow("Conflict");
+    expect(mocks.rpc.mock.calls[0]?.[1].expected_revision).toBe(4);
+  });
+  it("backs up a logo as image data rather than an expiring private URL", async () => {
+    const data = createSeedData();
+    data.merchants = [
+      {
+        id: "shop",
+        name: "Loja",
+        logo: "storage:logo.png",
+        address: "",
+        contact: "",
+        createdAt: 1,
+      },
+    ];
+    mocks.download.mockResolvedValue({
+      data: new Blob(["image"], { type: "image/png" }),
+      error: null,
+    });
+    const result = await unpackCloudData(data);
+    expect(result.merchants[0]?.logo).toBe("data:image/png;base64,aW1hZ2U=");
+  });
+});

@@ -71,7 +71,7 @@ function NomesPage() {
       .filter((item) => !q || nameKey(item.name).includes(q));
   }, [current.names, query]);
 
-  const addOne = () => {
+  const addOne = async () => {
     const result = addNames(current.names, [name], allowDuplicates);
     if (result.duplicates) {
       toast.error("Esse nome já está na lista.");
@@ -82,15 +82,15 @@ function NomesPage() {
       return;
     }
     if (result.added) {
-      updateDraw(current.id, { names: result.names });
+      if (!(await updateDraw(current.id, { names: result.names }))) return;
       setName("");
     }
   };
 
-  const addPasted = () => {
+  const addPasted = async () => {
     const incoming = parsePastedList(pasteText);
     const result = addNames(current.names, incoming, allowDuplicates);
-    updateDraw(current.id, { names: result.names });
+    if (!(await updateDraw(current.id, { names: result.names }))) return;
     const parts = [
       plural(result.added, "nome entrou", "nomes entraram"),
       plural(result.duplicates, "repetido ignorado", "repetidos ignorados"),
