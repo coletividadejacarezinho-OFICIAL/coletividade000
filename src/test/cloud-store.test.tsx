@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({ read: vi.fn(), write: vi.fn(), account: vi.fn(
 vi.mock("@/lib/account", () => ({ useAccount: mocks.account }));
 vi.mock("@/lib/cloud-data", () => ({ readCloudData: mocks.read, writeCloudData: mocks.write }));
 import { StoreProvider, useStore } from "@/lib/store";
+import { LEGACY_IMPORT_DONE_KEY, rememberDeviceData } from "@/lib/device-cache";
 let store: ReturnType<typeof useStore> | undefined;
 function Probe() {
   store = useStore();
@@ -53,8 +54,9 @@ it("keeps the existing local copy untouched until and after migration", async ()
   });
   await waitFor(() => expect(mocks.write).toHaveBeenCalledWith(data, 0, "account-a"));
   expect(localStorage.getItem(STORAGE_KEY)).toBe(raw);
+  expect(localStorage.getItem(LEGACY_IMPORT_DONE_KEY)).toBe("1");
 });
-it("offers local migration to every new Google account", async () => {
+it("offers migration only when the device has not handled it yet", async () => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(createSeedData()));
   mocks.account.mockReturnValue({ userId: "account-b", email: "member@gmail.com", online: true });
   mocks.read.mockResolvedValue({ data: null, revision: 0 });
@@ -70,7 +72,11 @@ it("offers local migration to every new Google account", async () => {
 it("starts a new account without local data with an empty Enigma Premiado", async () => {
   mocks.read.mockResolvedValue({ data: null, revision: 0 });
   mocks.write.mockResolvedValue(1);
-  render(<StoreProvider><Probe /></StoreProvider>);
+  render(
+    <StoreProvider>
+      <Probe />
+    </StoreProvider>,
+  );
   await waitFor(() => expect(store?.ready).toBe(true));
   expect(store?.current.title).toBe("Enigma Premiado");
   expect(store?.current.names).toEqual([]);
@@ -82,12 +88,17 @@ it("starting from zero preserves the legacy device copy", async () => {
   localStorage.setItem(STORAGE_KEY, raw);
   mocks.read.mockResolvedValue({ data: null, revision: 0 });
   mocks.write.mockResolvedValue(1);
-  render(<StoreProvider><Probe /></StoreProvider>);
+  render(
+    <StoreProvider>
+      <Probe />
+    </StoreProvider>,
+  );
   const button = await screen.findByRole("button", { name: "Começar do zero" });
   await act(async () => button.click());
   expect(store?.current.title).toBe("Enigma Premiado");
   expect(store?.current.names).toEqual([]);
   expect(localStorage.getItem(STORAGE_KEY)).toBe(raw);
+  expect(localStorage.getItem(LEGACY_IMPORT_DONE_KEY)).toBe("1");
 });
 it("keeps existing Cloud data instead of replacing it with a local copy", async () => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(createSeedData()));
@@ -96,7 +107,71 @@ it("keeps existing Cloud data instead of replacing it with a local copy", async 
   if (!draw) throw new Error("Missing draw");
   draw.names = ["Existing Cloud participant"];
   mocks.read.mockResolvedValue({ data: cloud, revision: 9 });
-  render(<StoreProvider><Probe /></StoreProvider>);
+  render(
+    <StoreProvider>
+      <Probe />
+    </StoreProvider>,
+  );
   await screen.findByText("Existing Cloud participant");
   expect(mocks.write).not.toHaveBeenCalled();
+});
+it("does not offer migration to another account after either device decision", async () => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(createSeedData()));
+  localStorage.setItem(LEGACY_IMPORT_DONE_KEY, "1");
+  mocks.account.mockReturnValue({ userId: "account-b", online: true, verified: true });
+  mocks.read.mockResolvedValue({ data: null, revision: 0 });
+  mocks.write.mockResolvedValue(1);
+  render(
+    <StoreProvider>
+      <Probe />
+    </StoreProvider>,
+  );
+  await waitFor(() => expect(store?.ready).toBe(true));
+  expect(screen.queryByRole("button", { name: "Levar tudo" })).toBeNull();
+  expect(store?.current.names).toEqual([]);
+});
+it("does not consume the migration decision after a failed Cloud save", async () => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(createSeedData()));
+  mocks.read.mockResolvedValue({ data: null, revision: 0 });
+  mocks.write.mockRejectedValue(new Error("Network"));
+  render(
+    <StoreProvider>
+      <Probe />
+    </StoreProvider>,
+  );
+  const button = await screen.findByRole("button", { name: "Levar tudo" });
+  await act(async () => button.click());
+  expect(localStorage.getItem(LEGACY_IMPORT_DONE_KEY)).toBeNull();
+});
+it("opens confirmed device data offline and blocks spins and changes", async () => {
+  const data = createSeedData();
+  rememberDeviceData("account-a", data, 8);
+  Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
+  mocks.account.mockReturnValue({ userId: "account-a", online: false, verified: false });
+  render(
+    <StoreProvider>
+      <Probe />
+    </StoreProvider>,
+  );
+  await screen.findByText(/Ana Paula/);
+  expect(store?.canEdit).toBe(false);
+  expect(mocks.read).not.toHaveBeenCalled();
+  await act(async () => {
+    await store?.updateSettings({ volume: 0.2 });
+  });
+  expect(mocks.write).not.toHaveBeenCalled();
+  expect(store?.data.settings.volume).toBe(0.8);
+});
+it("does not apply external document changes during a recording", async () => {
+  render(
+    <StoreProvider>
+      <Probe />
+    </StoreProvider>,
+  );
+  await screen.findByText(/Ana Paula/);
+  await act(async () => store?.setRecording(true));
+  mocks.read.mockClear();
+  await act(async () => window.dispatchEvent(new Event("online")));
+  expect(mocks.read).not.toHaveBeenCalled();
+  expect(store?.recording).toBe(true);
 });

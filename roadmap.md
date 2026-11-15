@@ -1,5 +1,14 @@
 # Login Google e nuvem
 
+# Correção 1 de 3 — abertura e cópias seguras
+
+- [x] Abrir com logo indisponível sem perder a referência da imagem.
+- [x] Preservar conta e gravação em falhas; abrir dados confirmados offline por conta.
+- [x] Validar toda a cópia e confirmar antes de restaurar na nuvem.
+- [x] Consumir a pergunta de migração uma vez por aparelho, sem apagar a cópia antiga.
+- [x] Testar regras e fluxos simulados; conferir erros e salvar alterações.
+- [ ] Conferir restauração real e queda de rede durante vídeo com a conta do solicitante: depende de entrar no preview; não há conta correspondente para a sessão de teste.
+
 - [x] Acesso Google, primeira dona e autorização de Gmail.
 - [x] Dados compartilhados, logos privados, migração e cópias.
 - [x] Bloqueio sem internet e proteção de ganhadores.

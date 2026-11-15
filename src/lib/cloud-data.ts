@@ -34,16 +34,21 @@ export async function unpackCloudData(value: unknown, userId: string): Promise<A
     value.merchants.map(async (merchant) => {
       if (!merchant.logo?.startsWith("storage:")) return merchant;
       const path = merchant.logo.slice(8);
-      const { data, error } = await supabase.storage.from("merchant-logos").download(path);
-      if (error || !data) throw error ?? new Error("Logo indisponível");
-      const logo = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = reject;
-        reader.readAsDataURL(data);
-      });
-      uploaded.set(`${userId}:${logo}`, path);
-      return { ...merchant, logo };
+      try {
+        const { data, error } = await supabase.storage.from("merchant-logos").download(path);
+        if (error || !data) throw error ?? new Error("Logo indisponível");
+        const logo = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = reject;
+          reader.readAsDataURL(data);
+        });
+        uploaded.set(`${userId}:${logo}`, path);
+        return { ...merchant, logo };
+      } catch {
+        // Retain the private reference for future retries and saves; the UI shows an initial.
+        return merchant;
+      }
     }),
   );
   return reviveData({ ...value, merchants });

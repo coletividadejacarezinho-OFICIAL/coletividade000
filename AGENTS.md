@@ -33,7 +33,10 @@ use the editor.
 
 ## Project rules
 
-- Each Google account owns a revision-checked Cloud document scoped by auth.uid(); `store.tsx` applies only confirmed writes to prevent lost concurrent edits. Legacy localStorage is read only for first-use migration for any account, never overwritten.
+- Each Google account owns a revision-checked Cloud document scoped by auth.uid(); only confirmed Cloud reads/writes enter its device snapshot. Snapshot/verified-identity keys are scoped per account and removed on explicit sign-out; they never authorize Cloud operations. Legacy data remains untouched, with one device-wide handled marker after a successful import or decline.
+- Network failures retain the mounted account and recorder; cached startup is read-only until Cloud access is confirmed, and document refresh pauses during recording to preserve the stage.
+- A failed logo retains its private storage reference for later retries/saves and renders as an initial; image failures must not reject the whole document.
+- Backup restore validates every row and settings before showing a summary and awaiting explicit confirmation; only a confirmed Cloud save reports success.
 - `AccountGate` checks session and database access before mounting the existing app shell; database functions and storage policies independently authorize every operation, since UI gating is not security.
 - Winners are committed before wheel animation; a disconnect during animation cannot lose a selected winner.
 - Pure draw logic (name parsing, fair random pick, wheel landing math, backup validation) lives in `src/lib/roleta.ts` with tests in `src/lib/roleta.test.ts` — keeps the fairness rules testable without the UI.

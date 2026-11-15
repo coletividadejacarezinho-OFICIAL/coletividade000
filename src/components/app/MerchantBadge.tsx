@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { useState } from "react";
 
 interface Props {
   logo?: string | undefined;
@@ -10,11 +11,13 @@ interface Props {
 
 /** Round shop badge: the logo in a gold ring, or the first letter on a gold circle. */
 export function MerchantBadge({ logo, name, className, letterClassName }: Props) {
-  if (logo) {
+  const [failedLogo, setFailedLogo] = useState<string | undefined>();
+  if (logo && !logo.startsWith("storage:") && logo !== failedLogo) {
     return (
       <span className={cn("block shrink-0 rounded-full bg-gold p-[6%]", className)}>
         <img
           src={logo}
+          onError={() => setFailedLogo(logo)}
           alt={`Logo de ${name}`}
           className="h-full w-full rounded-full bg-cream object-contain p-[10%]"
         />

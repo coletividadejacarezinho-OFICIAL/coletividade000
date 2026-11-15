@@ -1,17 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { CheckCircle2, Download, Expand, Shrink, Smartphone, Upload, Volume2 } from "lucide-react";
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { ConfirmButton } from "@/components/app/ConfirmButton";
 import { AccountSettings } from "@/components/app/AccountSettings";
 import { AppVersionSettings } from "@/components/app/AppVersionSettings";
+import { RestoreBackupSheet } from "@/components/app/RestoreBackupSheet";
+import { INVALID_BACKUP_MESSAGE, parseBackup, type BackupPreview } from "@/lib/backup";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { useFullscreen, useInstallState } from "@/lib/install";
-import { isAppData, reviveData, type SpinDuration } from "@/lib/roleta";
+import { type SpinDuration } from "@/lib/roleta";
 import { playApplause, playFanfare, playTick, setVolume, unlockAudio } from "@/lib/sound";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -78,6 +80,7 @@ function AjustesPage() {
   const { data, updateSettings, replaceAll, eraseAll } = useStore();
   const s = data.settings;
   const fileRef = useRef<HTMLInputElement>(null);
+  const [backupPreview, setBackupPreview] = useState<BackupPreview | null>(null);
   const install = useInstallState();
   const fullscreen = useFullscreen();
 
@@ -95,7 +98,9 @@ function AjustesPage() {
   };
 
   const saveBackup = () => {
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ ...data, backupCreatedAt: Date.now() }, null, 2)], {
+      type: "application/json",
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -110,11 +115,9 @@ function AjustesPage() {
   const restoreBackup = async (file: File) => {
     try {
       const parsed: unknown = JSON.parse(await file.text());
-      if (!isAppData(parsed)) throw new Error("invalid");
-      if (!(await replaceAll(reviveData(parsed)))) return;
-      toast.success("Cópia restaurada.");
+      setBackupPreview(parseBackup(parsed, file.lastModified));
     } catch {
-      toast.error("Esse arquivo não é uma cópia da Roleta Coletividade.");
+      toast.error(INVALID_BACKUP_MESSAGE);
     }
   };
 
@@ -276,6 +279,11 @@ function AjustesPage() {
           </div>
         </Section>
       </div>
+      <RestoreBackupSheet
+        preview={backupPreview}
+        onCancel={() => setBackupPreview(null)}
+        onRestore={(preview) => replaceAll(preview.data)}
+      />
     </div>
   );
 }

@@ -13,6 +13,27 @@ beforeEach(() => {
   clearCloudImages();
 });
 describe("individual Cloud data", () => {
+  it("keeps the complete document and private logo reference when a logo fails", async () => {
+    const data = createSeedData();
+    data.merchants = [
+      {
+        id: "shop",
+        name: "Loja",
+        logo: "storage:account-a/missing.png",
+        address: "Rua",
+        contact: "",
+        createdAt: 1,
+      },
+    ];
+    mocks.download.mockResolvedValue({ data: null, error: new Error("Network") });
+    const result = await unpackCloudData(data, "account-a");
+    expect(result.draws).toEqual(data.draws);
+    expect(result.merchants[0]?.logo).toBe("storage:account-a/missing.png");
+    expect((await packCloudData(result, "account-a")).merchants[0]?.logo).toBe(
+      "storage:account-a/missing.png",
+    );
+    expect(mocks.upload).not.toHaveBeenCalled();
+  });
   it("retains draws, participants, winners, settings and merchants on migration", async () => {
     const data = createSeedData();
     const draw = data.draws[0];
@@ -61,7 +82,16 @@ describe("individual Cloud data", () => {
   });
   it("uploads identical logos separately for different accounts", async () => {
     const data = createSeedData();
-    data.merchants = [{ id: "shop", name: "Loja", logo: "data:image/png;base64,aW1hZ2U=", address: "", contact: "", createdAt: 1 }];
+    data.merchants = [
+      {
+        id: "shop",
+        name: "Loja",
+        logo: "data:image/png;base64,aW1hZ2U=",
+        address: "",
+        contact: "",
+        createdAt: 1,
+      },
+    ];
     mocks.upload.mockResolvedValue({ error: null });
     await packCloudData(data, "account-a");
     await packCloudData(data, "account-b");

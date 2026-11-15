@@ -90,6 +90,7 @@ function RoletaPage() {
   } = useStore();
   const settings = data.settings;
   const merchant = findMerchant(data, current.merchantId);
+  const [failedMerchantLogo, setFailedMerchantLogo] = useState<string | undefined>();
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
@@ -429,7 +430,9 @@ function RoletaPage() {
               className="mt-[1cqh] flex w-full items-center gap-[3cqw] rounded-2xl border-2 border-gold/45 bg-night/60 px-[3cqw] py-[1cqh] text-left shadow-card"
             >
               {merchant ? (
-                merchant.logo ? (
+                merchant.logo &&
+                !merchant.logo.startsWith("storage:") &&
+                merchant.logo !== failedMerchantLogo ? (
                   <span
                     data-rec="box"
                     className="h-[8.5cqh] w-[8.5cqh] shrink-0 rounded-full bg-gold p-[0.45cqh]"
@@ -437,6 +440,7 @@ function RoletaPage() {
                     <img
                       data-rec="logo"
                       src={merchant.logo}
+                      onError={() => setFailedMerchantLogo(merchant.logo)}
                       alt={`Logo de ${merchant.name}`}
                       className="h-full w-full rounded-full bg-cream object-contain p-[0.9cqh]"
                     />

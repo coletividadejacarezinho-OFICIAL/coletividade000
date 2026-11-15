@@ -325,7 +325,7 @@ function reviveMerchant(m: Partial<Merchant>): Merchant | null {
   return {
     id: m.id,
     name: m.name,
-    logo: typeof m.logo === "string" && m.logo.startsWith("data:image/") ? m.logo : undefined,
+    logo: typeof m.logo === "string" && (m.logo.startsWith("data:image/") || m.logo.startsWith("storage:")) ? m.logo : undefined,
     address: typeof m.address === "string" ? m.address : "",
     contact: typeof m.contact === "string" ? m.contact : "",
     createdAt: typeof m.createdAt === "number" ? m.createdAt : Date.now(),

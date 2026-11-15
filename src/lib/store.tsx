@@ -12,6 +12,12 @@ import { toast } from "sonner";
 import { useAccount } from "./account";
 import { readCloudData, writeCloudData } from "./cloud-data";
 import { Button } from "@/components/ui/button";
+import {
+  finishLegacyImport,
+  legacyImportWasHandled,
+  readDeviceData,
+  rememberDeviceData,
+} from "./device-cache";
 
 import {
   STORAGE_KEY,
@@ -52,7 +58,7 @@ interface Store {
 const StoreContext = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const { online, userId } = useAccount();
+  const { online, userId, verified } = useAccount();
   const [data, setData] = useState<AppData | null>(null);
   const [spinning, setSpinning] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -64,18 +70,53 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const writing = useRef(false);
   const reading = useRef(false);
   const spinningRef = useRef(false);
+  const recordingRef = useRef(false);
+  const writeGeneration = useRef(0);
+  const alive = useRef(true);
   spinningRef.current = spinning;
+  recordingRef.current = recording;
+
+  useEffect(() => {
+    alive.current = true;
+    const cached = readDeviceData(userId);
+    if (cached && !latest.current) {
+      latest.current = cached.data;
+      revision.current = cached.revision;
+      setData(cached.data);
+    }
+    return () => {
+      alive.current = false;
+    };
+  }, [userId]);
 
   const refresh = useCallback(async () => {
-    if (writing.current || reading.current || spinningRef.current || !navigator.onLine) return;
+    if (
+      writing.current ||
+      reading.current ||
+      spinningRef.current ||
+      recordingRef.current ||
+      verified === false ||
+      !navigator.onLine
+    )
+      return;
+    const generation = writeGeneration.current;
     reading.current = true;
     try {
       const result = await readCloudData(userId);
-      if (writing.current || spinningRef.current) return;
+      if (
+        !alive.current ||
+        writing.current ||
+        spinningRef.current ||
+        recordingRef.current ||
+        generation !== writeGeneration.current ||
+        result.revision < revision.current
+      )
+        return;
       revision.current = result.revision;
       if (result.data) {
         latest.current = result.data;
         setData(result.data);
+        rememberDeviceData(userId, result.data, result.revision);
         setMigration(null);
         setFailed(false);
       } else {
@@ -83,7 +124,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         let old: AppData | null = null;
         try {
           const parsed: unknown = raw ? JSON.parse(raw) : null;
-          if (isAppData(parsed)) old = reviveData(parsed);
+          if (!legacyImportWasHandled() && isAppData(parsed)) old = reviveData(parsed);
         } catch {
           /* Keep original backup untouched. */
         }
@@ -101,6 +142,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             revision.current = await writeCloudData(empty, result.revision, userId);
             latest.current = empty;
             setData(empty);
+            rememberDeviceData(userId, empty, revision.current);
+            setFailed(false);
           } finally {
             writing.current = false;
           }
@@ -111,7 +154,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     } finally {
       reading.current = false;
     }
-  }, [userId]);
+  }, [userId, verified]);
 
   useEffect(() => {
     void refresh();
@@ -124,7 +167,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const migrate = async (take: boolean) => {
-    if (writing.current || !navigator.onLine || !migration) return;
+    if (writing.current || verified === false || !navigator.onLine || !migration) return;
     const next = take
       ? migration
       : normalizeData({
@@ -138,6 +181,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSaving(true);
     try {
       revision.current = await writeCloudData(next, revision.current, userId);
+      finishLegacyImport();
+      rememberDeviceData(userId, next, revision.current);
       latest.current = next;
       setData(next);
       setMigration(null);
@@ -154,7 +199,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const mutate = useCallback(
     async (fn: (d: AppData) => AppData): Promise<boolean> => {
-      if (!navigator.onLine || writing.current || !latest.current) {
+      if (!navigator.onLine || verified === false || writing.current || !latest.current) {
         toast.error(
           !navigator.onLine
             ? "Sem internet. Conecte para salvar."
@@ -163,12 +208,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return false;
       }
       writing.current = true;
+      writeGeneration.current++;
       setSaving(true);
       const next = normalizeData(fn(latest.current));
       try {
         revision.current = await writeCloudData(next, revision.current, userId);
+        if (!alive.current) return false;
         latest.current = next;
         setData(next);
+        rememberDeviceData(userId, next, revision.current);
         setFailed(false);
         return true;
       } catch (error) {
@@ -186,7 +234,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         void refresh();
       }
     },
-    [refresh, userId],
+    [refresh, userId, verified],
   );
 
   const store = useMemo<Store>(() => {
@@ -194,7 +242,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const current = (safe.draws.find((d) => d.id === safe.currentDrawId) ?? safe.draws[0]) as Draw;
     return {
       ready: data !== null,
-      canEdit: online && !saving && !failed,
+      canEdit: online && verified !== false && !saving && !failed,
       saving,
       data: safe,
       current,
@@ -239,7 +287,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           return { ...d, draws: [draw], currentDrawId: draw.id, settings: { ...d.settings } };
         }),
     };
-  }, [data, spinning, recording, mutate, online, saving, failed]);
+  }, [data, spinning, recording, mutate, online, verified, saving, failed]);
 
   if (migration)
     return (
