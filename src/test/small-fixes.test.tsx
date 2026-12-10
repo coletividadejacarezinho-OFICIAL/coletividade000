@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   download: vi.fn(),
 }));
 vi.mock("@/lib/store", () => ({ useStore: mocks.store }));
+vi.mock("@/lib/account", () => ({ useAccount: () => ({ userId: "conta-ficticia-ajustes" }) }));
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<typeof import("@tanstack/react-router")>()),
   useNavigate: () => mocks.navigate,
@@ -157,4 +158,11 @@ it("removing a name keeps it visible until Cloud confirms", async () => {
   expect(screen.getByRole("button", { name: "Tirar Ana Paula" })).toBeDisabled();
   await act(async () => finish(false));
   expect(screen.getByText("Ana Paula")).toBeVisible();
+});
+
+it("Ajustes mostra agenda sem iniciar sorteio ou importar conversa", () => {
+  page(SettingsRoute);
+  expect(screen.getByRole("heading", { name: /Agenda de participantes/ })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Importar agenda (.vcf)" })).toBeEnabled();
+  expect(mocks.save).not.toHaveBeenCalled();
 });
