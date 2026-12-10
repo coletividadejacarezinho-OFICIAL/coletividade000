@@ -13,7 +13,7 @@ interface WheelProps {
   idle: boolean;
   celebrating: boolean;
   logoSrc: string;
-  onTick?: (name: string) => void;
+  onTick?: (name: string, index: number) => void;
   ref?: Ref<WheelHandle>;
 }
 
@@ -87,7 +87,11 @@ function renderSlices(
 
   const s = TAU / n;
   const fontSize = Math.min(r * 0.095, s * r * 0.62);
-  const showText = fontSize >= 6.5;
+  const showText = fontSize >= 9;
+  const markerStride = Math.max(1, Math.ceil(22.5 / (s * r * 0.86)));
+  const markers = new Set(Array.from({ length: n }, (_, i) => i).filter(i => i % markerStride === 0));
+  const lastMarker = Math.floor((n - 1) / markerStride) * markerStride;
+  if (lastMarker > 0 && (n - lastMarker) * s * r * 0.86 < 22.5) markers.delete(lastMarker);
   const showBorders = n <= 90;
 
   for (let i = 0; i < n; i++) {
@@ -104,14 +108,14 @@ function renderSlices(
       ctx.strokeStyle = p.goldDeep;
       ctx.stroke();
     }
-    if (showText) {
+    if (showText || markers.has(i)) {
       ctx.save();
       ctx.rotate(a0 + s / 2);
-      ctx.font = `800 ${fontSize}px Nunito, system-ui, sans-serif`;
+      ctx.font = `800 ${showText ? fontSize : 9}px Nunito, system-ui, sans-serif`;
       ctx.textAlign = "right";
       ctx.textBaseline = "middle";
       ctx.fillStyle = DARK_INK_SLICES.has(ci) ? p.inkDark : p.inkLight;
-      ctx.fillText(fitText(ctx, names[i] ?? "", r * 0.66), r * 0.92, 0);
+      ctx.fillText(showText ? fitText(ctx, names[i] ?? "", r * 0.66) : String(i + 1), r * 0.92, 0);
       ctx.restore();
     }
   }
@@ -204,7 +208,7 @@ export function Wheel({ names, idle, celebrating, logoSrc, onTick, ref }: WheelP
           const idx = indexAtPointer(rotationRef.current, n);
           if (idx !== lastIndexRef.current) {
             lastIndexRef.current = idx;
-            onTickRef.current?.(namesRef.current[idx] ?? "");
+            onTickRef.current?.(namesRef.current[idx] ?? "", idx);
             const ptr = pointerRef.current;
             if (ptr) {
               ptr.style.transform = "translateX(-50%) rotate(-18deg)";

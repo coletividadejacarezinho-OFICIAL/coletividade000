@@ -381,3 +381,31 @@ export function finishWinnerRemoval(draw: Draw): Partial<Draw> {
     pendingRemoval: undefined,
   };
 }
+
+export interface ParticipantEdit {
+  draw: Draw;
+  index: number;
+  allowDuplicates: boolean;
+}
+export function planParticipantEdit(
+  data: AppData, edit: ParticipantEdit, input: string,
+): { names: string[] } | { error: string } {
+  const draw = data.draws.find(d => d.id === edit.draw.id);
+  const previous = edit.draw;
+  if (!draw || data.currentDrawId !== previous.id || draw.pendingRemoval ||
+      data.settings.allowDuplicates !== edit.allowDuplicates ||
+      draw.names.length !== previous.names.length ||
+      draw.names.some((n,i) => n !== previous.names[i]) ||
+      draw.winners.length !== previous.winners.length ||
+      draw.winners.some((w,i) => w.id !== previous.winners[i]?.id)) {
+    return { error: "A lista mudou. Cancele e abra a edição novamente." };
+  }
+  if (!Number.isInteger(edit.index) || edit.index < 0 || edit.index >= draw.names.length)
+    return { error: "Participante não encontrado." };
+  const name = cleanName(input);
+  if (!name) return { error: "Escreva um nome." };
+  if (name !== draw.names[edit.index] && !edit.allowDuplicates &&
+      draw.names.some((n,i) => i !== edit.index && nameKey(n) === nameKey(name)))
+    return { error: "Esse nome já está na lista." };
+  return { names: draw.names.map((n,i) => i === edit.index ? name : n) };
+}

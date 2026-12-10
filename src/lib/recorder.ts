@@ -1,4 +1,4 @@
-// Capture resources belong to one session; every exit releases them immediately.
+// A normal stop waits for recorder completion; interruptions release capture immediately.
 import { createStageCompositor } from "@/components/roleta/stageCompositor";
 import { getAudioGraph } from "./sound";
 import { pickMimeType } from "./video";
@@ -152,12 +152,24 @@ export async function startStageRecording(opts: {
       if (blob.size) resolveResult({ blob, mimeType, interrupted });
       else rejectResult(new Error("empty"));
     };
+    const markInterrupted = () => {
+      if (interrupted) return;
+      interrupted = true;
+      opts.onInterrupted?.();
+    };
     const stop = (early = false) => {
-      interrupted ||= early;
+      if (settled) return done;
+      if (early) {
+        markInterrupted();
+        if (stopping) cleanup();
+      }
       if (stopping) return done;
       stopping = true;
-      if (interrupted) opts.onInterrupted?.();
-      // Install completion handlers at construction, not only when Parar is tapped.
+      // Normal stop waits for final dataavailable/onstop. Timeout is recovery only.
+      fallback = setTimeout(() => {
+        markInterrupted();
+        finish();
+      }, 10000);
       try {
         if (recorder.state !== "inactive") {
           try {
@@ -167,23 +179,19 @@ export async function startStageRecording(opts: {
           }
           recorder.stop();
         } else {
-          fallback = setTimeout(finish, 0);
+          markInterrupted();
         }
       } catch {
-        fallback = setTimeout(finish, 0);
+        markInterrupted();
       }
-      cleanup();
-      if (!settled && !fallback) fallback = setTimeout(finish, 2000);
+      if (interrupted) cleanup();
       return done;
     };
     recorder.ondataavailable = (e) => {
-      if (e.data.size) chunks.push(e.data);
+      if (!settled && e.data.size) chunks.push(e.data);
     };
     recorder.onstop = () => {
-      if (!stopping) {
-        interrupted = true;
-        opts.onInterrupted?.();
-      }
+      if (!stopping) markInterrupted();
       finish();
     };
     recorder.onerror = () => {

@@ -1,0 +1,7 @@
+# Candidato urgente — 10/12/2026
+
+Base 31056ffb56e4514cdeddd40d2557ff502c87ccad. Branch correcao-urgente-20261210, não conectada à publicação. Autorização: proprietário precisa usar hoje e pediu próxima etapa. F0 aberta; versão instalada, backup, suíte integral e teste físico pendentes. Nenhum teste com dados reais, nenhuma publicação.
+
+Alterações candidatas: edição por posição/snapshot e CAS existente, pesquisa numérica, botão Editar e formulário; marcadores espaçados para roleta densa e número/nome durante giro; gravador experimental LAB-V03 integrado, trava durante finalização, aviso e bloqueio de compartilhamento imediato de gravação explicitamente interrompida. A validação de duração/estrutura LAB-V04 ainda NÃO integrada, nem persistência da flag na biblioteca ou bypass de share da biblioteca. Não classificar vídeos como íntegros. A edição preserva formato do documento, mas altera persistência e exige backup/validação antes de merge.
+
+Teste executado nesta sessão: 9/9 asserções puras da função planParticipantEdit extraída da fonte candidata; sem Vitest, build, typecheck, React, Cloud ou aparelho. Teste existente do gravador adaptado para novo contrato, não executado. Revisar callback de interrupção, câmera, timers, locks, concorrência e feedback da biblioteca; geometria precisa teste canvas. Limite 200 e retenção 7 dias mantidos. Não aprovar release até gates. Vanzeiro e outra roleta fora do escopo.

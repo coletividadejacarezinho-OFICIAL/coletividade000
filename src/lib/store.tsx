@@ -27,6 +27,8 @@ import {
   isAppData,
   normalizeData,
   reviveData,
+  planParticipantEdit,
+  type ParticipantEdit,
   type AppData,
   type Draw,
   type Merchant,
@@ -43,6 +45,7 @@ interface Store {
   setSpinning: (v: boolean) => void;
   recording: boolean;
   setRecording: (v: boolean) => void;
+  editParticipant: (edit: ParticipantEdit, name: string) => Promise<boolean>;
   updateDraw: (id: string, patch: Partial<Draw> | ((d: Draw) => Partial<Draw>)) => Promise<boolean>;
   addDraw: (draw: Draw, makeCurrent?: boolean) => Promise<boolean>;
   deleteDraw: (id: string) => Promise<boolean>;
@@ -227,7 +230,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
 
   const mutate = useCallback(
-    async (fn: (d: AppData) => AppData): Promise<boolean> => {
+    async (fn: (d: AppData) => AppData | null): Promise<boolean> => {
       if (!navigator.onLine || verified === false || writing.current || !latest.current) {
         toast.error(
           !navigator.onLine
@@ -239,8 +242,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       writing.current = true;
       writeGeneration.current++;
       setSaving(true);
-      const next = normalizeData(fn(latest.current));
       try {
+        const candidate = fn(latest.current);
+        if (!candidate) return false;
+        const next = normalizeData(candidate);
         revision.current = await writeCloudData(next, revision.current, userId);
         if (!alive.current) return false;
         latest.current = next;
@@ -284,6 +289,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         recordingRef.current = value;
         setRecording(value);
       },
+      editParticipant: (edit, name) =>
+        mutate((d) => {
+          if (spinningRef.current || recordingRef.current || failed || !online) {
+            toast.error("Aguarde o fim do sorteio ou da gravação.");
+            return null;
+          }
+          const result = planParticipantEdit(d, edit, name);
+          if ("error" in result) { toast.error(result.error); return null; }
+          return { ...d, draws: d.draws.map(dr => dr.id === edit.draw.id ? { ...dr, names: result.names } : dr) };
+        }),
       updateDraw: (id, patch) =>
         mutate((d) => ({
           ...d,

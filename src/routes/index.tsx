@@ -262,7 +262,7 @@ function RoletaPage() {
         signal: controller.signal,
         onInterrupted: () => {
           closeCamera();
-          setRecording(false);
+          setBusy(true);
           setRecStart(null);
         },
       });
@@ -379,9 +379,9 @@ function RoletaPage() {
     const rec = recRef.current;
     startAbortRef.current?.abort();
     closeCamera();
-    setRecording(false);
     setRecStart(null);
     if (!rec) {
+      setRecording(false);
       if (!startAbortRef.current) setBusy(false);
       return;
     }
@@ -403,8 +403,8 @@ function RoletaPage() {
     setWinner(previous ? { name: previous.name, prize: current.prize, merchant: merchant?.name ?? "" } : null);
   }, [current.id]);
 
-  const onTick = useCallback((name: string) => {
-    if (liveNameRef.current) liveNameRef.current.textContent = name;
+  const onTick = useCallback((name: string, index: number) => {
+    if (liveNameRef.current) liveNameRef.current.textContent = `${index + 1} — ${name}`;
     if (settingsRef.current.sound) playTick();
   }, []);
 
@@ -419,7 +419,7 @@ function RoletaPage() {
   };
 
   const handleSpin = async () => {
-    if (spinActive.current || spinning || canEdit === false || !navigator.onLine || !wheelRef.current) return;
+    if (busy || spinActive.current || spinning || canEdit === false || !navigator.onLine || !wheelRef.current) return;
     if (settings.sound) unlockAudio(settings.volume);
 
     const list = finishWinnerRemoval(current).names ?? current.names;
@@ -695,7 +695,7 @@ function RoletaPage() {
                 key="live"
                 data-rec="text"
                 ref={liveNameRef}
-                className="truncate font-display text-[8cqw] text-gold-bright"
+                className="line-clamp-2 break-words font-display text-[5.5cqw] leading-tight text-gold-bright"
               />
             ) : (
               <span
@@ -723,7 +723,7 @@ function RoletaPage() {
             disabled={busy}
             onClick={() => void stopRecording()}
           >
-            <Square className="fill-current" /> Parar
+            <Square className="fill-current" /> {busy ? "Finalizando…" : "Parar"}
           </Button>
         ) : (
           <Button
@@ -740,7 +740,7 @@ function RoletaPage() {
           variant="spin"
           size="xl"
           className="h-16 flex-1 text-3xl tracking-wider"
-          disabled={spinning}
+          disabled={spinning || busy}
           onClick={() => void handleSpin()}
         >
           {spinning ? "GIRANDO…" : "GIRAR"}

@@ -44,7 +44,7 @@ export function VideoReadySheet({ video, onClose }: Props) {
   useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
 
   const share = async () => {
-    if (!video || !url) return;
+    if (!video || !url || video.interrupted) return;
     const file = new File([video.blob], video.fileName, {
       type: video.mimeType.split(";")[0] ?? "video/mp4",
     });
@@ -80,7 +80,7 @@ export function VideoReadySheet({ video, onClose }: Props) {
       <DrawerContent className="mx-auto max-w-xl">
         <DrawerHeader className="pb-2 text-left">
           <DrawerTitle className="font-display text-2xl font-normal text-gold">
-            Vídeo do sorteio pronto
+            {video?.interrupted ? "Gravação parcial — recuperação" : "Vídeo do sorteio pronto"}
           </DrawerTitle>
           <DrawerDescription className="text-muted-foreground">{video?.message}</DrawerDescription>
         </DrawerHeader>
@@ -114,7 +114,7 @@ export function VideoReadySheet({ video, onClose }: Props) {
           </p>
         </div>
         <DrawerFooter className="pb-safe gap-2">
-          <Button variant="gold" size="xl" className="w-full" onClick={() => void share()}>
+          <Button variant="gold" size="xl" className="w-full" disabled={!!video?.interrupted} onClick={() => void share()}>
             <Share2 /> Mandar no WhatsApp
           </Button>
           <div className="grid grid-cols-2 gap-2">

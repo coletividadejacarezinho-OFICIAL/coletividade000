@@ -78,9 +78,11 @@ afterEach(() => {
 });
 const start = (extra = {}) =>
   startStageRecording({ stage: document.createElement("section"), confetti: null, ...extra });
-it("Parar releases microphone and capture tracks before completion", async () => {
+it("Parar waits for completion before releasing capture tracks", async () => {
   const rec = await start();
   const result = rec.stop();
+  expect(mic.tracks[0]?.stop).not.toHaveBeenCalled();
+  await result;
   expect(mic.tracks[0]?.stop).toHaveBeenCalled();
   expect(canvas.tracks[0]?.stop).toHaveBeenCalled();
   expect((await result).blob.size).toBeGreaterThan(0);
