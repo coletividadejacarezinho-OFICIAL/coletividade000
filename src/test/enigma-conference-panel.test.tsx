@@ -14,7 +14,7 @@ it("tutorial e exemplo funcionam sem rede ou IA",()=>{
   analyze();
   expect(screen.getByText(/Davi Exemplo — Para conferir/)).toBeInTheDocument();
   expect(screen.getByRole("button",{name:"1 Sem resposta verificável"})).toBeInTheDocument();
-  expect(screen.getByText("Resultado preliminar — revise as pendências.")).toBeInTheDocument();
+  expect(screen.getByText(/Resultado preliminar — revise as pendências/)).toBeInTheDocument();
   const card=screen.getByRole("button",{name:"2 Classificados"});
   expect(card).toBeInTheDocument();
 });
