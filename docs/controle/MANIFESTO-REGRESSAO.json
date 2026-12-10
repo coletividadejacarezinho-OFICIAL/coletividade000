@@ -913,14 +913,14 @@
     "currentStage": 1,
     "completedStages": 0,
     "statuses": [
-      "bloqueada — confirmação de hosting",
+      "worker da produção anterior confirmado no Android; compatibilidade da candidata e demais gates pendentes",
       "parecer interno preliminar consolidado — independência pendente",
       "backup local confirmado — ensaios sintético e integrado de laboratório aprovados; prova física pendente",
       "pendente"
     ],
     "releaseAuthorized": false,
     "waiversAuthorized": false,
-    "blocker": "HTTP 403 na leitura pública do worker; não foi possível confirmar hosting Lovable",
+    "blocker": "worker anterior acessível no Android; build hospedado da candidata e funcionamento efetivo ainda não verificados",
     "waiversProposed": {
       "generatedFormatting": 277,
       "testFormatting": 15,
@@ -1014,6 +1014,18 @@
         "androidValidated": false,
         "whatsappValidated": false
       }
+    },
+    "hostingEvidence": {
+      "source": "captura do Android fornecida pelo proprietário",
+      "date": "2026-12-10",
+      "url": "https://coletividade000.lovable.app/sw.js",
+      "workerVisible": true,
+      "precacheNonempty": true,
+      "rootRevision": "2026-11-15T22:23:58.227Z",
+      "viteConfigIdentical": true,
+      "viteConfigBlob": "5728f9aac6ef243ac4e6e0ae830eb980a96f79aa",
+      "candidateHostedVerified": false,
+      "offlineValidated": false
     }
   }
 }
