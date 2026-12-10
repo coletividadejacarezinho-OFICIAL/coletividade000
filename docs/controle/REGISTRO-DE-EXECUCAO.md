@@ -25,3 +25,14 @@ Autoridade: [Fonte da Verdade](FONTE-DA-VERDADE.md). Checklist: [Plano](PLANO-DE
 - Estado: ABERTO | EM EXECUÇÃO | BLOQUEADO | VALIDADO EM TESTE | APROVADO | ADIADO
 - Falhas/limitações e dependências:
 - Reversão e próximos passos:
+
+## R-0002 — 10/12/2026 — início autorizado de F0
+
+- Autorização: proprietário respondeu “Sim pode iniciar” após apresentação do plano e da Fonte da Verdade. Mantidas restrições de publicação, capacidade e retenção.
+- Identidade: GitHub ID 1491315674, conta coletividadejacarezinho-OFICIAL, push=true, main=33eb0a05a4ebae53f518621ec02cff613c7e5c43; Lovable ID 01ff49d9-d33e-4009-a170-828bf0f0394b, nome Coletividade000, latest_commit_sha idêntico, is_published=true, agentFinished=true; Cloud habilitado, stack supabase (gerenciado pelo Lovable).
+- SELECT agregado no banco correto: roleta_access=0, roleta_account_state=4, roleta_state=1, roleta_videos=0, user_roles=1; draw-videos=0 objetos, merchant-logos=43 objetos. Nenhuma linha pessoal lida; contagens iguais às da auditoria. Isso não comprova identidade de conteúdo nem ausência de vídeo local.
+- Código de reversão funcional preservado em 1726c73c33ace63a593501547c0dec811513e791; documentação em 33eb0a05a4ebae53f518621ec02cff613c7e5c43. Versão efetiva publicada ainda não vinculada ao SHA: consulta pública ao endereço falhou; editor confirma existência de publicação, não build servido. Tela Ajustes mostra timestamp de build, não SHA (AppVersionSettings.tsx, vite.config.ts).
+- Laboratório: Node 22.16.0/npm 10.9.2 disponíveis, mas git ls-remote ao repositório correto falhou por DNS no ambiente local; nenhum build/teste executado. Estratégia selecionada: testes locais com mocks e rede bloqueada, sem credenciais reais; não criar draft/remix ou banco adicional automaticamente. Avaliar execução em branch de teste e CI isolada, sem segredos, sem deploy e sem conexão Cloud; confirmar viabilidade antes de executar.
+- Backup: API conectada não oferece operação de backup/restore verificado. Solicitar conferência de Backups no painel e cópia local dos dados da roleta; backup do banco não substitui cópia de arquivos. Não restaurar produção para testar. Nenhuma exportação pessoal feita.
+- Estado F0: EM EXECUÇÃO / BLOQUEADA nas verificações restantes. A01–H10 permanecem ABERTOS. Sem alteração funcional, escrita SQL, publicação, contratação ou acesso ao Vanzeiro/roleta antiga.
+- Próximos passos: protocolo F0; confirmar backup e versão do celular, estabelecer laboratório isolado; preservar vídeo original de 9 s se disponível para diagnóstico sem publicar mídia no Git.

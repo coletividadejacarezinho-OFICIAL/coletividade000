@@ -1,6 +1,6 @@
 # Fonte da Verdade — Coletividade000
 
-**Registro inicial:** 10/12/2026 (America/Sao_Paulo). **Estado:** planejamento; nenhuma correção funcional autorizada por este registro. **Responsável pela aprovação:** proprietário do projeto.
+**Registro inicial:** 10/12/2026 (America/Sao_Paulo). **Estado:** F0 em execução, autorizado pelo proprietário em 10/12/2026; correções funcionais condicionadas aos gates. **Responsável pela aprovação:** proprietário do projeto.
 
 ## 1. Identidade e limite absoluto de escopo
 
@@ -58,11 +58,12 @@ Este arquivo é o ponto de entrada obrigatório para o trabalho atual. [Plano de
 | D-05 | Preservar dados reais e excluir absolutamente Vanzeiro e Roletaenigma do escopo | Obrigatório |
 | D-06 | Confirmar versão publicada, reproduzir caso de vídeo e disponibilizar teste isolado | Bloqueia release funcional |
 | D-07 | Publicação funcional e eventual alteração de schema/dados reais | Aprovação explícita pendente |
+| D-08 | Iniciar F0 e prosseguir conforme plano, preservando gates (resposta do proprietário: “Sim pode iniciar”) | Autorizado em 10/12/2026; não equivale a autorização de publicação ou D-02/D-03 |
 
 ## 7. Estado atual
 
 - Baseline e auditoria de leitura: registrada.
-- Plano: registrado; implementação não iniciada.
-- 80 itens abertos, nenhum encerrado por esta auditoria.
-- Próxima etapa proposta: F0 (identidade, baseline, backup, ambiente de ensaio), seguida de A/B.
+- F0 iniciada; identidade, acesso, sincronização editor/GitHub e baseline agregado confirmados em R-0002. Conferência do build publicado e backup verificável pendentes. Nenhum ensaio com escrita autorizado em produção.
+- 80 itens abertos, nenhum encerrado. Implementação funcional não iniciada.
+- Próxima etapa: concluir pendências de F0 conforme [Protocolo F0](F0-PREPARACAO.md), então iniciar A/B em ambiente isolado.
 - Nenhuma falha pode ser declarada resolvida até evidências registradas e gates cumpridos.

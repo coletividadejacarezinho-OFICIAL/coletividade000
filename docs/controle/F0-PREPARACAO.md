@@ -1,0 +1,38 @@
+# F0 — Preparação, baseline e isolamento
+
+Data: 10/12/2026. Autoridade: [Fonte da Verdade](FONTE-DA-VERDADE.md). Registro R-0002. Não aprova publicação nem altera dados.
+
+## Checklist de preparação
+
+- [x] F0.1 — Identificar repositório, conta, branch, permissão e projeto Lovable corretos.
+- [x] F0.2 — Confirmar SHA do editor e GitHub coincidentes no início da fase.
+- [x] F0.3 — Confirmar banco ativo e baseline por SELECT agregado; registrar contagens.
+- [x] F0.4 — Ler regras, registrar autorização do proprietário e ponto de retorno do código.
+- [ ] F0.5 — Identificar build servido em produção e build instalado. Abrir Ajustes > Versão do app no aparelho usado; registrar data exibida e confrontar com build/publicação. Timestamp não é prova de SHA. Não atualizar durante gravação.
+- [ ] F0.6 — Confirmar backup recente do banco no painel Database > Manage > Backups; registrar data, hora e cobertura. Não clicar Restore. Obter cópia JSON em Ajustes > Salvar cópia de cada conta relevante; conferir arquivo não vazio e, em laboratório, validação de formato; guardar privadamente. Copiar mídias/arquivos separadamente quando disponíveis. Não anexar dados reais ao repo. Antes de alterar persistência, verificar recuperação em ambiente isolado ou manter bloqueado.
+- [ ] F0.7 — Laboratório reproduzível: clone do SHA auditado, dependências de lockfile, sem .env real no ambiente de teste; mocks de autenticação/Cloud/storage; bloquear tráfego para produção e qualquer conta fora do escopo. Sem provisionamento de novo serviço sem autorização. Verificar se GitHub CI isolado é viável quando clone local indisponível.
+- [ ] F0.8 — Executar baseline: testes existentes (`npm run test` ou gerenciador compatível com bun.lock), tipos (`tsc --noEmit`), lint, build; registrar comandos/saídas, falhas e limitações. Não atribuir aprovação a testes históricos.
+- [ ] F0.9 — Capturar evidência do incidente em mídia fictícia: 3–4 min, salvar local, prévia, tamanho, duração e arquivo recebido em conversa WhatsApp de teste; preservar original de ontem se ainda disponível, sem enviar publicamente. Ausência do original não impede reprodução controlada.
+- [ ] F0.10 — Revisar gate F0 e decidir avanço, sem alteração do limite 200 ou da retenção 7 dias por padrão.
+
+## Matriz de ensaios prioritários (planejada)
+
+| Caso | Evidência esperada |
+|---|---|
+| V01 normal 1/3/5/10 min | Cronômetro, duração real, bytes, reprodução início/meio/fim, áudio |
+| V02 evento final atrasado >2 s | Nenhum falso sucesso; último fragmento preservado |
+| V03 tela bloqueada, app oculto, chamada, bateria | Interrupção sinalizada, mídia parcial preservada, recursos liberados |
+| V04 rede perdida/retomada | Fila preservada, progresso, sem duplicação; comparação download/original |
+| V05 WhatsApp teste | Comparar local e recebido; documento como alternativa manual |
+| N01 2/50/100/150/200 nomes | Contagem, legibilidade adaptativa, ponteiro e ganhador correspondentes |
+| N02 edição com filtro/duplicata | Mesmo índice e total; cancelar sem gravação; erro de rede mantém edição |
+| N03 duas sessões | Conflitos tratados; nenhum resultado/participante trocado |
+| R01 restauração fictícia | Dados, referências de logos e históricos preservados; sem restauração em produção |
+
+## Reversão
+
+Ponto de retorno funcional: 1726c73c33ace63a593501547c0dec811513e791. Não usar reset/force push. Se houver alteração futura, criar revert revisado, comparar diff e validar antes de publicar novamente com autorização. Reversão de código não reverte banco; alterações de dados/schema exigem backup e estratégia própria no fluxo Lovable. Nesta fase não existe mudança funcional para reverter.
+
+## Resultado desta sessão
+
+F0.1–F0.4 confirmados; F0.5–F0.10 pendentes. A versão instalada, backup, laboratório e testes não foram verificados. Não iniciar escrita no banco nem publicação. Não alterar nem consultar Vanzeiro ou Roletaenigma.
