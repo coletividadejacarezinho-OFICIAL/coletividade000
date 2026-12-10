@@ -1,13 +1,13 @@
-name: EP-C - conferencia, relatorio e transferencia isolados
+name: EP-C fiscal v2 - regras e regressao
 on:
   push:
-    branches: [modulo-conferencia-enigma-20261210]
-    paths: ['.github/workflows/ep-c-etapa1.yml','src/lib/enigma-conference*.ts','src/components/app/EnigmaConferencePanel.tsx','src/test/enigma-conference-panel.test.tsx','src/routes/nomes.tsx','src/lib/device-cache.ts','src/lib/enigma-report*.ts','src/lib/store.tsx']
+    branches: [ep-c-fiscal-v2-20261210]
+    paths: ['.github/workflows/ep-c-etapa1.yml','src/lib/enigma-conference*.ts','src/lib/enigma-fiscal-matrix.test.ts','src/components/app/EnigmaConferencePanel.tsx','src/test/enigma-conference-panel.test.tsx','src/routes/nomes.tsx','src/lib/device-cache.ts','src/lib/enigma-report*.ts','src/lib/store.tsx']
 permissions:
   contents: read
 jobs:
   validar:
-    if: github.repository == 'coletividadejacarezinho-OFICIAL/coletividade000' && github.ref == 'refs/heads/modulo-conferencia-enigma-20261210'
+    if: github.repository == 'coletividadejacarezinho-OFICIAL/coletividade000' && github.ref == 'refs/heads/ep-c-fiscal-v2-20261210'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -27,8 +27,8 @@ jobs:
       - name: Limite do diff funcional
         run: |
           set -euo pipefail
-          git diff --name-only 2163d75046727159f1d9fddfca0f96a5b0afef72 HEAD | awk '$0!="src/lib/enigma-conference.ts" && $0!="src/lib/enigma-conference.test.ts" && $0!=".github/workflows/ep-c-etapa1.yml" && $0!="docs/controle/EP-C-FONTE-DA-VERDADE.md" && $0!="src/components/app/EnigmaConferencePanel.tsx" && $0!="src/test/enigma-conference-panel.test.tsx" && $0!="src/routes/nomes.tsx" && $0!="src/lib/device-cache.ts" && $0!="src/lib/enigma-report.ts" && $0!="src/lib/enigma-report.test.ts" && $0!="src/lib/store.tsx"{print "FORA DE ESCOPO: " $0; bad=1} END {exit bad}'
-          git diff --exit-code 2163d75046727159f1d9fddfca0f96a5b0afef72 HEAD -- package.json bun.lock supabase drizzle src/lib/recorder.ts src/lib/video-export.ts src/components/roleta src/routes/index.tsx src/routes/ajustes.tsx src/lib/account.tsx
+          git diff --name-only a5287c1479d6d0067accfac3d193ee38256bceee HEAD | awk '$0!="src/lib/enigma-fiscal-matrix.test.ts" && $0!="src/lib/enigma-conference.ts" && $0!="src/lib/enigma-conference.test.ts" && $0!=".github/workflows/ep-c-etapa1.yml" && $0!="docs/controle/EP-C-FONTE-DA-VERDADE.md" && $0!="src/components/app/EnigmaConferencePanel.tsx" && $0!="src/test/enigma-conference-panel.test.tsx" && $0!="src/routes/nomes.tsx" && $0!="src/lib/device-cache.ts" && $0!="src/lib/enigma-report.ts" && $0!="src/lib/enigma-report.test.ts" && $0!="src/lib/store.tsx"{print "FORA DE ESCOPO: " $0; bad=1} END {exit bad}'
+          git diff --exit-code a5287c1479d6d0067accfac3d193ee38256bceee HEAD -- package.json bun.lock supabase drizzle src/lib/recorder.ts src/lib/video-export.ts src/components/roleta src/routes/index.tsx src/routes/ajustes.tsx src/lib/account.tsx
           echo "EP_C_SCOPE_OK"
 
       - name: Gerar demonstracao HTML sem banco ou conexoes
