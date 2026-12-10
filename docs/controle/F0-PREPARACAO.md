@@ -86,3 +86,7 @@ F0.1–F0.4 confirmados; F0.5–F0.10 pendentes. A versão instalada, backup, la
 ## Avanço R-0015
 
 - LAB-R05: módulo Opus experimental em b1fa1f602b1e1a7b9bb48ad7dd0ceb489fe2531b, 11/11 decisões esperadas e tipagem estrita parcial. Sem integração ao compartilhamento, MP4 pendente. F0 4/10; backup, versão, suíte integral, dispositivo e Astra pendentes. Nenhum item oficialmente encerrado.
+
+## Avanço R-0016
+
+- LAB-R06: candidata fcf8d61632adef71ab4e9753ae73802d468e0a78, 12/12 decisões MP4 fragmentado/Opus/AAC-LC e typecheck parcial; módulo não integrado. F0 4/10, backup/versão/suíte/aparelho/Astra pendentes. Nenhum item fechado.

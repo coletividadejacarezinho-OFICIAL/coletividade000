@@ -2,8 +2,8 @@
   "repo": "coletividadejacarezinho-OFICIAL/coletividade000",
   "repoId": 1491315674,
   "original": "1726c73c33ace63a593501547c0dec811513e791",
-  "mainAtVerification": "998f84eb54dd62ba2563c78583f107d41f3e6b55",
-  "candidate": "b1fa1f602b1e1a7b9bb48ad7dd0ceb489fe2531b",
+  "mainAtVerification": "a62249151dfbe64fca54eb46028ff661430718b5",
+  "candidate": "fcf8d61632adef71ab4e9753ae73802d468e0a78",
   "branch": "correcao-urgente-20261210",
   "treesTruncated": false,
   "mainNonDocumentaryChanges": [],
@@ -77,6 +77,11 @@
       "path": "src/test/video-store.test.tsx",
       "old": "8166fcb3256b2c7eed461d198fb6e7058d1c7bfc",
       "new": "7cc9cd20466f74b81ed7b33117b863221132e40f"
+    },
+    {
+      "path": "src/lib/mp4-audio-integrity.ts",
+      "old": null,
+      "new": "5433161e08e72b51f7f1f32c5c27472ab6efb353"
     },
     {
       "path": "src/lib/video-integrity.test.ts",
@@ -212,8 +217,8 @@
       "title": "Áudio e sincronização",
       "acceptance": "Verificar fala, jingle, áudio ausente por permissão, início/meio/fim e sincronização perceptível.",
       "state": "Parcial",
-      "evidence": "LAB-R03/R04/R05; relato parcial Astra",
-      "missing": "Módulo Opus experimental testado; integrar expectativa, MP4, corrigir origem e testar captura/sincronização."
+      "evidence": "LAB-R03/R04/R05/R06; relato parcial Astra",
+      "missing": "WebM/Opus e MP4 fragmentado/Opus/AAC-LC testados isoladamente; integrar expectativa, corrigir origem e testar captura/sincronização."
     },
     {
       "id": "A10",
