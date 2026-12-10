@@ -36,3 +36,11 @@ Autoridade: [Fonte da Verdade](FONTE-DA-VERDADE.md). Checklist: [Plano](PLANO-DE
 - Backup: API conectada não oferece operação de backup/restore verificado. Solicitar conferência de Backups no painel e cópia local dos dados da roleta; backup do banco não substitui cópia de arquivos. Não restaurar produção para testar. Nenhuma exportação pessoal feita.
 - Estado F0: EM EXECUÇÃO / BLOQUEADA nas verificações restantes. A01–H10 permanecem ABERTOS. Sem alteração funcional, escrita SQL, publicação, contratação ou acesso ao Vanzeiro/roleta antiga.
 - Próximos passos: protocolo F0; confirmar backup e versão do celular, estabelecer laboratório isolado; preservar vídeo original de 9 s se disponível para diagnóstico sem publicar mídia no Git.
+
+## R-0003 — 10/12/2026 — avanço de laboratório da F0
+
+- Autorização: proprietário pediu realizar a próxima etapa conforme julgamento técnico. Identidade do repositório e main conferidas; lidas Fonte da Verdade, F0, Registro e AGENTS.
+- Tentativa git ls-remote exclusivamente na Coletividade000: falhou por DNS. Node v22.16.0 disponível. Arquivo recorder.ts copiado do conector, hash-object 5711c5089f8a5b36d8cfce9489dc36349adde288 igual ao blob remoto.
+- Executado ensaio isolado [LAB-V02](laboratorio/LAB-V02.md), quatro cenários: normal, evento final atrasado, stop lança erro, interrupção. Asserções diagnósticas confirmaram dois casos de falso sucesso: 9/240 bytes sintéticos sem flag de interrupção após timeout e 9 bytes recuperados sem flag após exceção. Não confundir bytes com segundos nem atribuir a causa do vídeo real.
+- F0.7 e F0.9 parcialmente avançadas, não encerradas. F0.5/F0.6/F0.8/F0.10 pendentes; 4/10 verificações F0 completas, 80 itens de correção abertos. Próximo passo: confirmar backup e versão instalada, preparar suíte integral e validar caso real em ambiente isolado.
+- Apenas documentação e artefato textual do harness em docs/controle; nenhum código funcional modificado, nenhuma escrita no banco, nenhum serviço contratado, nenhuma publicação. Nenhum acesso ao Vanzeiro ou à outra roleta.

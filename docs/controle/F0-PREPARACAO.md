@@ -36,3 +36,9 @@ Ponto de retorno funcional: 1726c73c33ace63a593501547c0dec811513e791. Não usar 
 ## Resultado desta sessão
 
 F0.1–F0.4 confirmados; F0.5–F0.10 pendentes. A versão instalada, backup, laboratório e testes não foram verificados. Não iniciar escrita no banco nem publicação. Não alterar nem consultar Vanzeiro ou Roletaenigma.
+
+## Avanço R-0003
+
+- F0.7 parcial: laboratório Node sem rede para rotina de gravação, arquivo-fonte conferido pelo SHA de blob; download integral segue bloqueado por DNS. F0.7 não concluída: faltam clone/dependências e ambiente de integração.
+- F0.9 parcial: [LAB-V02](laboratorio/LAB-V02.md) reproduziu falha de finalização usando eventos e fragmentos fictícios; não é teste de vídeo real ou WhatsApp.
+- F0.5/F0.6: pendentes de versão instalada e backup verificável. F0.8/F0.10 continuam abertas. Gate permanece fechado; sem mudança funcional.

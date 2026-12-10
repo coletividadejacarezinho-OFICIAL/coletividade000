@@ -30,7 +30,7 @@ Este arquivo é o ponto de entrada obrigatório para o trabalho atual. [Plano de
 
 | ID | Situação | Evidência | Estado |
 |---|---|---|---|
-| INC-01 | Gravação estimada em 3–4 min enviada com 9 s pelo WhatsApp (relato do proprietário em 10/12) | recorder.ts:145–196; index.tsx:342–390; VideoReadySheet.tsx:46–69. Arquivo não vazio aceito, fallback 2 s, cleanup antes de confirmação final, duração de relógio, sem checagem de mídia antes de compartilhar | Risco confirmado no código; causa do caso real não comprovada |
+| INC-01 | Gravação estimada em 3–4 min enviada com 9 s pelo WhatsApp (relato do proprietário em 10/12) | recorder.ts:145–196; index.tsx:342–390; VideoReadySheet.tsx:46–69. Arquivo não vazio aceito, fallback 2 s, cleanup antes de confirmação final, duração de relógio, sem checagem de mídia antes de compartilhar | Falha de finalização silenciosa reproduzida em laboratório (R-0003/LAB-V02); causa do caso real não comprovada |
 | INC-02 | Nomes desaparecem em roletas densas | Wheel.tsx:88–115: showText = fontSize >= 6.5, dependente do raio e quantidade | Defeito confirmado por inspeção; limiar em aparelho real pendente |
 | INC-03 | Correção de nome exige excluir e adicionar | nomes.tsx:46–117, 202–218: adicionar, pesquisar, remover; sem edição | Defeito funcional confirmado por inspeção |
 | INC-04 | Sem vídeos registrados na nuvem durante auditoria | consulta agregada roleta_videos e storage.objects; fila local e upload previstos em código | Investigação aberta, não prova de perda |
@@ -64,6 +64,6 @@ Este arquivo é o ponto de entrada obrigatório para o trabalho atual. [Plano de
 
 - Baseline e auditoria de leitura: registrada.
 - F0 iniciada; identidade, acesso, sincronização editor/GitHub e baseline agregado confirmados em R-0002. Conferência do build publicado e backup verificável pendentes. Nenhum ensaio com escrita autorizado em produção.
-- 80 itens abertos, nenhum encerrado. Implementação funcional não iniciada.
+- 80 itens abertos, nenhum encerrado. Implementação funcional não iniciada. R-0003: laboratório parcial sem rede reproduziu a perda silenciosa de fragmento final e a exceção em stop(); ver [LAB-V02](laboratorio/LAB-V02.md). F0.7 e F0.9 parcialmente avançadas, ainda abertas.
 - Próxima etapa: concluir pendências de F0 conforme [Protocolo F0](F0-PREPARACAO.md), então iniciar A/B em ambiente isolado.
 - Nenhuma falha pode ser declarada resolvida até evidências registradas e gates cumpridos.

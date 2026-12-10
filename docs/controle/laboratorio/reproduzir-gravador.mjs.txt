@@ -1,0 +1,66 @@
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { stripTypeScriptTypes } from 'node:module';
+import assert from 'node:assert/strict';
+const src = readFileSync(process.argv[2] ?? 'src/lib/recorder.ts', 'utf8');
+const hash = createHash('sha1').update(`blob ${Buffer.byteLength(src)}\0`).update(src).digest('hex');
+assert.equal(hash, '5711c5089f8a5b36d8cfce9489dc36349adde288');
+// Substitute only imports; all recorder control flow remains identical.
+const js = stripTypeScriptTypes(src.replace(/^import .*;$/gm, '').replace('export async function startStageRecording', 'async function startStageRecording'));
+const realSetTimeout = globalThis.setTimeout;
+const realClearTimeout = globalThis.clearTimeout;
+const tests = [];
+for (const scenario of ['normal', 'late-final-chunk', 'stop-throws', 'abort']) {
+  let now = 0, serial = 0, latest, interruptions = 0;
+  const tasks = new Map();
+  const stopped = [];
+  const mic = { kind:'audio', stop(){ stopped.push('mic'); } };
+  const cam = { kind:'video', stop(){ stopped.push('capture'); } };
+  class Stream {
+    constructor(tracks){ this.tracks = tracks; }
+    getTracks(){ return this.tracks; }
+    getVideoTracks(){ return this.tracks.filter(t=>t.kind==='video'); }
+    getAudioTracks(){ return this.tracks.filter(t=>t.kind==='audio'); }
+  }
+  globalThis.MediaStream = Stream;
+  globalThis.MediaRecorder = class {
+    static isTypeSupported(){ return true; }
+    constructor(){ latest = this; this.state='inactive'; this.mimeType='video/webm'; }
+    start(){ this.state='recording'; }
+    requestData(){} // initial fragment already arrived
+    stop(){
+      if(scenario==='stop-throws') throw Error('simulated stop failure');
+      this.state='inactive';
+      setTimeout(()=>{ this.ondataavailable({data:new Blob(['B'.repeat(231)])}); this.onstop(); }, scenario==='late-final-chunk'?3000:10);
+    }
+  };
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{mediaDevices:{getUserMedia:async()=>new Stream([mic])}}});
+  globalThis.document={visibilityState:'visible',body:{appendChild(){}}};
+  globalThis.requestAnimationFrame=()=>1;
+  globalThis.cancelAnimationFrame=()=>{};
+  globalThis.setTimeout=(fn,delay=0)=>{const id=++serial;tasks.set(id,{fn,at:now+delay});return id;};
+  globalThis.clearTimeout=(id)=>tasks.delete(id);
+  const advance=async(ms)=>{const end=now+ms;for(;;){const entry=[...tasks.entries()].sort((a,b)=>a[1].at-b[1].at)[0];if(!entry||entry[1].at>end)break;tasks.delete(entry[0]);now=entry[1].at;entry[1].fn();await Promise.resolve();}now=end;};
+  try {
+    const createStageCompositor=()=>({canvas:{style:{},setAttribute(){},captureStream(){return new Stream([cam]);},remove(){}},draw(){}});
+    const getAudioGraph=()=>null;
+    const pickMimeType=()=> 'video/webm';
+    const code=js.replace('export const','const').replace('export const','const').replace('export function canRecord','function canRecord');
+    const start = new Function('createStageCompositor','getAudioGraph','pickMimeType',`${code}\nreturn startStageRecording;`)(createStageCompositor,getAudioGraph,pickMimeType);
+    const rec=await start({stage:{},confetti:null,onInterrupted:()=>interruptions++});
+    latest.ondataavailable({data:new Blob(['A'.repeat(9)])});
+    const pending=rec.stop(scenario==='abort');
+    const releasedBeforeFinal=stopped.length>0;
+    await advance(2000);
+    let outcome=await Promise.race([pending.then(x=>({size:x.blob.size,interrupted:x.interrupted})),Promise.resolve().then(()=>null)]);
+    if(!outcome){await advance(1000);const result=await pending;outcome={size:result.blob.size,interrupted:result.interrupted};}
+    await advance(1000);
+    const result=await pending;
+    tests.push({scenario,bytes:result.blob.size,expectedBytes:scenario==='stop-throws'?9:240,interrupted:result.interrupted,interruptions,releasedBeforeFinal});
+  } finally {globalThis.setTimeout=realSetTimeout;globalThis.clearTimeout=realClearTimeout;}
+}
+assert.equal(tests[0].bytes,240);
+assert.equal(tests[1].bytes,9);assert.equal(tests[1].interrupted,false);
+assert.equal(tests[2].bytes,9);assert.equal(tests[2].interrupted,false);
+assert.equal(tests[3].interrupted,true);
+console.log(JSON.stringify({sourceHash:hash,tests,conclusion:'confirmed false normal completion under simulated late final event and stop exception; synthetic bytes, not real video duration'},null,2));
