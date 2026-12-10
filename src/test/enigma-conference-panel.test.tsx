@@ -23,7 +23,10 @@ it("alterar resposta invalida resultado anterior",()=>{
   expect(screen.queryByText("3. Conferir resultado")).not.toBeInTheDocument();
 });
 it("nome de telefone só fica armazenado após confirmação e sem histórico",()=>{
-  open();fireEvent.click(screen.getByRole("button",{name:"Experimentar com exemplo fictício"}));analyze();
+  open();fireEvent.click(screen.getByRole("button",{name:"Experimentar com exemplo fictício"}));
+  const raw=screen.getByLabelText("Texto da conversa") as HTMLTextAreaElement; const fixture=raw.value;
+  fireEvent.click(screen.getByRole("button",{name:"Limpar exemplo e usar conversa real"}));
+  fireEvent.change(raw,{target:{value:fixture}});analyze();
   fireEvent.click(screen.getByRole("button",{name:"2 Classificados"}));
   const row=screen.getByText("Número final 0001 — Classificados").closest("details")!;
   fireEvent.change(within(row).getByLabelText("Nome confirmado de Número final 0001"),{target:{value:"Pessoa Fictícia"}});
