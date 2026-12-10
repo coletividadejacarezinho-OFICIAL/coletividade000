@@ -1,0 +1,51 @@
+# Etapa fixa 1/4: leitura do cache público atual, sem checkout ou deploy.
+name: Coletividade000 - conferencia publica cache
+on:
+  push:
+    branches: [laboratorio-regressao-20261210]
+    paths: ['.github/workflows/conferencia-hosting.yml']
+permissions:
+  contents: read
+jobs:
+  leitura-publica:
+    if: github.repository == 'coletividadejacarezinho-OFICIAL/coletividade000' && github.ref == 'refs/heads/laboratorio-regressao-20261210'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Ler apenas recursos estaticos publicos
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import urllib.request, urllib.error, json, re, urllib.parse
+          origin = "https://coletividade000.lovable.app"
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          opener = urllib.request.build_opener(NoRedirect())
+          def read(path, limit=2_000_000):
+              assert path.startswith("/") and not path.startswith("//")
+              try:
+                  with opener.open(urllib.request.Request(origin+path, headers={"Cache-Control":"no-cache"}),timeout=12) as r:
+                      body=r.read(limit+1)
+                      if len(body)>limit:
+                          return r.status,"too-large",b""
+                      return r.status,r.headers.get("Content-Type","").split(";")[0],body
+              except urllib.error.HTTPError as e:
+                  return e.code,"http-error",b""
+              except Exception as e:
+                  return 0,type(e).__name__,b""
+          status,ct,body=read("/sw.js")
+          source=body.decode("utf-8",errors="replace")
+          entries=list(dict.fromkeys(re.findall(r'\burl\s*:\s*["\x27]([^"\x27]+)["\x27]',source)))
+          assets=[x for x in entries if re.search(r'\.(?:js|css)(?:\?|$)',x) and not x.startswith(("http:","https:","//"))]
+          dependencies=list(dict.fromkeys(re.findall(r'["\x27](?:\./)?(workbox-[a-zA-Z0-9_-]+)(?:\.js)?["\x27]',source)))
+          print("HOST_SW "+json.dumps({"http":status,"contentType":ct,"bytes":len(body),"precacheEntries":len(entries),"jsCssEntries":len(assets),"rootEntry":"/" in entries,"workboxDependencies":len(dependencies)}))
+          # Só conferir até 3 recursos estáticos do próprio domínio, nunca endpoints de dados.
+          for idx,asset in enumerate(assets[:3]+[d+".js" for d in dependencies[:1]]):
+              path=urllib.parse.urljoin("/",asset)
+              if not re.fullmatch(r'/[A-Za-z0-9_./-]+\.(?:js|css)(?:\?[^#]*)?',path):
+                  continue
+              code,kind,data=read(path)
+              print("HOST_ASSET "+json.dumps({"index":idx,"http":code,"contentType":kind,"bytes":len(data)}))
+          PY
