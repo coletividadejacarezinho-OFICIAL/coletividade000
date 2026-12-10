@@ -588,7 +588,7 @@ function RoletaPage() {
                         onError={() => setFailedMerchantLogo(merchant.logo)}
                         alt={`Logo de ${merchant.name}`}
                         className="block h-full w-full object-cover object-center"
-                        style={{transform:`scale(${merchantLogoZoom?.src===merchant.logo?merchantLogoZoom.zoom:1})`}}
+                        style={{transform:`scale(${merchantLogoZoom&&merchantLogoZoom.src===merchant.logo?merchantLogoZoom.zoom:1})`}}
                       />
                     </span>
                   </span>
