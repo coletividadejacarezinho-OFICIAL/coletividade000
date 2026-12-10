@@ -59,3 +59,5 @@ it("transporte desligado não faz requisição; duas verificações divergentes 
  const result=await fiscalGateway(items,{enabled:true,budgetConfirmed:true,key:"ficticia"},transport);expect(calls).toBe(2);expect(result.status).toBe("verified");
  if(result.status==="verified")expect(result.suggestions[0]?.kind).toBe("uncertain");
 });
+
+it("diagnóstico de falha não contém corpo, chave ou histórico",async()=>{const {fiscalGateway}=await import("./enigma-fiscal-gateway.server");const config={enabled:true,budgetConfirmed:true,key:"ficticia"};for(const status of [400,401,402,403,404,429,500]){const transport:typeof fetch=async()=>new Response("conteudo privado ficticio",{status});expect(await fiscalGateway(items,config,transport)).toEqual({status:"unavailable",diagnostic:"GW-"+status});}const transport:typeof fetch=async()=>{throw new Error("segredo ficticio");};expect(await fiscalGateway(items,config,transport)).toEqual({status:"unavailable",diagnostic:"GW-TRANSPORT"});});
