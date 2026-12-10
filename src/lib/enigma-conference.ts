@@ -300,10 +300,10 @@ export async function readChatFile(file:Blob & {name:string}):Promise<string>{
   if(method===0){if(compressed!==expanded)throw invalid();content=packed;}
   else{
    if(typeof DecompressionStream==="undefined")throw Error("Este navegador não descompacta ZIP. Atualize o Chrome ou importe o TXT.");
-   const reader=new ReadableStream<BufferSource>({start(c){c.enqueue(packed.buffer);c.close();}}).pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+   const reader=new ReadableStream<BufferSource>({start(c){c.enqueue(packed);c.close();}}).pipeThrough(new DecompressionStream("deflate-raw")).getReader();
    const output=new Uint8Array(expanded);let written=0;
    try{while(true){const chunk=await reader.read();if(chunk.done)break;if(written+chunk.value.length>expanded)throw invalid();output.set(chunk.value,written);written+=chunk.value.length;}}
-   catch(err){await reader.cancel().catch(()=>{});throw err;}
+   catch(err){void reader.cancel().catch(()=>{});throw err;}
    finally{reader.releaseLock();}
    if(written!==expanded)throw invalid();content=output;
   }
