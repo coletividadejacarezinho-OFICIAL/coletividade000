@@ -915,7 +915,7 @@
     "statuses": [
       "bloqueada — confirmação de hosting",
       "parecer interno preliminar consolidado — independência pendente",
-      "backup local confirmado — ensaio sintético de 3 min aprovado; integrado/físico pendente",
+      "backup local confirmado — ensaios sintético e integrado de laboratório aprovados; prova física pendente",
       "pendente"
     ],
     "releaseAuthorized": false,
@@ -965,9 +965,9 @@
     "practicalTrial": {
       "candidate": "ba880ebe4d54a1dbf3d89827561723d3642ff403",
       "workflowCommit": "7f63c16678951038b9baed6af6ed5f23f583ddb3",
-      "activated": false,
-      "runId": null,
-      "blocker": "update_ref UNKNOWN/Action failed",
+      "activated": true,
+      "runId": 48602837034,
+      "blocker": null,
       "localTrial": {
         "sourceCandidate": "093f83f146df072d2715291497cd461ec81217c7",
         "synthetic": true,
@@ -986,6 +986,32 @@
         ],
         "sha256": "db82a88abd72dcd527d33724502c31205598458d01947b4721dc6c87db7c5ac3",
         "fullAppValidated": false,
+        "whatsappValidated": false
+      },
+      "integratedTrial": {
+        "jobId": 149353692587,
+        "conclusion": "success",
+        "candidate": "ba880ebe4d54a1dbf3d89827561723d3642ff403",
+        "isolated": true,
+        "simulatedMedia": true,
+        "checks": {
+          "edit": true,
+          "duplicate": true,
+          "stale": true,
+          "camera": true,
+          "mic": true,
+          "wheel": true,
+          "duration": true,
+          "eligible": true
+        },
+        "bytes": 39933084,
+        "mime": "video/mp4;codecs=vp9,opus",
+        "observedDuration": 179.960458,
+        "decoded": true,
+        "allowShare": true,
+        "lockfilesPreserved": true,
+        "fullAppValidated": false,
+        "androidValidated": false,
         "whatsappValidated": false
       }
     }
