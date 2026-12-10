@@ -1,8 +1,8 @@
-name: EP-C etapa 1 - importador isolado
+name: EP-C - importador e interface isolados
 on:
   push:
     branches: [modulo-conferencia-enigma-20261210]
-    paths: ['.github/workflows/ep-c-etapa1.yml','src/lib/enigma-conference*.ts']
+    paths: ['.github/workflows/ep-c-etapa1.yml','src/lib/enigma-conference*.ts','src/components/app/EnigmaConferencePanel.tsx','src/test/enigma-conference-panel.test.tsx','src/routes/nomes.tsx','src/lib/device-cache.ts']
 permissions:
   contents: read
 jobs:
@@ -25,6 +25,34 @@ jobs:
       - name: Limite do diff funcional
         run: |
           set -euo pipefail
-          git diff --name-only 2163d75046727159f1d9fddfca0f96a5b0afef72 HEAD | awk '$0!="src/lib/enigma-conference.ts" && $0!="src/lib/enigma-conference.test.ts" && $0!=".github/workflows/ep-c-etapa1.yml" && $0!="docs/controle/EP-C-FONTE-DA-VERDADE.md"{print "FORA DE ESCOPO: " $0; bad=1} END {exit bad}'
-          git diff --exit-code 2163d75046727159f1d9fddfca0f96a5b0afef72 HEAD -- package.json bun.lock supabase drizzle src/lib/recorder.ts src/lib/video-export.ts src/components/roleta src/routes
+          git diff --name-only 2163d75046727159f1d9fddfca0f96a5b0afef72 HEAD | awk '$0!="src/lib/enigma-conference.ts" && $0!="src/lib/enigma-conference.test.ts" && $0!=".github/workflows/ep-c-etapa1.yml" && $0!="docs/controle/EP-C-FONTE-DA-VERDADE.md" && $0!="src/components/app/EnigmaConferencePanel.tsx" && $0!="src/test/enigma-conference-panel.test.tsx" && $0!="src/routes/nomes.tsx" && $0!="src/lib/device-cache.ts"{print "FORA DE ESCOPO: " $0; bad=1} END {exit bad}'
+          git diff --exit-code 2163d75046727159f1d9fddfca0f96a5b0afef72 HEAD -- package.json bun.lock supabase drizzle src/lib/recorder.ts src/lib/video-export.ts src/components/roleta src/routes/index.tsx src/routes/ajustes.tsx src/lib/store.tsx src/lib/account.tsx
           echo "EP_C_SCOPE_OK"
+
+      - name: Gerar demonstracao HTML sem banco ou conexoes
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > .ep-lab.tsx <<'EOF'
+          import React from "react";
+          import {createRoot} from "react-dom/client";
+          import {EnigmaConferencePanel} from "./src/components/app/EnigmaConferencePanel";
+          function Lab(){const [open,setOpen]=React.useState(true);return <main><h1>Coletividade Jacarezinho</h1><h2>Conferência inteligente</h2><p>Laboratório independente. Não altera a roleta nem envia mensagens.</p>{open?<EnigmaConferencePanel scope="laboratorio-epc" onClose={()=>setOpen(false)}/>:<button onClick={()=>setOpen(true)}>Abrir conferência</button>}</main>}
+          createRoot(document.getElementById("root")!).render(<Lab/>);
+          EOF
+          bun build .ep-lab.tsx --target browser --minify --outfile /tmp/epc.js --define 'process.env.NODE_ENV="production"'
+          mkdir -p /tmp/epc-artifact
+          python3 - <<'PY'
+          from pathlib import Path
+          js=Path('/tmp/epc.js').read_text().replace('</script','<\\/script')
+          html='''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'"><title>Enigma Premiado — laboratório</title><style>
+          *{box-sizing:border-box}body{margin:0;background:#1b1234;color:#f5edff;font:16px system-ui,sans-serif}main{max-width:560px;margin:auto;padding:18px}h1,h2,h3,strong,.text-gold{color:#ffd05b}h1{font-size:22px}h2{font-size:27px}button,input,textarea,select{font:inherit;border:1px solid #786198;border-radius:12px;background:#30204c;color:#fff;padding:12px;max-width:100%}button{cursor:pointer;font-weight:700;min-height:46px}button:disabled{opacity:.5}button[class*="bg-gold"]{background:#ffce50;color:#201431}input:not([type=checkbox]),textarea,select{display:block;width:100%;margin-top:5px}label{display:block}input[type=checkbox]{width:20px;height:20px;flex:none}textarea{min-height:90px}details{margin:8px 0}summary{cursor:pointer}p{line-height:1.45}.space-y-4>*+*,.space-y-3>*+*,.space-y-2>*+*{margin-top:12px}.border{border:1px solid #6d5685}.rounded-xl,.rounded-2xl{border-radius:15px}.p-2,.p-3{padding:12px}.grid{display:grid}.grid-cols-2{grid-template-columns:1fr 1fr}.gap-2{gap:9px}.flex{display:flex}.flex-wrap{flex-wrap:wrap}.justify-between{justify-content:space-between}.w-full{width:100%}.block{display:block}.text-sm{font-size:14px}.text-xs{font-size:12px}.text-2xl{font-size:26px}.text-muted-foreground{color:#d0bfe5}.break-words,.break-all{overflow-wrap:anywhere}.text-left{text-align:left}.mt-2{margin-top:8px}.mt-3{margin-top:12px}.font-bold{font-weight:700}.list-decimal{list-style:decimal}.pl-5{padding-left:20px}
+          </style></head><body><div id="root"></div><script>'''+js+'</script></body></html>'
+          Path('/tmp/epc-artifact/conferencia-laboratorio.html').write_text(html)
+          PY
+          rm .ep-lab.tsx
+      - uses: actions/upload-artifact@v4
+        with:
+          name: conferencia-laboratorio
+          path: /tmp/epc-artifact/conferencia-laboratorio.html
+          retention-days: 3
