@@ -3,6 +3,8 @@ import { ClipboardPaste, Pencil, Search, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { ShareImagesSheet } from "@/components/app/ShareImagesSheet";
+import { reportImage, reportText, transferPlan, type ConferenceReport } from "@/lib/enigma-report";
 import { EnigmaConferencePanel } from "@/components/app/EnigmaConferencePanel";
 import { useAccount } from "@/lib/account";
 import { ConfirmButton } from "@/components/app/ConfirmButton";
@@ -50,9 +52,24 @@ export const Route = createFileRoute("/nomes")({
   component: NomesPage,
 });
 
-function ConferenceForAccount({ onClose }: { onClose: () => void }) {
+function ConferenceForAccount({ onClose, onReport }: { onClose: () => void; onReport: (r: ConferenceReport) => void }) {
   const { userId } = useAccount();
-  return <EnigmaConferencePanel key={userId} scope={userId} onClose={onClose} />;
+  const { current, canEdit, spinning, recording, importConference } = useStore();
+  const lock = useRef(false);
+  const transfer = async (r: ConferenceReport) => {
+    if (lock.current || !canEdit || spinning || recording || current.pendingRemoval) { toast.error("Sorteio ocupado ou sem permissão."); return; }
+    if (current.date !== r.date) { toast.error("A data da conferência deve ser a do sorteio selecionado."); return; }
+    lock.current = true;
+    try {
+      const plan = transferPlan(current, r.result);
+      if (!plan.added) { toast("Todos os nomes já estão na lista."); return; }
+      const warning = plan.existing ? "\nA lista existente será preservada; confira se todos os nomes anteriores são elegíveis. " + plan.duplicates + " nome(s) igual(is) já constam na lista." : "";
+      if (!window.confirm("Sorteio: "+current.title+"\nAdicionar "+plan.added+" nomes; total "+plan.names.length+"."+warning+"\nConfirmar importação?")) return;
+      if (await importConference(current, r.result)) { toast.success(plan.added+" nomes adicionados."); onClose(); }
+    } catch (e) { toast.error(e instanceof Error?e.message:"Falha na importação."); }
+    finally { lock.current = false; }
+  };
+  return <EnigmaConferencePanel key={userId} scope={userId} onClose={onClose} onReport={onReport} onTransfer={r=>void transfer(r)} />;
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -73,6 +90,7 @@ function NomesPage() {
   const [pasteText, setPasteText] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
   const [conferenceOpen, setConferenceOpen] = useState(false);
+  const [conferenceReport,setConferenceReport] = useState<ConferenceReport|null>(null);
   const merchant = findMerchant(data, current.merchantId);
   const listInfo = useMemo(
     () => ({
@@ -380,9 +398,10 @@ function NomesPage() {
       <Drawer open={conferenceOpen} onOpenChange={setConferenceOpen} shouldScaleBackground={false} repositionInputs={false}>
         <DrawerContent className="mx-auto max-w-xl">
           <DrawerHeader><DrawerTitle className="font-display text-2xl text-gold">Conferência inteligente</DrawerTitle><DrawerDescription>Importe e confira as respostas antes de montar a roleta.</DrawerDescription></DrawerHeader>
-          <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-safe">{conferenceOpen && <ConferenceForAccount onClose={() => setConferenceOpen(false)} />}</div>
+          <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-safe">{conferenceOpen && <ConferenceForAccount onClose={() => setConferenceOpen(false)} onReport={r=>{setConferenceOpen(false);setConferenceReport(r);}} />}</div>
         </DrawerContent>
       </Drawer>
+      {conferenceReport && <ShareImagesSheet open={true} onOpenChange={o=>{if(!o)setConferenceReport(null);}} title="Resumo do Enigma Premiado" description={()=>"Confira a imagem antes de compartilhar."} renderKey={reportText(conferenceReport)} render={()=>reportImage(conferenceReport)} fileName={()=>"enigma-conferencia-"+conferenceReport.date+".png"} alt={()=>"Resultado da conferência do Enigma Premiado"} shareText={()=>reportText(conferenceReport)} />}
       <ListShareSheet open={shareOpen} onOpenChange={setShareOpen} info={listInfo} />
     </div>
   );
