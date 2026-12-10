@@ -69,7 +69,7 @@ it("agenda VCF: telefone completo, acentos, DDD brasileiro, conflito e exclusão
 
 it("horários naturais PT-BR, avisos, mensagens vazias e cobertura",()=>{
  const lines=["10/12/2026 12:00 meia-noite - A: Boa noite","10/12/2026 12:00 meio-dia - A: Bom dia","10/12/2026 6:59 da noite - Monica Hazama: Boa noite","10/12/2026 7:03 da noite - Bia: B","10/12/2026 7:01 da noite - Pessoa entrou usando o link do grupo","10/12/2026 7:05 da noite - Caio: ","10/12/2026 7:30 da noite - Monica Hazama: Obrigado"];
- const c=parseChat(lines.join("\n"));expect(c.issues).toEqual([]);expect(c.systemCount).toBe(1);expect(c.messages.map(m=>m.time)).toEqual(["00:00","12:00","18:59","19:03","19:05","19:30"]);expect(analyze(c,rules).counts.correct).toBe(1);expect(analyze(c,rules).ready).toBe(true);
+ const c=parseChat(lines.join("\n"));expect(c.issues).toEqual([]);expect(c.systemCount).toBe(1);expect(c.messages.map(m=>m.time)).toEqual(["00:00","12:00","18:59","19:03","19:05","19:30"]);expect(analyze(c,rules).counts.correct).toBe(1);expect(analyze(c,rules).counts.review).toBe(1);expect(analyze(c,rules).ready).toBe(false);
 });
 it("inversão de mensagens em outro dia não impede rodada; inversão na rodada impede",()=>{
  const c=parseChat(["09/12/2026 19:10 - A: B","09/12/2026 19:02 - C: B",msg("Bia","B","19:01"),msg("Organização","Obrigado","19:30")].join("\n"));expect(analyze(c,rules).ready).toBe(true);
@@ -101,3 +101,12 @@ it("descompacta ZIP DEFLATE com nome de arquivo UTF-8",async()=>{
 });
 
 it("aviso de duração de mensagens temporárias não invalida a exportação",()=>{const c=parseChat(["10/12/2026 6:59 da noite - Monica Hazama atualizou a duração das mensagens temporárias. Todas as novas mensagens desaparecerão desta conversa 24 horas após o envio.","10/12/2026 7:10 da noite - Pessoa Fictícia: B","10/12/2026 7:30 da noite - Monica Hazama: Obrigado"].join("\n"));expect(c.issues).toEqual([]);expect(c.systemCount).toBe(1);expect(analyze(c,rules).ready).toBe(true);});
+
+it("contagem exclusiva: resposta errada editada, atraso, vazio e edição correta",()=>{
+ const r=run([msg("Errada editada","61 <Mensagem editada>"),msg("Errada","70"),msg("Correta editada","71 <Mensagem editada>"),msg("Pontual","71","19:30"),msg("Atrasada","71","19:31"),msg("Vazio",""),msg("Vazio com atraso","","19:25"),msg("Vazio com atraso","71","19:34"),msg("Moderado","Mensagem apagada por um admin"),msg("Moderado","71"),msg("Anúncio depois","Venda de bolo","19:33")],{correct:"71",endMinute:"include",contextMinutes:5});
+ expect(r.counts).toEqual({correct:2,wrong:2,repeat:0,violation:1,unverifiable:0,outside:1,review:2});
+});
+it("administradores por nomes ou telefones confirmados não entram em nenhuma categoria",()=>{
+ const r=run([msg("Rafael","Mensagem apagada"),msg("Rafael Atencia","B"),msg("Mônica Hazama",""),msg("+55 43 90000-0012","B"),msg("43900000012","A"),msg("Outra Pessoa","B")],{confirmedAliases:{"phone:5543900000012":"Administrador da Coletividade","phone:43900000012":"Administrador da Coletividade"}});
+ expect(r.people).toHaveLength(1);expect(r.counts.correct).toBe(1);
+});
