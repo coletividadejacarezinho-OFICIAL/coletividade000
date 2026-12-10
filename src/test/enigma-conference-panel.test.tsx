@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
 import { EnigmaConferencePanel } from "@/components/app/EnigmaConferencePanel";
 afterEach(()=>{cleanup();localStorage.clear();});
 const open=()=>render(<EnigmaConferencePanel scope="teste-ficticio" onClose={()=>{}}/>);
@@ -38,3 +38,25 @@ it("nome de telefone só fica armazenado após confirmação e sem histórico",(
 });
 
 it("fluxo mostra arquivo carregado e dispensa caixas de confirmação",()=>{open();fireEvent.click(screen.getByRole("button",{name:"Experimentar com exemplo fictício"}));expect(screen.getByText("Arquivo carregado: Exemplo fictício")).toBeInTheDocument();expect(screen.getByText("Opções avançadas (se necessário)")).toBeInTheDocument();expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();analyze();expect(screen.getByText("3. Conferir resultado")).toBeInTheDocument();});
+
+it("consulta antiga não sobrescreve a nova análise nem libera seu bloqueio",async()=>{
+ const pending:Array<(v:{status:"unavailable"})=>void>=[];
+ const consult=vi.fn(()=>new Promise<{status:"unavailable"}>(resolve=>pending.push(resolve)));
+ render(<EnigmaConferencePanel scope="teste-ficticio" onClose={()=>{}} consultAi={consult}/>);
+ fireEvent.click(screen.getByRole("button",{name:"Experimentar com exemplo fictício"}));
+ const raw=screen.getByLabelText("Texto da conversa") as HTMLTextAreaElement;
+ const fixture=raw.value;
+ fireEvent.click(screen.getByRole("button",{name:"Limpar exemplo e usar conversa real"}));
+ fireEvent.change(raw,{target:{value:fixture}});
+ fireEvent.click(screen.getByRole("checkbox"));
+ analyze();
+ expect(consult).toHaveBeenCalledTimes(1);
+ fireEvent.change(screen.getByLabelText("Resposta correta"),{target:{value:"A"}});
+ analyze();
+ expect(consult).toHaveBeenCalledTimes(2);
+ await act(async()=>{pending[0]!({status:"unavailable"});});
+ expect(screen.getByRole("button",{name:"Analisando…"})).toBeDisabled();
+ await act(async()=>{pending[1]!({status:"unavailable"});});
+ expect(screen.getByRole("button",{name:"Analisar automaticamente"})).toBeEnabled();
+ expect(screen.getByRole("button",{name:"1 Classificados"})).toBeInTheDocument();
+});
