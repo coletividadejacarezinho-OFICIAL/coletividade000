@@ -89,7 +89,9 @@ function renderSlices(
   const fontSize = Math.min(r * 0.095, s * r * 0.62);
   const showText = fontSize >= 9;
   const markerStride = Math.max(1, Math.ceil(22.5 / (s * r * 0.86)));
-  const markers = new Set(Array.from({ length: n }, (_, i) => i).filter(i => i % markerStride === 0));
+  const markers = new Set(
+    Array.from({ length: n }, (_, i) => i).filter((i) => i % markerStride === 0),
+  );
   const lastMarker = Math.floor((n - 1) / markerStride) * markerStride;
   if (lastMarker > 0 && (n - lastMarker) * s * r * 0.86 < 22.5) markers.delete(lastMarker);
   const showBorders = n <= 90;

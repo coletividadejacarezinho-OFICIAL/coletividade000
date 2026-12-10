@@ -86,7 +86,9 @@ it("keeps the offline blob and uploads automatically when internet returns", asy
   expect(mocks.reserve).toHaveBeenCalledOnce();
   expect(mocks.download).toHaveBeenCalledTimes(2);
   expect(mocks.finish).toHaveBeenCalledOnce();
-  expect(mocks.download.mock.invocationCallOrder[1]).toBeLessThan(mocks.finish.mock.invocationCallOrder[0] ?? 0);
+  expect(mocks.download.mock.invocationCallOrder[1]).toBeLessThan(
+    mocks.finish.mock.invocationCallOrder[0] ?? 0,
+  );
   expect(mocks.upload).toHaveBeenCalledOnce();
   expect(mocks.queue).toHaveLength(0);
 });

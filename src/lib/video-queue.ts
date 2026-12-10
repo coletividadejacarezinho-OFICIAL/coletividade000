@@ -30,7 +30,10 @@ export async function removeUploadedVideo(id: string, userId: string): Promise<v
   const database = await db();
   const tx = database.transaction("videos", "readwrite");
   const row: QueuedVideo | undefined = await tx.store.get(id);
-  if (row && (row.deleting || row.video.userId !== userId)) { await tx.done; throw new Error("Queue changed"); }
+  if (row && (row.deleting || row.video.userId !== userId)) {
+    await tx.done;
+    throw new Error("Queue changed");
+  }
   if (row) await tx.store.delete(id);
   await tx.done;
 }

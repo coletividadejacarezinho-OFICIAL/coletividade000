@@ -349,7 +349,11 @@ function RoletaPage() {
     };
     const id = crypto.randomUUID();
     const recordedAt = Date.now();
-    const fileName = recordedFileName(videoFileName(metadata.title, new Date(recordedAt), result.mimeType), !!result.interrupted, result.expectedAudio);
+    const fileName = recordedFileName(
+      videoFileName(metadata.title, new Date(recordedAt), result.mimeType),
+      !!result.interrupted,
+      result.expectedAudio,
+    );
     const mimeType = result.mimeType.split(";")[0] ?? "video/webm";
     const video: SavedVideo = {
       id,
@@ -403,7 +407,11 @@ function RoletaPage() {
 
   useEffect(() => {
     const previous = current.winners[0];
-    setWinner(previous ? { name: previous.name, prize: current.prize, merchant: merchant?.name ?? "" } : null);
+    setWinner(
+      previous
+        ? { name: previous.name, prize: current.prize, merchant: merchant?.name ?? "" }
+        : null,
+    );
   }, [current.id]);
 
   const onTick = useCallback((name: string, index: number) => {
@@ -422,7 +430,15 @@ function RoletaPage() {
   };
 
   const handleSpin = async () => {
-    if (busy || spinActive.current || spinning || canEdit === false || !navigator.onLine || !wheelRef.current) return;
+    if (
+      busy ||
+      spinActive.current ||
+      spinning ||
+      canEdit === false ||
+      !navigator.onLine ||
+      !wheelRef.current
+    )
+      return;
     if (settings.sound) unlockAudio(settings.volume);
 
     const list = finishWinnerRemoval(current).names ?? current.names;

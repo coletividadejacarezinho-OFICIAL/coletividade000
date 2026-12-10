@@ -8,8 +8,13 @@ import { startStageRecording } from "./recorder";
 class TestTrack extends EventTarget {
   stop = vi.fn();
   readyState: "live" | "ended" = "live";
-  constructor(public kind: string) { super(); }
-  end() { this.readyState = "ended"; this.dispatchEvent(new Event("ended")); }
+  constructor(public kind: string) {
+    super();
+  }
+  end() {
+    this.readyState = "ended";
+    this.dispatchEvent(new Event("ended"));
+  }
 }
 class Stream {
   tracks = [new TestTrack("audio")];
@@ -159,7 +164,10 @@ it("unexpected native stop preserves collected chunks and closes camera", async 
 });
 
 it("records that no audio track was selected when microphone is unavailable", async () => {
-  Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: vi.fn().mockRejectedValue(new Error("denied")) } });
+  Object.defineProperty(navigator, "mediaDevices", {
+    configurable: true,
+    value: { getUserMedia: vi.fn().mockRejectedValue(new Error("denied")) },
+  });
   const rec = await start();
   expect((await rec.stop()).expectedAudio).toBe("not-required");
 });

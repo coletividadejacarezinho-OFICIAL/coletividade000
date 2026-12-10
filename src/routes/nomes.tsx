@@ -18,7 +18,14 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { EMPTY_LIST_MESSAGE } from "@/lib/lista";
-import { MAX_NAMES, addNames, findMerchant, nameKey, parsePastedList, type ParticipantEdit } from "@/lib/roleta";
+import {
+  MAX_NAMES,
+  addNames,
+  findMerchant,
+  nameKey,
+  parsePastedList,
+  type ParticipantEdit,
+} from "@/lib/roleta";
 import { useStore } from "@/lib/store";
 
 export const Route = createFileRoute("/nomes")({
@@ -75,7 +82,10 @@ function NomesPage() {
     const q = nameKey(query);
     return current.names
       .map((n, i) => ({ name: n, index: i }))
-      .filter((item) => !q || nameKey(item.name).includes(q) || (/^\d+$/.test(q) && Number(q) === item.index + 1));
+      .filter(
+        (item) =>
+          !q || nameKey(item.name).includes(q) || (/^\d+$/.test(q) && Number(q) === item.index + 1),
+      );
   }, [current.names, query]);
 
   const saveEdit = async () => {
@@ -83,8 +93,14 @@ function NomesPage() {
     editLock.current = true;
     setEditSaving(true);
     try {
-      if (await editParticipant(edit, editName)) { setEdit(null); toast.success("Nome corrigido."); }
-    } finally { editLock.current = false; setEditSaving(false); }
+      if (await editParticipant(edit, editName)) {
+        setEdit(null);
+        toast.success("Nome corrigido.");
+      }
+    } finally {
+      editLock.current = false;
+      setEditSaving(false);
+    }
   };
 
   const addOne = async () => {
@@ -222,9 +238,17 @@ function NomesPage() {
               {item.index + 1}
             </span>
             <span className="min-w-0 flex-1 break-words text-base font-bold">{item.name}</span>
-            <Button variant="soft" size="touch" className="shrink-0 px-2 text-sm" disabled={!editingAllowed || removing !== null}
+            <Button
+              variant="soft"
+              size="touch"
+              className="shrink-0 px-2 text-sm"
+              disabled={!editingAllowed || removing !== null}
               aria-label={`Editar participante ${item.index + 1}: ${item.name}`}
-              onClick={() => { setEdit({ draw: current, index: item.index, allowDuplicates }); setEditName(item.name); }}>
+              onClick={() => {
+                setEdit({ draw: current, index: item.index, allowDuplicates });
+                setEditName(item.name);
+              }}
+            >
               <Pencil className="size-4" /> Editar
             </Button>
             <Button
@@ -288,17 +312,55 @@ function NomesPage() {
         </DrawerContent>
       </Drawer>
 
-      <Drawer open={!!edit} onOpenChange={open => { if (!open && !editLock.current) setEdit(null); }} shouldScaleBackground={false} repositionInputs={false}>
+      <Drawer
+        open={!!edit}
+        onOpenChange={(open) => {
+          if (!open && !editLock.current) setEdit(null);
+        }}
+        shouldScaleBackground={false}
+        repositionInputs={false}
+      >
         <DrawerContent className="mx-auto max-w-xl">
           <DrawerHeader className="text-left">
-            <DrawerTitle className="font-display text-2xl text-gold">Editar participante {edit ? edit.index + 1 : ""}</DrawerTitle>
+            <DrawerTitle className="font-display text-2xl text-gold">
+              Editar participante {edit ? edit.index + 1 : ""}
+            </DrawerTitle>
             <DrawerDescription>Corrija o nome sem mudar sua posição na lista.</DrawerDescription>
           </DrawerHeader>
-          <form className="px-4" onSubmit={e => { e.preventDefault(); void saveEdit(); }}>
-            <Input aria-label="Corrigir nome" value={editName} onChange={e => setEditName(e.target.value)} disabled={editSaving} className="h-14 text-lg" />
+          <form
+            className="px-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void saveEdit();
+            }}
+          >
+            <Input
+              aria-label="Corrigir nome"
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+              disabled={editSaving}
+              className="h-14 text-lg"
+            />
             <div className="flex gap-2 py-4 pb-safe">
-              <Button type="button" variant="soft" size="touch" className="flex-1" disabled={editSaving} onClick={() => setEdit(null)}>Cancelar</Button>
-              <Button type="submit" variant="gold" size="touch" className="flex-1" disabled={editSaving || !editingAllowed || !editName.trim()}>{editSaving ? "Salvando…" : "Salvar"}</Button>
+              <Button
+                type="button"
+                variant="soft"
+                size="touch"
+                className="flex-1"
+                disabled={editSaving}
+                onClick={() => setEdit(null)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                variant="gold"
+                size="touch"
+                className="flex-1"
+                disabled={editSaving || !editingAllowed || !editName.trim()}
+              >
+                {editSaving ? "Salvando…" : "Salvar"}
+              </Button>
             </div>
           </form>
         </DrawerContent>

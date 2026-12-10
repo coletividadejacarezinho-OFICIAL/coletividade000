@@ -194,8 +194,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   useEffect(() => {
-    if (!spinning && !recording && data?.draws.some((draw) => draw.pendingRemoval))
-      void refresh();
+    if (!spinning && !recording && data?.draws.some((draw) => draw.pendingRemoval)) void refresh();
   }, [spinning, recording, refresh]);
 
   const migrate = async (take: boolean) => {
@@ -296,8 +295,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             return null;
           }
           const result = planParticipantEdit(d, edit, name);
-          if ("error" in result) { toast.error(result.error); return null; }
-          return { ...d, draws: d.draws.map(dr => dr.id === edit.draw.id ? { ...dr, names: result.names } : dr) };
+          if ("error" in result) {
+            toast.error(result.error);
+            return null;
+          }
+          return {
+            ...d,
+            draws: d.draws.map((dr) =>
+              dr.id === edit.draw.id ? { ...dr, names: result.names } : dr,
+            ),
+          };
         }),
       updateDraw: (id, patch) =>
         mutate((d) => ({

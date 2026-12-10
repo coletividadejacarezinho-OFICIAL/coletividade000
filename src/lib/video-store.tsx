@@ -17,7 +17,12 @@ import {
   reserveVideo,
 } from "./cloud-videos";
 import { syncVideo } from "./video-sync";
-import { listQueuedVideos, putQueuedVideo, removeQueuedVideo, removeUploadedVideo } from "./video-queue";
+import {
+  listQueuedVideos,
+  putQueuedVideo,
+  removeQueuedVideo,
+  removeUploadedVideo,
+} from "./video-queue";
 import { expiresAt, recentVideos, type SavedVideo } from "./video-library";
 export interface UploadStatus {
   state: "saving" | "waiting" | "saved" | "local-failed" | "failed" | "listed";
@@ -63,16 +68,26 @@ export function VideoProvider({ children }: { children: ReactNode }) {
       recentVideos(
         [
           ...new Map(
-            [...(cloud ?? previous), ...local.filter((r) => !r.deleting).map((r) => r.video), ...memoryOnly.current.values()].map(
-              (v) => [v.id, v],
-            ),
+            [
+              ...(cloud ?? previous),
+              ...local.filter((r) => !r.deleting).map((r) => r.video),
+              ...memoryOnly.current.values(),
+            ].map((v) => [v.id, v]),
           ).values(),
-        ].filter((v) => !deleted.current.has(v.id) && !local.some((r) => r.deleting && r.video.id === v.id)),
+        ].filter(
+          (v) =>
+            !deleted.current.has(v.id) && !local.some((r) => r.deleting && r.video.id === v.id),
+        ),
         userId,
       ),
     );
     for (const v of cloud ?? []) {
-      if (!local.some(row => row.video.id === v.id)) setStatuses(s => s[v.id]?.state === "saved" || s[v.id]?.state === "local-failed" ? s : { ...s, [v.id]: { state: "listed", progress: 100 } });
+      if (!local.some((row) => row.video.id === v.id))
+        setStatuses((s) =>
+          s[v.id]?.state === "saved" || s[v.id]?.state === "local-failed"
+            ? s
+            : { ...s, [v.id]: { state: "listed", progress: 100 } },
+        );
     }
     for (const row of local)
       if (!row.deleting)
@@ -106,7 +121,14 @@ export function VideoProvider({ children }: { children: ReactNode }) {
         try {
           setStatus(row.video.id, { state: "saving", progress: 0 });
           const guard = () => {
-            if (controller.signal.aborted || !alive.current || !navigator.onLine || deleted.current.has(row.video.id) || row.video.userId !== userId) throw new Error("Paused");
+            if (
+              controller.signal.aborted ||
+              !alive.current ||
+              !navigator.onLine ||
+              deleted.current.has(row.video.id) ||
+              row.video.userId !== userId
+            )
+              throw new Error("Paused");
           };
           await syncVideo(row.video, row.blob, {
             guard,
@@ -115,7 +137,13 @@ export function VideoProvider({ children }: { children: ReactNode }) {
             upload: async () => {
               const { uploadVideo } = await import("./video-upload");
               guard();
-              await uploadVideo(row.video, row.blob, progress => setStatus(row.video.id, { state: "saving", progress: Math.min(99, progress) }), controller.signal);
+              await uploadVideo(
+                row.video,
+                row.blob,
+                (progress) =>
+                  setStatus(row.video.id, { state: "saving", progress: Math.min(99, progress) }),
+                controller.signal,
+              );
             },
             finish: () => finishVideo(row.video.id, userId),
             removeLocal: () => removeUploadedVideo(row.video.id, userId),
@@ -123,7 +151,11 @@ export function VideoProvider({ children }: { children: ReactNode }) {
           guard();
           setStatus(row.video.id, { state: "saved", progress: 100 });
         } catch {
-          if (!deleted.current.has(row.video.id)) setStatus(row.video.id, { state: navigator.onLine && !controller.signal.aborted ? "failed" : "waiting", progress: 0 });
+          if (!deleted.current.has(row.video.id))
+            setStatus(row.video.id, {
+              state: navigator.onLine && !controller.signal.aborted ? "failed" : "waiting",
+              progress: 0,
+            });
         } finally {
           active.current = null;
         }
@@ -158,11 +190,17 @@ export function VideoProvider({ children }: { children: ReactNode }) {
     };
   }, [process, refresh]);
   const enqueue = async (video: SavedVideo, blob: Blob) => {
-    if (video.userId !== userId || deleted.current.has(video.id) || persisting.current.has(video.id) || expiresAt(video) <= Date.now()) return;
+    if (
+      video.userId !== userId ||
+      deleted.current.has(video.id) ||
+      persisting.current.has(video.id) ||
+      expiresAt(video) <= Date.now()
+    )
+      return;
     persisting.current.add(video.id);
     memory.current.set(video.id, blob);
     memoryOnly.current.set(video.id, video);
-    setVideos((rows) => recentVideos([video, ...rows.filter(v => v.id !== video.id)], userId));
+    setVideos((rows) => recentVideos([video, ...rows.filter((v) => v.id !== video.id)], userId));
     setStatus(video.id, { state: "waiting", progress: 0 });
     try {
       await putQueuedVideo({ video, blob });
@@ -172,7 +210,9 @@ export function VideoProvider({ children }: { children: ReactNode }) {
     } catch {
       setStatus(video.id, { state: "local-failed", progress: 0 });
       toast.error("Não há espaço para guardar o vídeo aqui. Salve no celular antes de fechar.");
-    } finally { persisting.current.delete(video.id); }
+    } finally {
+      persisting.current.delete(video.id);
+    }
   };
   return (
     <Context.Provider
@@ -181,7 +221,14 @@ export function VideoProvider({ children }: { children: ReactNode }) {
         statuses,
         enqueue,
         retry: async (video) => {
-          if (video.userId !== userId || deleted.current.has(video.id) || persisting.current.has(video.id) || running.current || expiresAt(video) <= Date.now()) return;
+          if (
+            video.userId !== userId ||
+            deleted.current.has(video.id) ||
+            persisting.current.has(video.id) ||
+            running.current ||
+            expiresAt(video) <= Date.now()
+          )
+            return;
           const local = memoryOnly.current.get(video.id);
           if (local) {
             const blob = memory.current.get(video.id);
@@ -226,7 +273,8 @@ export function useVideos(): Videos {
 export function uploadText(status: UploadStatus | undefined): string {
   if (status?.state === "saved") return "Salvo na nuvem — bytes conferidos ✓";
   if (status?.state === "listed") return "Registro na nuvem — confira o vídeo";
-  if (status?.state === "failed") return "Envio não confirmado. Cópia local mantida. Tente novamente.";
+  if (status?.state === "failed")
+    return "Envio não confirmado. Cópia local mantida. Tente novamente.";
   if (status?.state === "saving") return `Salvando na nuvem... ${status.progress}%`;
   if (status?.state === "local-failed") return "Salve no celular antes de fechar";
   return "Aguardando envio à nuvem";

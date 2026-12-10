@@ -2,7 +2,11 @@
 import { createStageCompositor } from "@/components/roleta/stageCompositor";
 import { getAudioGraph } from "./sound";
 import { pickMimeType } from "./video";
-import { ensureAudioRunning, assertAudioSourcesLive, watchCaptureAudio } from "./capture-audio-health";
+import {
+  ensureAudioRunning,
+  assertAudioSourcesLive,
+  watchCaptureAudio,
+} from "./capture-audio-health";
 
 export const VIDEO_WIDTH = 720;
 export const VIDEO_HEIGHT = 1280;
@@ -144,7 +148,9 @@ export async function startStageRecording(opts: {
     let interrupted = false;
     let captureStartedAt = 0;
     let captureStoppedAt: number | null = null;
-    const captureStopTime = () => { captureStoppedAt ??= performance.now(); };
+    const captureStopTime = () => {
+      captureStoppedAt ??= performance.now();
+    };
     let stopping = false;
     let settled = false;
     let fallback: ReturnType<typeof setTimeout> | undefined;
@@ -164,7 +170,17 @@ export async function startStageRecording(opts: {
       cleanup();
       const mimeType = recorder.mimeType || mime;
       const blob = new Blob(chunks, { type: mimeType.split(";")[0] ?? "video/webm" });
-      if (blob.size) resolveResult({ blob, mimeType, interrupted, expectedAudio, expectedDuration: Math.max(0, ((captureStoppedAt ?? performance.now()) - captureStartedAt) / 1000) });
+      if (blob.size)
+        resolveResult({
+          blob,
+          mimeType,
+          interrupted,
+          expectedAudio,
+          expectedDuration: Math.max(
+            0,
+            ((captureStoppedAt ?? performance.now()) - captureStartedAt) / 1000,
+          ),
+        });
       else rejectResult(new Error("empty"));
     };
     const markInterrupted = () => {
@@ -219,7 +235,9 @@ export async function startStageRecording(opts: {
     opts.signal?.addEventListener("abort", onAbort, { once: true });
     captureStartedAt = performance.now();
     recorder.start(1000);
-    releaseAudioWatch = watchCaptureAudio(graph?.ctx ?? null, monitoredAudio, () => { void stop(true); });
+    releaseAudioWatch = watchCaptureAudio(graph?.ctx ?? null, monitoredAudio, () => {
+      void stop(true);
+    });
     let last = 0;
     const loop = (now: number) => {
       if (cleaned) return;

@@ -30,7 +30,16 @@ export function VideoLibrary({ drawId }: { drawId?: string }) {
   };
   const openVideo = async (video: SavedVideo) => {
     const file = await prepare(video);
-    if (file) setReady({ id: video.id, blob: file, mimeType: video.mimeType, fileName: video.fileName, expectedDuration: video.duration, expectedBytes: video.size, message: shareMessage(video.drawTitle, video.winnerName, video.prize) });
+    if (file)
+      setReady({
+        id: video.id,
+        blob: file,
+        mimeType: video.mimeType,
+        fileName: video.fileName,
+        expectedDuration: video.duration,
+        expectedBytes: video.size,
+        message: shareMessage(video.drawTitle, video.winnerName, video.prize),
+      });
   };
   const download = (file: File) => {
     const url = URL.createObjectURL(file);
@@ -56,15 +65,22 @@ export function VideoLibrary({ drawId }: { drawId?: string }) {
         <div key={video.id} className="space-y-2 border-b border-border pb-3">
           {!drawId && <p className="font-bold">{video.drawTitle}</p>}
           <p className="text-sm text-muted-foreground">
-            {new Date(video.recordedAt).toLocaleString("pt-BR")} · tempo registrado: {formatElapsed(video.duration)} ·
-            Some em {daysRemaining(video)} dias
+            {new Date(video.recordedAt).toLocaleString("pt-BR")} · tempo registrado:{" "}
+            {formatElapsed(video.duration)} · Some em {daysRemaining(video)} dias
           </p>
           {video.winnerName && <p className="text-sm">Ganhador(a): {video.winnerName}</p>}
           {statuses[video.id] && (
             <p className="text-sm text-gold">{uploadText(statuses[video.id])}</p>
           )}
           {["waiting", "failed", "local-failed"].includes(statuses[video.id]?.state ?? "") && (
-            <Button variant="soft" size="touch" className="w-full" onClick={() => void retry(video)}>Tentar salvar na nuvem novamente</Button>
+            <Button
+              variant="soft"
+              size="touch"
+              className="w-full"
+              onClick={() => void retry(video)}
+            >
+              Tentar salvar na nuvem novamente
+            </Button>
           )}
           <div className="grid grid-cols-2 gap-2">
             <Button

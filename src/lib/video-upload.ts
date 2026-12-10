@@ -48,7 +48,10 @@ export async function uploadVideo(
       reject(new Error("Upload paused"));
     };
     signal.addEventListener("abort", abort, { once: true });
-    if (signal.aborted) { abort(); return; }
+    if (signal.aborted) {
+      abort();
+      return;
+    }
     void upload
       .findPreviousUploads()
       .then((previous) => {
@@ -56,6 +59,9 @@ export async function uploadVideo(
         if (previous[0]) upload.resumeFromPreviousUpload(previous[0]);
         upload.start();
       })
-      .catch(error => { signal.removeEventListener("abort", abort); reject(error); });
+      .catch((error) => {
+        signal.removeEventListener("abort", abort);
+        reject(error);
+      });
   });
 }

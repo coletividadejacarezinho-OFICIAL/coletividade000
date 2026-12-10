@@ -5,17 +5,25 @@ export async function ensureAudioRunning(context: AudioContext, timeoutMs = 1500
   try {
     await Promise.race([
       context.resume(),
-      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("audio-start-timeout")), timeoutMs); }),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("audio-start-timeout")), timeoutMs);
+      }),
     ]);
     if (context.state !== ("running" as AudioContextState)) throw new Error("audio-not-running");
-  } finally { clearTimeout(timer); }
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export function assertAudioSourcesLive(tracks: readonly MediaStreamTrack[]): void {
-  if (tracks.some(track => track.readyState === "ended")) throw new Error("audio-source-ended");
+  if (tracks.some((track) => track.readyState === "ended")) throw new Error("audio-source-ended");
 }
 
-export function watchCaptureAudio(context: AudioContext | null, tracks: readonly MediaStreamTrack[], onFault: () => void): () => void {
+export function watchCaptureAudio(
+  context: AudioContext | null,
+  tracks: readonly MediaStreamTrack[],
+  onFault: () => void,
+): () => void {
   const sources = [...new Set(tracks)];
   let active = true;
   const release = () => {
@@ -29,7 +37,9 @@ export function watchCaptureAudio(context: AudioContext | null, tracks: readonly
     release();
     onFault();
   };
-  const onState = () => { if (context?.state !== "running") fail(); };
+  const onState = () => {
+    if (context?.state !== "running") fail();
+  };
   context?.addEventListener("statechange", onState);
   for (const track of sources) track.addEventListener("ended", fail);
   return release;

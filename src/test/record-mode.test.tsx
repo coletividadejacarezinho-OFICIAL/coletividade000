@@ -95,7 +95,13 @@ it("backgrounding preserves and queues the partial video once and shows it on re
     finish = resolve;
   });
   const stop = vi.fn(() => {
-    finish({ blob: new Blob(["partial"]), mimeType: "video/webm", interrupted: true, expectedAudio: "required", expectedDuration: 1 });
+    finish({
+      blob: new Blob(["partial"]),
+      mimeType: "video/webm",
+      interrupted: true,
+      expectedAudio: "required",
+      expectedDuration: 1,
+    });
     return done;
   });
   mocks.start.mockResolvedValue({ done, stop, cancel: vi.fn(), micDenied: false });

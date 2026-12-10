@@ -12,7 +12,13 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { isMp4, formatElapsed } from "@/lib/video";
-import { inspectVideo, finalizationFromFileName, audioExpectationFromFileName, type Probe, type IntegrityResult } from "@/lib/video-integrity";
+import {
+  inspectVideo,
+  finalizationFromFileName,
+  audioExpectationFromFileName,
+  type Probe,
+  type IntegrityResult,
+} from "@/lib/video-integrity";
 import { uploadText, useVideos } from "@/lib/video-store";
 
 export interface ReadyVideo {
@@ -46,15 +52,26 @@ export function VideoReadySheet({ video, onClose }: Props) {
   const url = useMemo(() => (video ? URL.createObjectURL(video.blob) : null), [video]);
   useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
 
-  const [checked, setChecked] = useState<{ video: ReadyVideo; result: Probe & IntegrityResult } | null>(null);
+  const [checked, setChecked] = useState<{
+    video: ReadyVideo;
+    result: Probe & IntegrityResult;
+  } | null>(null);
   const result = checked?.video === video ? checked?.result : undefined;
   useEffect(() => {
     if (!video) return;
     let active = true;
-    void inspectVideo(video.blob, video.expectedDuration ?? null, video.expectedBytes, video.interrupted ? "interrupted" : finalizationFromFileName(video.fileName), audioExpectationFromFileName(video.fileName)).then(value => {
+    void inspectVideo(
+      video.blob,
+      video.expectedDuration ?? null,
+      video.expectedBytes,
+      video.interrupted ? "interrupted" : finalizationFromFileName(video.fileName),
+      audioExpectationFromFileName(video.fileName),
+    ).then((value) => {
       if (active) setChecked({ video, result: value });
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [video]);
 
   const share = async () => {
@@ -94,7 +111,11 @@ export function VideoReadySheet({ video, onClose }: Props) {
       <DrawerContent className="mx-auto max-w-xl">
         <DrawerHeader className="pb-2 text-left">
           <DrawerTitle className="font-display text-2xl font-normal text-gold">
-            {!result ? "Conferindo vídeo…" : result.allowShare ? "Vídeo conferido" : "Vídeo não validado — recuperação"}
+            {!result
+              ? "Conferindo vídeo…"
+              : result.allowShare
+                ? "Vídeo conferido"
+                : "Vídeo não validado — recuperação"}
           </DrawerTitle>
           <DrawerDescription className="text-muted-foreground">{video?.message}</DrawerDescription>
         </DrawerHeader>
@@ -106,15 +127,23 @@ export function VideoReadySheet({ video, onClose }: Props) {
           )}
           {video && (
             <p role="status" className="mb-2 text-center text-sm font-bold text-gold">
-              {!result ? "Verificando duração, estrutura e trilha de áudio…" : result.allowShare ? "Conferência básica de vídeo e áudio aprovada. Confira a reprodução antes de enviar." : "Não foi possível confirmar vídeo e áudio completos. Salve o arquivo para recuperação; o envio automático está bloqueado."}
+              {!result
+                ? "Verificando duração, estrutura e trilha de áudio…"
+                : result.allowShare
+                  ? "Conferência básica de vídeo e áudio aprovada. Confira a reprodução antes de enviar."
+                  : "Não foi possível confirmar vídeo e áudio completos. Salve o arquivo para recuperação; o envio automático está bloqueado."}
               {result?.observed != null && <> · duração medida: {formatElapsed(result.observed)}</>}
-              {video.expectedDuration != null && <> · esperada: {formatElapsed(video.expectedDuration)}</>}
+              {video.expectedDuration != null && (
+                <> · esperada: {formatElapsed(video.expectedDuration)}</>
+              )}
               {<> · {(video.blob.size / 1048576).toFixed(1)} MB</>}
             </p>
           )}
           {video?.id && (
             <p role="status" className="mb-2 text-center text-sm font-bold text-gold">
-              {statuses[video.id] ? uploadText(statuses[video.id]) : "Estado de armazenamento não confirmado"}
+              {statuses[video.id]
+                ? uploadText(statuses[video.id])
+                : "Estado de armazenamento não confirmado"}
             </p>
           )}
           {url && (
@@ -132,14 +161,31 @@ export function VideoReadySheet({ video, onClose }: Props) {
             </p>
           )}
           <p className="mt-2 text-center text-xs text-muted-foreground">
-            Quando salvo na nuvem, este vídeo fica disponível por 7 dias. Guarde uma cópia no celular.
+            Quando salvo na nuvem, este vídeo fica disponível por 7 dias. Guarde uma cópia no
+            celular.
           </p>
         </div>
         <DrawerFooter className="pb-safe gap-2">
-          {video?.id && ["failed", "waiting", "local-failed"].includes(statuses[video.id]?.state ?? "") && (
-            <Button variant="soft" size="touch" onClick={() => { const saved = videos.find(v => v.id === video.id); if (saved) void retry(saved); }}>Tentar salvar na nuvem novamente</Button>
-          )}
-          <Button variant="gold" size="xl" className="w-full" disabled={!!video?.interrupted || result?.allowShare !== true} onClick={() => void share()}>
+          {video?.id &&
+            ["failed", "waiting", "local-failed"].includes(statuses[video.id]?.state ?? "") && (
+              <Button
+                variant="soft"
+                size="touch"
+                onClick={() => {
+                  const saved = videos.find((v) => v.id === video.id);
+                  if (saved) void retry(saved);
+                }}
+              >
+                Tentar salvar na nuvem novamente
+              </Button>
+            )}
+          <Button
+            variant="gold"
+            size="xl"
+            className="w-full"
+            disabled={!!video?.interrupted || result?.allowShare !== true}
+            onClick={() => void share()}
+          >
             <Share2 /> Mandar no WhatsApp
           </Button>
           <div className="grid grid-cols-2 gap-2">
