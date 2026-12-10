@@ -1,0 +1,28 @@
+name: EP-C etapa 1 - importador isolado
+on:
+  push:
+    branches: [modulo-conferencia-enigma-20261210]
+    paths: ['.github/workflows/ep-c-etapa1.yml','src/lib/enigma-conference*.ts']
+permissions:
+  contents: read
+jobs:
+  validar:
+    if: github.repository == 'coletividadejacarezinho-OFICIAL/coletividade000' && github.ref == 'refs/heads/modulo-conferencia-enigma-20261210'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Testes ficticios e regressao
+        run: bun run test
+      - name: Typecheck
+        run: bunx tsc --noEmit
+      - name: Limite do diff funcional
+        run: |
+          set -euo pipefail
+          git diff --name-only 2163d75046727159f1d9fddfca0f96a5b0afef72 HEAD | awk '$0!="src/lib/enigma-conference.ts" && $0!="src/lib/enigma-conference.test.ts" && $0!=".github/workflows/ep-c-etapa1.yml" && $0!="docs/controle/EP-C-FONTE-DA-VERDADE.md"{print "FORA DE ESCOPO: " $0; bad=1} END {exit bad}'
+          git diff --exit-code 2163d75046727159f1d9fddfca0f96a5b0afef72 HEAD -- package.json bun.lock supabase drizzle src/lib/recorder.ts src/lib/video-export.ts src/components/roleta src/routes
+          echo "EP_C_SCOPE_OK"
