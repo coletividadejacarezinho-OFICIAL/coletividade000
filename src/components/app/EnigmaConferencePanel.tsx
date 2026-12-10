@@ -37,7 +37,7 @@ function PersonReview({person,onReview,onAlias}:{person:Person;onReview:(categor
   return <details className="rounded-xl border border-border p-3">
     <summary className="cursor-pointer font-bold break-words">{person.label} — {labels[person.category]}</summary>
     <p className="mt-2 text-sm">{person.reason}</p>
-    {person.evidence.map(e=><div key={e.message.id} className="mt-1 break-words text-sm text-muted-foreground">{e.message.time} · {e.message.text}</div>)}
+    {person.evidence.map(e=><div key={e.message.id} className="mt-1 break-words text-sm text-muted-foreground">{e.message.time} · {e.message.text || "[Mensagem sem conteúdo no TXT]"}</div>)}
     <div className="mt-3 space-y-2">
       <label className="block text-sm">Decisão manual
         <select className={selectClass} value={choice} onChange={e=>setChoice(e.target.value as Exclude<Category,"review">)}>
@@ -62,10 +62,11 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
   const [isDemo,setIsDemo]=useState(false);
   const [fileName,setFileName]=useState("");
   const [alternatives,setAlternatives]=useState(""),[accepted,setAccepted]=useState("");
-  const [endMinute,setEndMinute]=useState<NonNullable<Rules["endMinute"]>>("review");
-  const [context,setContext]=useState(0);
+  const [endMinute,setEndMinute]=useState<NonNullable<Rules["endMinute"]>>("include");
+  const [context,setContext]=useState(5);
   const [ambiguous,setAmbiguous]=useState("");
   const [aliases,setAliases]=useState<AliasMap>(()=>loadAliases(scope));
+  const [adminPhones,setAdminPhones]=useState(()=>Object.entries(loadAliases(scope)).filter(([k,v])=>k.startsWith("phone:55")&&v==="Administrador da Coletividade").map(([k])=>k.slice(8)).join("\n"));
   const [contacts,setContacts]=useState<AliasMap>(()=>loadAgenda(scope).names);
   const [result,setResult]=useState<Result|null>(null);
   const [filter,setFilter]=useState<Category|"all">("review");
@@ -108,6 +109,15 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
     const next={...aliases,[key]:name};
     setAliases(next);invalidate();
     setError(storeAliases(scope,next)?"Identificação salva. Analise novamente.":"Identificação disponível apenas nesta sessão.");
+  };
+  const saveAdmins=()=>{
+    const values=split(adminPhones);
+    const phones=values.map(v=>v.replace(/\D/g,"")).map(v=>/^55\d{10,11}$/.test(v)?v.slice(2):v);
+    if(values.some(v=>!/^\+?[\d ().-]+$/.test(v))||phones.some(v=>!/^\d{10,11}$/.test(v))){setError("Informe um telefone com DDD por linha, com ou sem +55.");return;}
+    const next=Object.fromEntries(Object.entries(aliases).filter(([,v])=>v!=="Administrador da Coletividade"));
+    for(const phone of phones){next["phone:55"+phone]="Administrador da Coletividade";next["phone:"+phone]="Administrador da Coletividade";}
+    setAliases(next);invalidate();
+    setError(storeAliases(scope,next)?"Administradores salvos neste aparelho. Analise novamente.":"Administradores disponíveis somente nesta sessão.");
   };
   const report=result && reportAllowed(result) && !busy ? {date,start,end,correct,result}:null;
   const shown=result?.people.filter(p=>filter==="all"||p.category===filter)??[];
@@ -155,6 +165,11 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
         <label className="block">Minuto de encerramento sem segundos<select className={selectClass} value={endMinute} onChange={e=>{setEndMinute(e.target.value as NonNullable<Rules["endMinute"]>);invalidate();}}><option value="review">Conferir manualmente</option><option value="include">Aceitar minuto final</option><option value="exclude">Excluir minuto final</option></select></label>
         <label className="block">Minutos de contexto antes/depois (0–60)<Input type="number" min={0} max={60} value={context} onChange={e=>{setContext(Number(e.target.value));invalidate();}}/></label>
         <label className="block">Autores com identidade ambígua, um por linha<Textarea value={ambiguous} onChange={e=>{setAmbiguous(e.target.value);invalidate();}}/></label>
+      </details>
+      <details className="rounded-xl border border-border p-2"><summary className="cursor-pointer font-bold">Administradores do grupo (configurar uma vez)</summary>
+        <p className="text-xs">Mônica Hazama e Rafael Atencia são excluídos da conferência por nome. Cadastre seus telefones completos para reconhecer também exportações por número. As exclusões de anúncios pela administração não são respostas.</p>
+        <label className="block text-sm">Telefones dos administradores, um por linha<Textarea value={adminPhones} onChange={e=>setAdminPhones(e.target.value)} placeholder="DDD + telefone" /></label>
+        <Button variant="soft" disabled={busy||isDemo} onClick={saveAdmins}>Salvar administradores neste aparelho</Button>
       </details>
       {consultAi && <details className="rounded-xl border border-border p-2"><summary className="cursor-pointer text-sm">Fiscal de IA — {aiAllowed?"consulta automática autorizada":"autorizar uma vez"}</summary><label className="flex gap-2 text-sm"><input type="checkbox" checked={aiAllowed} onChange={e=>{const enabled=e.target.checked;setAiAllowed(enabled);const saved=saveConsent(scope,enabled);invalidate();if(!saved)setError("Não foi possível salvar a preferência neste aparelho. Verifique o armazenamento antes da próxima análise.");}}/>Permitir consulta automática de trechos curtos sem identificação à IA Lovable, quando disponível no servidor. A escolha fica neste aparelho até ser desmarcada ou sair da conta.</label><p className="text-xs">Não envia nomes, telefones ou o histórico. A consulta pode consumir créditos de processamento. Sem autorização, a análise é local.</p></details>}
       <Button variant="gold" size="xl" className="w-full" disabled={busy||!raw.trim()||!correct.trim()||!date||!start||!end} onClick={()=>void run()}>{busy?"Analisando…":"Analisar automaticamente"}</Button>
