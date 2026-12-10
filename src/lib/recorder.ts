@@ -1,7 +1,12 @@
-// Capture resources belong to one session; every exit releases them immediately.
+// A normal stop waits for recorder completion; interruptions release capture immediately.
 import { createStageCompositor } from "@/components/roleta/stageCompositor";
 import { getAudioGraph } from "./sound";
 import { pickMimeType } from "./video";
+import {
+  ensureAudioRunning,
+  assertAudioSourcesLive,
+  watchCaptureAudio,
+} from "./capture-audio-health";
 
 export const VIDEO_WIDTH = 720;
 export const VIDEO_HEIGHT = 1280;
@@ -10,6 +15,8 @@ export interface RecordingResult {
   blob: Blob;
   mimeType: string;
   interrupted?: boolean;
+  expectedDuration: number;
+  expectedAudio: "required" | "not-required";
 }
 export interface StageRecording {
   micDenied: boolean;
@@ -66,10 +73,12 @@ export async function startStageRecording(opts: {
   let wake: WakeLockSentinelLike | null = null;
   let raf = 0;
   let cleaned = false;
+  let releaseAudioWatch = () => {};
   let abort = () => {};
   const cleanup = () => {
     if (cleaned) return;
     cleaned = true;
+    releaseAudioWatch();
     cancelAnimationFrame(raf);
     opts.signal?.removeEventListener("abort", onAbort);
     void wake?.release().catch(() => undefined);
@@ -99,6 +108,8 @@ export async function startStageRecording(opts: {
     mic = await getMic();
     check();
     graph = getAudioGraph();
+    if (graph) await ensureAudioRunning(graph.ctx);
+    check();
     const comp = createStageCompositor({
       stage: opts.stage,
       confetti: opts.confetti,
@@ -124,6 +135,10 @@ export async function startStageRecording(opts: {
       ...videoStream.getVideoTracks(),
       ...(recDest?.stream.getAudioTracks() ?? mic?.getAudioTracks() ?? []),
     ]);
+    const monitoredAudio = [...(mic?.getAudioTracks() ?? []), ...stream.getAudioTracks()];
+    assertAudioSourcesLive(monitoredAudio);
+    if (graph && graph.ctx.state !== "running") throw new Error("audio-not-running");
+    const expectedAudio = stream.getAudioTracks().length > 0 ? "required" : "not-required";
     const recorder = new MediaRecorder(stream, {
       mimeType: mime,
       videoBitsPerSecond: 2_500_000,
@@ -131,6 +146,11 @@ export async function startStageRecording(opts: {
     });
     const chunks: Blob[] = [];
     let interrupted = false;
+    let captureStartedAt = 0;
+    let captureStoppedAt: number | null = null;
+    const captureStopTime = () => {
+      captureStoppedAt ??= performance.now();
+    };
     let stopping = false;
     let settled = false;
     let fallback: ReturnType<typeof setTimeout> | undefined;
@@ -145,19 +165,43 @@ export async function startStageRecording(opts: {
     const finish = () => {
       if (settled) return;
       settled = true;
+      captureStopTime();
       clearTimeout(fallback);
       cleanup();
       const mimeType = recorder.mimeType || mime;
       const blob = new Blob(chunks, { type: mimeType.split(";")[0] ?? "video/webm" });
-      if (blob.size) resolveResult({ blob, mimeType, interrupted });
+      if (blob.size)
+        resolveResult({
+          blob,
+          mimeType,
+          interrupted,
+          expectedAudio,
+          expectedDuration: Math.max(
+            0,
+            ((captureStoppedAt ?? performance.now()) - captureStartedAt) / 1000,
+          ),
+        });
       else rejectResult(new Error("empty"));
     };
+    const markInterrupted = () => {
+      if (interrupted) return;
+      interrupted = true;
+      opts.onInterrupted?.();
+    };
     const stop = (early = false) => {
-      interrupted ||= early;
+      if (settled) return done;
+      captureStopTime();
+      if (early) {
+        markInterrupted();
+        if (stopping) cleanup();
+      }
       if (stopping) return done;
       stopping = true;
-      if (interrupted) opts.onInterrupted?.();
-      // Install completion handlers at construction, not only when Parar is tapped.
+      // Normal stop waits for final dataavailable/onstop. Timeout is recovery only.
+      fallback = setTimeout(() => {
+        markInterrupted();
+        finish();
+      }, 10000);
       try {
         if (recorder.state !== "inactive") {
           try {
@@ -167,23 +211,19 @@ export async function startStageRecording(opts: {
           }
           recorder.stop();
         } else {
-          fallback = setTimeout(finish, 0);
+          markInterrupted();
         }
       } catch {
-        fallback = setTimeout(finish, 0);
+        markInterrupted();
       }
-      cleanup();
-      if (!settled && !fallback) fallback = setTimeout(finish, 2000);
+      if (interrupted) cleanup();
       return done;
     };
     recorder.ondataavailable = (e) => {
-      if (e.data.size) chunks.push(e.data);
+      if (!settled && e.data.size) chunks.push(e.data);
     };
     recorder.onstop = () => {
-      if (!stopping) {
-        interrupted = true;
-        opts.onInterrupted?.();
-      }
+      if (!stopping) markInterrupted();
       finish();
     };
     recorder.onerror = () => {
@@ -193,7 +233,11 @@ export async function startStageRecording(opts: {
       void stop(true);
     };
     opts.signal?.addEventListener("abort", onAbort, { once: true });
+    captureStartedAt = performance.now();
     recorder.start(1000);
+    releaseAudioWatch = watchCaptureAudio(graph?.ctx ?? null, monitoredAudio, () => {
+      void stop(true);
+    });
     let last = 0;
     const loop = (now: number) => {
       if (cleaned) return;

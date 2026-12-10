@@ -43,10 +43,15 @@ export async function uploadVideo(
       },
     });
     const abort = () => {
-      void upload.abort();
+      signal.removeEventListener("abort", abort);
+      void upload.abort().catch(() => undefined);
       reject(new Error("Upload paused"));
     };
     signal.addEventListener("abort", abort, { once: true });
+    if (signal.aborted) {
+      abort();
+      return;
+    }
     void upload
       .findPreviousUploads()
       .then((previous) => {
@@ -54,6 +59,9 @@ export async function uploadVideo(
         if (previous[0]) upload.resumeFromPreviousUpload(previous[0]);
         upload.start();
       })
-      .catch(reject);
+      .catch((error) => {
+        signal.removeEventListener("abort", abort);
+        reject(error);
+      });
   });
 }

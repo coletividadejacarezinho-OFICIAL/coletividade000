@@ -1,3 +1,4 @@
+import { recordedFileName } from "@/lib/video-integrity";
 import { createFileRoute } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -262,7 +263,7 @@ function RoletaPage() {
         signal: controller.signal,
         onInterrupted: () => {
           closeCamera();
-          setRecording(false);
+          setBusy(true);
           setRecStart(null);
         },
       });
@@ -348,7 +349,11 @@ function RoletaPage() {
     };
     const id = crypto.randomUUID();
     const recordedAt = Date.now();
-    const fileName = videoFileName(metadata.title, new Date(recordedAt), result.mimeType);
+    const fileName = recordedFileName(
+      videoFileName(metadata.title, new Date(recordedAt), result.mimeType),
+      !!result.interrupted,
+      result.expectedAudio,
+    );
     const mimeType = result.mimeType.split(";")[0] ?? "video/webm";
     const video: SavedVideo = {
       id,
@@ -358,7 +363,7 @@ function RoletaPage() {
       prize: metadata.prize,
       winnerName: recWinnerRef.current,
       recordedAt,
-      duration: (recordedAt - metadata.startedAt) / 1000,
+      duration: result.expectedDuration,
       size: result.blob.size,
       mimeType,
       fileName,
@@ -371,6 +376,8 @@ function RoletaPage() {
       fileName,
       message: shareMessage(metadata.title, recWinnerRef.current, metadata.prize),
       interrupted: result.interrupted ?? false,
+      expectedDuration: result.expectedDuration,
+      expectedBytes: result.blob.size,
     });
     void enqueue(video, result.blob);
   };
@@ -379,9 +386,9 @@ function RoletaPage() {
     const rec = recRef.current;
     startAbortRef.current?.abort();
     closeCamera();
-    setRecording(false);
     setRecStart(null);
     if (!rec) {
+      setRecording(false);
       if (!startAbortRef.current) setBusy(false);
       return;
     }
@@ -400,11 +407,15 @@ function RoletaPage() {
 
   useEffect(() => {
     const previous = current.winners[0];
-    setWinner(previous ? { name: previous.name, prize: current.prize, merchant: merchant?.name ?? "" } : null);
+    setWinner(
+      previous
+        ? { name: previous.name, prize: current.prize, merchant: merchant?.name ?? "" }
+        : null,
+    );
   }, [current.id]);
 
-  const onTick = useCallback((name: string) => {
-    if (liveNameRef.current) liveNameRef.current.textContent = name;
+  const onTick = useCallback((name: string, index: number) => {
+    if (liveNameRef.current) liveNameRef.current.textContent = `${index + 1} — ${name}`;
     if (settingsRef.current.sound) playTick();
   }, []);
 
@@ -419,7 +430,15 @@ function RoletaPage() {
   };
 
   const handleSpin = async () => {
-    if (spinActive.current || spinning || canEdit === false || !navigator.onLine || !wheelRef.current) return;
+    if (
+      busy ||
+      spinActive.current ||
+      spinning ||
+      canEdit === false ||
+      !navigator.onLine ||
+      !wheelRef.current
+    )
+      return;
     if (settings.sound) unlockAudio(settings.volume);
 
     const list = finishWinnerRemoval(current).names ?? current.names;
@@ -695,7 +714,7 @@ function RoletaPage() {
                 key="live"
                 data-rec="text"
                 ref={liveNameRef}
-                className="truncate font-display text-[8cqw] text-gold-bright"
+                className="line-clamp-2 break-words font-display text-[5.5cqw] leading-tight text-gold-bright"
               />
             ) : (
               <span
@@ -723,7 +742,7 @@ function RoletaPage() {
             disabled={busy}
             onClick={() => void stopRecording()}
           >
-            <Square className="fill-current" /> Parar
+            <Square className="fill-current" /> {busy ? "Finalizando…" : "Parar"}
           </Button>
         ) : (
           <Button
@@ -740,7 +759,7 @@ function RoletaPage() {
           variant="spin"
           size="xl"
           className="h-16 flex-1 text-3xl tracking-wider"
-          disabled={spinning}
+          disabled={spinning || busy}
           onClick={() => void handleSpin()}
         >
           {spinning ? "GIRANDO…" : "GIRAR"}

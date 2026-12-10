@@ -16,7 +16,7 @@ function audio(): { ctx: AudioContext; out: GainNode } | null {
     master = ctx.createGain();
     master.connect(ctx.destination);
   }
-  if (ctx.state === "suspended") void ctx.resume();
+  if (ctx.state === "suspended") void ctx.resume().catch(() => undefined);
   return { ctx, out: master! };
 }
 

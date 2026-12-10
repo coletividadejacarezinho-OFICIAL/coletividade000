@@ -8,7 +8,7 @@ import { daysRemaining, videoSpace, type SavedVideo } from "@/lib/video-library"
 import { uploadText, useVideos } from "@/lib/video-store";
 import { formatElapsed, shareMessage } from "@/lib/video";
 export function VideoLibrary({ drawId }: { drawId?: string }) {
-  const { videos, statuses, load, remove } = useVideos();
+  const { videos, statuses, load, remove, retry } = useVideos();
   const [ready, setReady] = useState<ReadyVideo | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [files, setFiles] = useState<Record<string, File>>({});
@@ -27,6 +27,19 @@ export function VideoLibrary({ drawId }: { drawId?: string }) {
     } finally {
       setBusy(null);
     }
+  };
+  const openVideo = async (video: SavedVideo) => {
+    const file = await prepare(video);
+    if (file)
+      setReady({
+        id: video.id,
+        blob: file,
+        mimeType: video.mimeType,
+        fileName: video.fileName,
+        expectedDuration: video.duration,
+        expectedBytes: video.size,
+        message: shareMessage(video.drawTitle, video.winnerName, video.prize),
+      });
   };
   const download = (file: File) => {
     const url = URL.createObjectURL(file);
@@ -52,12 +65,22 @@ export function VideoLibrary({ drawId }: { drawId?: string }) {
         <div key={video.id} className="space-y-2 border-b border-border pb-3">
           {!drawId && <p className="font-bold">{video.drawTitle}</p>}
           <p className="text-sm text-muted-foreground">
-            {new Date(video.recordedAt).toLocaleString("pt-BR")} · {formatElapsed(video.duration)} ·
-            Some em {daysRemaining(video)} dias
+            {new Date(video.recordedAt).toLocaleString("pt-BR")} · tempo registrado:{" "}
+            {formatElapsed(video.duration)} · Some em {daysRemaining(video)} dias
           </p>
           {video.winnerName && <p className="text-sm">Ganhador(a): {video.winnerName}</p>}
           {statuses[video.id] && (
             <p className="text-sm text-gold">{uploadText(statuses[video.id])}</p>
+          )}
+          {["waiting", "failed", "local-failed"].includes(statuses[video.id]?.state ?? "") && (
+            <Button
+              variant="soft"
+              size="touch"
+              className="w-full"
+              onClick={() => void retry(video)}
+            >
+              Tentar salvar na nuvem novamente
+            </Button>
           )}
           <div className="grid grid-cols-2 gap-2">
             <Button
@@ -65,17 +88,7 @@ export function VideoLibrary({ drawId }: { drawId?: string }) {
               size="touch"
               className="min-w-0 whitespace-normal px-2 text-sm leading-tight"
               disabled={busy === video.id}
-              onClick={async () => {
-                const file = await prepare(video);
-                if (file)
-                  setReady({
-                    id: video.id,
-                    blob: file,
-                    mimeType: video.mimeType,
-                    fileName: video.fileName,
-                    message: shareMessage(video.drawTitle, video.winnerName, video.prize),
-                  });
-              }}
+              onClick={() => void openVideo(video)}
             >
               <Play /> Assistir
             </Button>
@@ -84,34 +97,9 @@ export function VideoLibrary({ drawId }: { drawId?: string }) {
               size="touch"
               className="min-w-0 whitespace-normal px-2 text-sm leading-tight"
               disabled={busy === video.id}
-              onClick={async () => {
-                const file = files[video.id];
-                if (!file) {
-                  const prepared = await prepare(video);
-                  if (prepared)
-                    setReady({
-                      id: video.id,
-                      blob: prepared,
-                      mimeType: video.mimeType,
-                      fileName: video.fileName,
-                      message: shareMessage(video.drawTitle, video.winnerName, video.prize),
-                    });
-                  return;
-                }
-                const text = shareMessage(video.drawTitle, video.winnerName, video.prize);
-                try {
-                  if (navigator.canShare?.({ files: [file] })) {
-                    await navigator.share({ files: [file], text });
-                    return;
-                  }
-                } catch (e) {
-                  if (e instanceof DOMException && e.name === "AbortError") return;
-                }
-                download(file);
-                toast("Procure o vídeo na pasta Downloads e mande pelo WhatsApp.");
-              }}
+              onClick={() => void openVideo(video)}
             >
-              <Share2 /> Mandar no WhatsApp
+              <Share2 /> Conferir e compartilhar
             </Button>
             <Button
               variant="soft"
