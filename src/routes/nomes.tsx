@@ -3,6 +3,8 @@ import { ClipboardPaste, Pencil, Search, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { EnigmaConferencePanel } from "@/components/app/EnigmaConferencePanel";
+import { useAccount } from "@/lib/account";
 import { ConfirmButton } from "@/components/app/ConfirmButton";
 import { ListShareSheet } from "@/components/app/ListShareSheet";
 import { WhatsAppIcon } from "@/components/app/WhatsAppIcon";
@@ -48,6 +50,11 @@ export const Route = createFileRoute("/nomes")({
   component: NomesPage,
 });
 
+function ConferenceForAccount({ onClose }: { onClose: () => void }) {
+  const { userId } = useAccount();
+  return <EnigmaConferencePanel key={userId} scope={userId} onClose={onClose} />;
+}
+
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function NomesPage() {
@@ -65,6 +72,7 @@ function NomesPage() {
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
+  const [conferenceOpen, setConferenceOpen] = useState(false);
   const merchant = findMerchant(data, current.merchantId);
   const listInfo = useMemo(
     () => ({
@@ -187,6 +195,10 @@ function NomesPage() {
             Limpar todos
           </ConfirmButton>
         </div>
+
+        <Button variant="soft" size="touch" className="w-full" disabled={spinning || recording} onClick={() => setConferenceOpen(true)}>
+          Conferir enigma — importar WhatsApp
+        </Button>
 
         <div className="relative">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
@@ -363,6 +375,12 @@ function NomesPage() {
               </Button>
             </div>
           </form>
+        </DrawerContent>
+      </Drawer>
+      <Drawer open={conferenceOpen} onOpenChange={setConferenceOpen} shouldScaleBackground={false} repositionInputs={false}>
+        <DrawerContent className="mx-auto max-w-xl">
+          <DrawerHeader><DrawerTitle className="font-display text-2xl text-gold">Conferência inteligente</DrawerTitle><DrawerDescription>Importe e confira as respostas antes de montar a roleta.</DrawerDescription></DrawerHeader>
+          <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-safe">{conferenceOpen && <ConferenceForAccount onClose={() => setConferenceOpen(false)} />}</div>
         </DrawerContent>
       </Drawer>
       <ListShareSheet open={shareOpen} onOpenChange={setShareOpen} info={listInfo} />
