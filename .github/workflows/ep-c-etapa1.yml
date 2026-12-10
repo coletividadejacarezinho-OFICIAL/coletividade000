@@ -22,6 +22,8 @@ jobs:
         run: bun run test
       - name: Typecheck
         run: bunx tsc --noEmit
+      - name: Build completo
+        run: bun run build
       - name: Limite do diff funcional
         run: |
           set -euo pipefail
