@@ -38,8 +38,8 @@ export function validateFiscalBatch(value:unknown):FiscalItem[]|null{
  for(const x of value){
   if(!x||typeof x!=="object"||Array.isArray(x))return null;
   const o=x as Record<string,unknown>;
-  if(Object.keys(o).sort().join(",")!=="excerpt,id"||typeof o.id!=="string"||!/^E(?:[1-9]|1[0-6])$/.test(o.id)||ids.has(o.id)||typeof o.excerpt!=="string"||safeExcerpt(o.excerpt)!==o.excerpt)return null;
-  ids.add(o.id);items.push({id:o.id,excerpt:o.excerpt});
+  if(Object.keys(o).sort().join(",")!=="excerpt,id"||typeof o["id"]!=="string"||!/^E(?:[1-9]|1[0-6])$/.test(o["id"])||ids.has(o["id"])||typeof o["excerpt"]!=="string"||safeExcerpt(o["excerpt"])!==o["excerpt"])return null;
+  ids.add(o["id"]);items.push({id:o["id"],excerpt:o["excerpt"]});
  }
  return items;
 }
@@ -49,11 +49,11 @@ export function validateFiscalSuggestions(items:FiscalItem[],raw:unknown):Fiscal
  for(const x of raw){
   if(!x||typeof x!=="object"||Array.isArray(x))return null;
   const v=x as Record<string,unknown>;
-  if(Object.keys(v).sort().join(",")!=="answer,id,kind,quote"||typeof v.id!=="string"||seen.has(v.id)||!byId.has(v.id)||typeof v.quote!=="string"||v.quote!==byId.get(v.id)||!["answer","not_answer","uncertain"].includes(String(v.kind)))return null;
-  if(v.kind==="answer"){
-   if(typeof v.answer!=="string"||!(/^[a-z]$|^\d{1,3}$/).test(v.answer)||!v.quote.match(/[a-z0-9]+/g)?.includes(v.answer))return null;
-  }else if(v.answer!==null)return null;
-  seen.add(v.id);out.push({id:v.id,kind:v.kind as FiscalKind,quote:v.quote,answer:v.answer as string|null});
+  if(Object.keys(v).sort().join(",")!=="answer,id,kind,quote"||typeof v["id"]!=="string"||seen.has(v["id"])||!byId.has(v["id"])||typeof v["quote"]!=="string"||v["quote"]!==byId.get(v["id"])||!["answer","not_answer","uncertain"].includes(String(v["kind"])))return null;
+  if(v["kind"]==="answer"){
+   if(typeof v["answer"]!=="string"||!(/^[a-z]$|^\d{1,3}$/).test(v["answer"])||!v["quote"].match(/[a-z0-9]+/g)?.includes(v["answer"]))return null;
+  }else if(v["answer"]!==null)return null;
+  seen.add(v["id"]);out.push({id:v["id"],kind:v["kind"] as FiscalKind,quote:v["quote"],answer:v["answer"] as string|null});
  }
  return out;
 }
