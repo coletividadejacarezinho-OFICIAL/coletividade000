@@ -1,0 +1,93 @@
+{
+  "base": "29279fd7a7816f6e3c772c00466be7685002d68d",
+  "results": [
+    {
+      "name": "normal",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "name": "9 segundos",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "estrutura truncada",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "estrutura desconhecida",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "bytes divergentes",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "interrompido",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "legado",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "duração desconhecida",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "duração esperada ausente",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "infinito",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "não decodificado",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "vazio",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "dentro tolerância",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "name": "fora tolerância",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "name": "marcador normal",
+      "actual": "normal",
+      "expected": "normal"
+    },
+    {
+      "name": "marcador recuperação",
+      "actual": "interrupted",
+      "expected": "interrupted"
+    },
+    {
+      "name": "legado sem marcador",
+      "actual": "unknown",
+      "expected": "unknown"
+    }
+  ],
+  "passed": 17,
+  "total": 17,
+  "scope": "funções puras; sem navegador, build ou Cloud"
+}

@@ -1,3 +1,4 @@
+import { recordedFileName } from "@/lib/video-integrity";
 import { createFileRoute } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -348,7 +349,7 @@ function RoletaPage() {
     };
     const id = crypto.randomUUID();
     const recordedAt = Date.now();
-    const fileName = videoFileName(metadata.title, new Date(recordedAt), result.mimeType);
+    const fileName = recordedFileName(videoFileName(metadata.title, new Date(recordedAt), result.mimeType), !!result.interrupted);
     const mimeType = result.mimeType.split(";")[0] ?? "video/webm";
     const video: SavedVideo = {
       id,
@@ -358,7 +359,7 @@ function RoletaPage() {
       prize: metadata.prize,
       winnerName: recWinnerRef.current,
       recordedAt,
-      duration: (recordedAt - metadata.startedAt) / 1000,
+      duration: result.expectedDuration,
       size: result.blob.size,
       mimeType,
       fileName,
@@ -371,6 +372,8 @@ function RoletaPage() {
       fileName,
       message: shareMessage(metadata.title, recWinnerRef.current, metadata.prize),
       interrupted: result.interrupted ?? false,
+      expectedDuration: result.expectedDuration,
+      expectedBytes: result.blob.size,
     });
     void enqueue(video, result.blob);
   };

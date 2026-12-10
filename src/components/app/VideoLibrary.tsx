@@ -28,6 +28,10 @@ export function VideoLibrary({ drawId }: { drawId?: string }) {
       setBusy(null);
     }
   };
+  const openVideo = async (video: SavedVideo) => {
+    const file = await prepare(video);
+    if (file) setReady({ id: video.id, blob: file, mimeType: video.mimeType, fileName: video.fileName, expectedDuration: video.duration, expectedBytes: video.size, message: shareMessage(video.drawTitle, video.winnerName, video.prize) });
+  };
   const download = (file: File) => {
     const url = URL.createObjectURL(file);
     const a = document.createElement("a");
@@ -52,7 +56,7 @@ export function VideoLibrary({ drawId }: { drawId?: string }) {
         <div key={video.id} className="space-y-2 border-b border-border pb-3">
           {!drawId && <p className="font-bold">{video.drawTitle}</p>}
           <p className="text-sm text-muted-foreground">
-            {new Date(video.recordedAt).toLocaleString("pt-BR")} · {formatElapsed(video.duration)} ·
+            {new Date(video.recordedAt).toLocaleString("pt-BR")} · tempo registrado: {formatElapsed(video.duration)} ·
             Some em {daysRemaining(video)} dias
           </p>
           {video.winnerName && <p className="text-sm">Ganhador(a): {video.winnerName}</p>}
@@ -65,17 +69,7 @@ export function VideoLibrary({ drawId }: { drawId?: string }) {
               size="touch"
               className="min-w-0 whitespace-normal px-2 text-sm leading-tight"
               disabled={busy === video.id}
-              onClick={async () => {
-                const file = await prepare(video);
-                if (file)
-                  setReady({
-                    id: video.id,
-                    blob: file,
-                    mimeType: video.mimeType,
-                    fileName: video.fileName,
-                    message: shareMessage(video.drawTitle, video.winnerName, video.prize),
-                  });
-              }}
+              onClick={() => void openVideo(video)}
             >
               <Play /> Assistir
             </Button>
@@ -84,34 +78,9 @@ export function VideoLibrary({ drawId }: { drawId?: string }) {
               size="touch"
               className="min-w-0 whitespace-normal px-2 text-sm leading-tight"
               disabled={busy === video.id}
-              onClick={async () => {
-                const file = files[video.id];
-                if (!file) {
-                  const prepared = await prepare(video);
-                  if (prepared)
-                    setReady({
-                      id: video.id,
-                      blob: prepared,
-                      mimeType: video.mimeType,
-                      fileName: video.fileName,
-                      message: shareMessage(video.drawTitle, video.winnerName, video.prize),
-                    });
-                  return;
-                }
-                const text = shareMessage(video.drawTitle, video.winnerName, video.prize);
-                try {
-                  if (navigator.canShare?.({ files: [file] })) {
-                    await navigator.share({ files: [file], text });
-                    return;
-                  }
-                } catch (e) {
-                  if (e instanceof DOMException && e.name === "AbortError") return;
-                }
-                download(file);
-                toast("Procure o vídeo na pasta Downloads e mande pelo WhatsApp.");
-              }}
+              onClick={() => void openVideo(video)}
             >
-              <Share2 /> Mandar no WhatsApp
+              <Share2 /> Conferir e compartilhar
             </Button>
             <Button
               variant="soft"

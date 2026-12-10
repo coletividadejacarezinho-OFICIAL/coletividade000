@@ -10,6 +10,7 @@ export interface RecordingResult {
   blob: Blob;
   mimeType: string;
   interrupted?: boolean;
+  expectedDuration: number;
 }
 export interface StageRecording {
   micDenied: boolean;
@@ -131,6 +132,9 @@ export async function startStageRecording(opts: {
     });
     const chunks: Blob[] = [];
     let interrupted = false;
+    let captureStartedAt = 0;
+    let captureStoppedAt: number | null = null;
+    const captureStopTime = () => { captureStoppedAt ??= performance.now(); };
     let stopping = false;
     let settled = false;
     let fallback: ReturnType<typeof setTimeout> | undefined;
@@ -145,11 +149,12 @@ export async function startStageRecording(opts: {
     const finish = () => {
       if (settled) return;
       settled = true;
+      captureStopTime();
       clearTimeout(fallback);
       cleanup();
       const mimeType = recorder.mimeType || mime;
       const blob = new Blob(chunks, { type: mimeType.split(";")[0] ?? "video/webm" });
-      if (blob.size) resolveResult({ blob, mimeType, interrupted });
+      if (blob.size) resolveResult({ blob, mimeType, interrupted, expectedDuration: Math.max(0, ((captureStoppedAt ?? performance.now()) - captureStartedAt) / 1000) });
       else rejectResult(new Error("empty"));
     };
     const markInterrupted = () => {
@@ -159,6 +164,7 @@ export async function startStageRecording(opts: {
     };
     const stop = (early = false) => {
       if (settled) return done;
+      captureStopTime();
       if (early) {
         markInterrupted();
         if (stopping) cleanup();
@@ -201,6 +207,7 @@ export async function startStageRecording(opts: {
       void stop(true);
     };
     opts.signal?.addEventListener("abort", onAbort, { once: true });
+    captureStartedAt = performance.now();
     recorder.start(1000);
     let last = 0;
     const loop = (now: number) => {
