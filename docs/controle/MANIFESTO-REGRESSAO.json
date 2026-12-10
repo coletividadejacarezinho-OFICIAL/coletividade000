@@ -784,8 +784,8 @@
       "title": "Suíte automatizada",
       "acceptance": "Executar scripts reais de testes, lint, tipos e build quando disponíveis; registrar comandos, totais e falhas.",
       "state": "Bloqueado",
-      "evidence": "R-0022 CI 48584106264; tipos/build 0; candidata 164/165 testes; lint falhou",
-      "missing": "Diagnosticar teste offline, corrigir regressão lint e reexecutar; critério não aprovado."
+      "evidence": "R-0024 CI 48585719947: 166/166, tipos/build 0; lint 649 erros",
+      "missing": "Conferir formatação, lint e cache PWA; repetir CI do SHA final."
     },
     {
       "id": "H09",
@@ -805,15 +805,40 @@
     }
   ],
   "approved": 0,
-  "fullSuiteExecuted": false,
+  "fullSuiteExecuted": true,
   "fullSuiteApproved": false,
   "ciRun": {
     "id": 48585719947,
-    "workflowCommit": "b0e2c5dc5de456e5a0e9f7ac5ec4ed5b7a65d5c0",
     "candidate": "4f9277a6128461dbdf4cb95588f06c261ce13dcd",
-    "status": "in_progress",
-    "conclusion": null,
-    "resultsReviewed": false
+    "resultsReviewed": true,
+    "status": "completed",
+    "conclusion": "failure",
+    "original": {
+      "passed": 141,
+      "failed": 0,
+      "types": 0,
+      "lint": 1,
+      "build": 0,
+      "blobApi": 1,
+      "lintErrors": 312,
+      "lintWarnings": 18
+    },
+    "candidateResults": {
+      "passed": 166,
+      "failed": 0,
+      "types": 0,
+      "lint": 1,
+      "build": 0,
+      "blobApi": 1,
+      "lintErrors": 649,
+      "lintWarnings": 18
+    },
+    "formatPreview": {
+      "id": 48588890050,
+      "workflowCommit": "85240ba652d2b00e65138fd44d37c47d8471c66f",
+      "status": "in_progress",
+      "applied": false
+    }
   },
   "previousCiRun": {
     "candidate": {

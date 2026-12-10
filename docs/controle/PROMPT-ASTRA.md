@@ -11,3 +11,5 @@ Audite e execute o roteiro do pacote em ambiente descartável exclusivamente des
 Entregue relatório com: identidade e SHAs verificados; ambiente e isolamento; comandos reais e resultados baseline/candidata (códigos de saída, totais, falhas); tabela dos 80 critérios com APROVADO/REPROVADO/BLOQUEADO/PENDENTE/PROPOSTA DE ADIAMENTO, evidência e lacuna; achados P0/P1/P2 com arquivo/linha, reprodução, impacto e correção proposta; análise de risco, backup, versão servida e rollback; decisão final APROVADO, REPROVADO ou BLOQUEADO para o SHA exato. Liste o que depende do proprietário. Não execute merge, publicação, alteração de dados ou schema. Pare ao concluir o relatório. O proprietário decidirá os próximos passos em outra autorização.
 
 R-0023: verificar hipótese JSDOM/Blob, teste real de bytes e logs CI 48585719947; não aprovar até lint, PWA e todos os gates aplicáveis resolvidos.
+
+R-0024: Vitest 166/166, tipos/build aprovados, lint reprovado. Revisar divergência PWA e hipótese Blob; prévia de formatação ainda não aplicada. Não confundir CI com auditoria independente.

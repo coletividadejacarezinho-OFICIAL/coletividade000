@@ -86,7 +86,7 @@ Data 10/12/2026. Candidata de referência 4f9277a6128461dbdf4cb95588f06c261ce13d
 | H05 | Economia de bateria | Pendente | Sem economia de bateria | Testar restrições e captura longa. |
 | H06 | Perda de internet | Parcial | LAB-V05 | Rede real isolada e reconexão, fila/resultados. |
 | H07 | Atualização segura | Pendente | Sem regressão PWA integral | Verificar worker durante giro/gravação/salvamento. |
-| H08 | Suíte automatizada | Bloqueado | R-0022 CI 48584106264; tipos/build 0; candidata 164/165 testes; lint falhou | Diagnosticar teste offline, corrigir regressão lint e reexecutar; critério não aprovado. |
+| H08 | Suíte automatizada | Bloqueado | R-0024 CI 48585719947: 166/166, tipos/build 0; lint 649 erros | Conferir formatação, lint e cache PWA; repetir CI do SHA final. |
 | H09 | Atualização sem perda | Bloqueado | Backup/ambiente/versão pendentes | Comparação fictícia antes/depois. |
 | H10 | Reversão | Parcial | F0-PREPARACAO; árvore original verificada | Confirmar build publicado e reversão ensaiada sem produção. |
 
