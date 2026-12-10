@@ -49,6 +49,11 @@ function isH3SwallowedErrorBody(body: string): boolean {
 // twice and renders garbled.
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    // If the installed share worker is unavailable, reject the POST without
+    // parsing, retaining or logging its body. The browser may already have sent it.
+    if (request.method === "POST" && new URL(request.url).pathname === "/receber-whatsapp") {
+      return new Response(null, { status: 303, headers: { Location: "/nomes#wa-share-error", "Cache-Control": "no-store" } });
+    }
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

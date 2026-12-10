@@ -4,7 +4,8 @@
   const inbox = new Map();
   const redirect = (fragment) => Response.redirect(new URL("/nomes#" + fragment, self.location.origin).href, 303);
   self.addEventListener("fetch", (event) => {
-    if (event.request.method !== "POST" || new URL(event.request.url).pathname !== "/receber-whatsapp") return;
+    const url = new URL(event.request.url);
+    if (event.request.method !== "POST" || url.origin !== self.location.origin || url.pathname !== "/receber-whatsapp") return;
     let release;
     const lifetime = new Promise((resolve) => { release = resolve; });
     event.waitUntil(lifetime);
@@ -35,8 +36,10 @@
     const message = event.data;
     if (message?.type !== "COLETIVIDADE_TAKE_SHARE" || !event.ports[0] || !event.source?.url) return;
     const source = new URL(event.source.url);
+    // Client.url may omit a fragment or report the initial navigation URL.
+    // Same-origin /nomes plus an unguessable one-use token authorizes delivery.
     if (source.origin !== self.location.origin || source.pathname !== "/nomes" ||
-        source.hash !== "#wa-share=" + message.token) return;
+        typeof message.token !== "string" || !/^[a-f0-9-]{36}$/i.test(message.token)) return;
     const entry = inbox.get(message.token);
     if (!entry) { event.ports[0].postMessage({ok:false}); return; }
     entry.clear();

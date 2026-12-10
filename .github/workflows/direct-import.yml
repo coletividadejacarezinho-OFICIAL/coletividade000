@@ -19,4 +19,15 @@ jobs:
       - run: bunx tsc --noEmit
       - run: bun run build
       - run: node --check public/whatsapp-share-worker.js
-      - run: test -f dist/client/whatsapp-share-worker.js && grep -q 'whatsapp-share-worker.js' dist/client/sw.js
+      - name: Verify actual deployment assets
+        run: |
+          set -euo pipefail
+          for root in dist/client .output/public; do
+            test -f "$root/whatsapp-share-worker.js"
+            cmp public/whatsapp-share-worker.js "$root/whatsapp-share-worker.js"
+            grep -q 'whatsapp-share-worker.js' "$root/sw.js"
+            grep -q 'receber-whatsapp' "$root/manifest.webmanifest"
+            node --check "$root/sw.js"
+            find "$root" -maxdepth 1 -name 'workbox-*.js' | grep -q .
+          done
+      - run: node --test scripts/share-worker.test.mjs
