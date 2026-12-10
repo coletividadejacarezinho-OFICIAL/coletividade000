@@ -10,21 +10,21 @@ Data 10/12/2026. Candidata de referência 093f83f146df072d2715291497cd461ec81217
 | ID | Critério | Triagem | Evidência | Falta |
 |---|---|---|---|---|
 | A01 | Reproduzir vídeo de 9 s | Parcial | LAB-V02; LAB-R03 | Comparar vídeo original/recebido ou repetir 3–4 min no aparelho; causa histórica não provada. |
-| A02 | Corrigir finalização prematura | Parcial | LAB-V03; recorder.ts | Executar regressão com eventos e captura real; reconciliar regra de liberação AGENTS. |
-| A03 | Coletar fragmentos completos | Parcial | LAB-V03 | Testes integrais do recorder, atraso e flush real. |
+| A02 | Corrigir finalização prematura | Parcial | LAB-V03; LAB-R09; recorder.ts | Captura curta real com compositor/grafo simulados passou; testar atrasos, UI e reconciliar regra AGENTS. |
+| A03 | Coletar fragmentos completos | Parcial | LAB-V03; LAB-R09 | Testar suíte integral do recorder, atraso de eventos e flush em gravação longa. |
 | A04 | Validar duração real | Parcial | LAB-V04; LAB-R02/R03 | Testar layouts alternativos, Android e duração longa. |
 | A05 | Comparar com cronômetro | Parcial | LAB-V04; LAB-R03 | Comparar duração efetiva e cronômetro em aparelho; não mudar tolerância para aprovar. |
 | A06 | Detectar corrupção/arquivo parcial | Parcial | LAB-V04; LAB-R02/R03 | Verificar recuperação, cortes em fronteira e corrupção interna. |
 | A07 | Estado de finalização | Parcial | index.tsx | Testar locks, interrupção, finalização, atualização PWA e persistência. |
-| A08 | Bloquear envio normal incompleto | Parcial | VideoReadySheet; VideoLibrary | Testar todos caminhos de compartilhamento, legados, reabertura e download. |
-| A09 | Áudio e sincronização | Parcial | LAB-R03/R04/R05/R06/R07/R08; relato parcial Astra | Gate conjunto e observação de suspensão/ended integrados; causa histórica não demonstrada. Testar captura completa, expectativa persistente, fala/jingle/câmera, sincronização, DTS, interrupções breves e formatos não suportados. |
+| A08 | Bloquear envio normal incompleto | Parcial | VideoReadySheet; VideoLibrary; LAB-R09 | Gate em módulos integrados passou; testar UI, todos caminhos, legados e download. |
+| A09 | Áudio e sincronização | Parcial | LAB-R03/R04/R05/R06/R07/R08/R09; relato parcial Astra | Suspensão/abort integrados testados com grafo sintético; testar captura física, fala/jingle/câmera, sincronia, DTS, origem histórica e formatos não suportados. |
 | A10 | Testar duração contínua | Parcial | LAB-R03 | 1 min nativo em desktop; faltam 1/3/5/10 min no Android e recebimento. |
 | B01 | Enviar vídeo integral | Bloqueado | Sem WhatsApp real | Executar em conversa de teste após ambiente isolado confirmado. |
 | B02 | Compatibilidade MP4/WebM | Parcial | LAB-R01/R02/R03 | H.264/AAC e WebM real do aparelho, compatibilidade WhatsApp. |
 | B03 | Alternativa documento | Pendente | Alternativa manual proposta | Confirmar envio como documento e comparação do arquivo. |
 | B04 | Mostrar duração e tamanho reais | Parcial | VideoReadySheet; VideoLibrary | Testar tempo registrado vs medido, tamanho e estado na biblioteca. |
 | B05 | Investigar zero vídeos na nuvem | Parcial | R-0002; LAB-V05 | Zero vídeos não reproduzido; conferir versão, conta e fila real isolada. |
-| B06 | Validar integridade após upload | Parcial | LAB-V05 | Confirmar bytes/duração real download; medir tráfego e memória. |
+| B06 | Validar integridade após upload | Parcial | LAB-V05; LAB-R09 | Sync com bytes reais e backend simulado passou; confirmar download Cloud real e custo/memória. |
 | B07 | Retomar upload interrompido | Parcial | LAB-V05 | TUS real, retomada, perda de resposta e concorrência. |
 | B08 | Distinguir estado local/nuvem | Parcial | video-store.tsx | Testar estados, falha IDB, persistência, reload e confirmação. |
 | B09 | Nova tentativa manual | Parcial | VideoLibrary; VideoReadySheet | Testar retry real e impedir duplicação por múltiplas abas. |
@@ -86,7 +86,7 @@ Data 10/12/2026. Candidata de referência 093f83f146df072d2715291497cd461ec81217
 | H05 | Economia de bateria | Pendente | Sem economia de bateria | Testar restrições e captura longa. |
 | H06 | Perda de internet | Parcial | LAB-V05 | Rede real isolada e reconexão, fila/resultados. |
 | H07 | Atualização segura | Pendente | Sem regressão PWA integral | Verificar worker durante giro/gravação/salvamento. |
-| H08 | Suíte automatizada | Bloqueado | Typecheck parcial; DNS/Bun | Executar scripts reais, lint, tipos e build integral. |
+| H08 | Suíte automatizada | Bloqueado | Typecheck parcial LAB-R09; DNS/Bun | Desbloquear ambiente para executar Vitest, lint, tipos e build integrais. |
 | H09 | Atualização sem perda | Bloqueado | Backup/ambiente/versão pendentes | Comparação fictícia antes/depois. |
 | H10 | Reversão | Parcial | F0-PREPARACAO; árvore original verificada | Confirmar build publicado e reversão ensaiada sem produção. |
 

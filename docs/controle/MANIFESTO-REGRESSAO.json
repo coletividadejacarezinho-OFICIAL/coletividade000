@@ -176,16 +176,16 @@
       "title": "Corrigir finalização prematura",
       "acceptance": "Liberar captura após flush/finalização normal; interrupção libera recursos sem declarar sucesso falso; testar onstop tardio, erro e cancelamento.",
       "state": "Parcial",
-      "evidence": "LAB-V03; recorder.ts",
-      "missing": "Executar regressão com eventos e captura real; reconciliar regra de liberação AGENTS."
+      "evidence": "LAB-V03; LAB-R09; recorder.ts",
+      "missing": "Captura curta real com compositor/grafo simulados passou; testar atrasos, UI e reconciliar regra AGENTS."
     },
     {
       "id": "A03",
       "title": "Coletar fragmentos completos",
       "acceptance": "Aguardar último dataavailable e onstop; simular atraso superior a 2 s, eventos duplicados e exceções; sem truncar silenciosamente.",
       "state": "Parcial",
-      "evidence": "LAB-V03",
-      "missing": "Testes integrais do recorder, atraso e flush real."
+      "evidence": "LAB-V03; LAB-R09",
+      "missing": "Testar suíte integral do recorder, atraso de eventos e flush em gravação longa."
     },
     {
       "id": "A04",
@@ -224,16 +224,16 @@
       "title": "Bloquear envio normal incompleto",
       "acceptance": "Sem botão de compartilhamento normal antes de validação; exportação parcial separada e explicitamente sinalizada.",
       "state": "Parcial",
-      "evidence": "VideoReadySheet; VideoLibrary",
-      "missing": "Testar todos caminhos de compartilhamento, legados, reabertura e download."
+      "evidence": "VideoReadySheet; VideoLibrary; LAB-R09",
+      "missing": "Gate em módulos integrados passou; testar UI, todos caminhos, legados e download."
     },
     {
       "id": "A09",
       "title": "Áudio e sincronização",
       "acceptance": "Verificar fala, jingle, áudio ausente por permissão, início/meio/fim e sincronização perceptível.",
       "state": "Parcial",
-      "evidence": "LAB-R03/R04/R05/R06/R07/R08; relato parcial Astra",
-      "missing": "Gate conjunto e observação de suspensão/ended integrados; causa histórica não demonstrada. Testar captura completa, expectativa persistente, fala/jingle/câmera, sincronização, DTS, interrupções breves e formatos não suportados."
+      "evidence": "LAB-R03/R04/R05/R06/R07/R08/R09; relato parcial Astra",
+      "missing": "Suspensão/abort integrados testados com grafo sintético; testar captura física, fala/jingle/câmera, sincronia, DTS, origem histórica e formatos não suportados."
     },
     {
       "id": "A10",
@@ -288,8 +288,8 @@
       "title": "Validar integridade após upload",
       "acceptance": "Comparar bytes e duração, e hash quando viável, do original e download; não marcar pronto apenas por existência.",
       "state": "Parcial",
-      "evidence": "LAB-V05",
-      "missing": "Confirmar bytes/duração real download; medir tráfego e memória."
+      "evidence": "LAB-V05; LAB-R09",
+      "missing": "Sync com bytes reais e backend simulado passou; confirmar download Cloud real e custo/memória."
     },
     {
       "id": "B07",
@@ -784,8 +784,8 @@
       "title": "Suíte automatizada",
       "acceptance": "Executar scripts reais de testes, lint, tipos e build quando disponíveis; registrar comandos, totais e falhas.",
       "state": "Bloqueado",
-      "evidence": "Typecheck parcial; DNS/Bun",
-      "missing": "Executar scripts reais, lint, tipos e build integral."
+      "evidence": "Typecheck parcial LAB-R09; DNS/Bun",
+      "missing": "Desbloquear ambiente para executar Vitest, lint, tipos e build integrais."
     },
     {
       "id": "H09",

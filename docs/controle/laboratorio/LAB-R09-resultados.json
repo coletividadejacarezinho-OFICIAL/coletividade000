@@ -1,0 +1,126 @@
+{
+  "candidate": "093f83f146df072d2715291497cd461ec81217c7",
+  "hashes": {
+    "src/lib/recorder.ts": "d73a1bb651e6cfd40ed2b7f45574f21459b50e94",
+    "src/lib/capture-audio-health.ts": "bffbe98da09e5fee125e3a6a9d46201d05ff1691",
+    "src/lib/video-integrity.ts": "39c1b9da1dabbb03fea72306dfb1f6e7aaa72700",
+    "src/lib/mp4-audio-integrity.ts": "5433161e08e72b51f7f1f32c5c27472ab6efb353",
+    "src/lib/webm-audio-integrity.ts": "299d1dc1ebbeb3128b8df01c4b07f230fb83bbdb",
+    "src/lib/video-sync.ts": "e762bff15a25146bf17f2b69da831e61468ec350",
+    "src/lib/video-library.ts": "351c4852089bd9f44c5b8cc446f9ee798dbceba6",
+    "src/lib/video.ts": "da086189e21eedadefe7904a61f0f1e4ace7741e"
+  },
+  "environment": {
+    "node": "22.16.0",
+    "typescript": "5.8.3",
+    "chromium": "144.0.7559.96",
+    "offline": true,
+    "typedTestDoubles": [
+      "sound",
+      "stageCompositor"
+    ],
+    "backend": "memory mock"
+  },
+  "partialTypecheck": "passed",
+  "fullSuiteExecuted": false,
+  "rows": [
+    {
+      "name": "normal",
+      "mime": "video/mp4;codecs=avc1,opus",
+      "bytes": 204495,
+      "expectedDuration": 4.001099999999627,
+      "expectedAudio": "required",
+      "interrupted": false,
+      "faults": 0,
+      "observed": 4.004733,
+      "status": "eligible",
+      "allowShare": true,
+      "order": [
+        "reserve",
+        "read",
+        "upload",
+        "read",
+        "finish",
+        "remove"
+      ],
+      "badRejected": true,
+      "badRemoved": false,
+      "canvases": 0,
+      "pass": true
+    },
+    {
+      "name": "suspend",
+      "mime": "video/mp4;codecs=avc1,opus",
+      "bytes": 106784,
+      "expectedDuration": 2.000799999999814,
+      "expectedAudio": "required",
+      "interrupted": true,
+      "faults": 1,
+      "observed": 2.0074,
+      "status": "partial",
+      "allowShare": false,
+      "order": [
+        "reserve",
+        "read",
+        "upload",
+        "read",
+        "finish",
+        "remove"
+      ],
+      "badRejected": true,
+      "badRemoved": false,
+      "canvases": 0,
+      "pass": true
+    },
+    {
+      "name": "no-audio",
+      "mime": "video/mp4;codecs=avc1",
+      "bytes": 151573,
+      "expectedDuration": 4.000199999999255,
+      "expectedAudio": "not-required",
+      "interrupted": false,
+      "faults": 0,
+      "observed": 4.0142,
+      "status": "eligible",
+      "allowShare": true,
+      "order": [
+        "reserve",
+        "read",
+        "upload",
+        "read",
+        "finish",
+        "remove"
+      ],
+      "badRejected": true,
+      "badRemoved": false,
+      "canvases": 0,
+      "pass": true
+    },
+    {
+      "name": "abort",
+      "mime": "video/mp4;codecs=avc1,opus",
+      "bytes": 106027,
+      "expectedDuration": 2.0005,
+      "expectedAudio": "required",
+      "interrupted": true,
+      "faults": 1,
+      "observed": 2.005033,
+      "status": "partial",
+      "allowShare": false,
+      "order": [
+        "reserve",
+        "read",
+        "upload",
+        "read",
+        "finish",
+        "remove"
+      ],
+      "badRejected": true,
+      "badRemoved": false,
+      "canvases": 0,
+      "pass": true
+    }
+  ],
+  "passed": 4,
+  "total": 4
+}
