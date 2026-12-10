@@ -784,8 +784,8 @@
       "title": "Suíte automatizada",
       "acceptance": "Executar scripts reais de testes, lint, tipos e build quando disponíveis; registrar comandos, totais e falhas.",
       "state": "Bloqueado",
-      "evidence": "Typecheck parcial LAB-R09; DNS/Bun",
-      "missing": "Desbloquear ambiente para executar Vitest, lint, tipos e build integrais."
+      "evidence": "R-0022 CI 48584106264; tipos/build 0; candidata 164/165 testes; lint falhou",
+      "missing": "Diagnosticar teste offline, corrigir regressão lint e reexecutar; critério não aprovado."
     },
     {
       "id": "H09",
@@ -805,5 +805,27 @@
     }
   ],
   "approved": 0,
-  "fullSuiteExecuted": false
+  "fullSuiteExecuted": true,
+  "fullSuiteApproved": false,
+  "ciRun": {
+    "id": 48584106264,
+    "original": {
+      "passed": 141,
+      "failed": 0,
+      "types": 0,
+      "lint": 1,
+      "build": 0,
+      "lintErrors": 312,
+      "lintWarnings": 18
+    },
+    "candidate": {
+      "passed": 164,
+      "failed": 1,
+      "types": 0,
+      "lint": 1,
+      "build": 0,
+      "lintErrors": 651,
+      "lintWarnings": 18
+    }
+  }
 }
