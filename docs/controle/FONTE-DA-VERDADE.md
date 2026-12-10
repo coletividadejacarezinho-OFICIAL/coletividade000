@@ -59,6 +59,7 @@ Este arquivo é o ponto de entrada obrigatório para o trabalho atual. [Plano de
 | D-06 | Confirmar versão publicada, reproduzir caso de vídeo e disponibilizar teste isolado | Bloqueia release funcional |
 | D-07 | Publicação funcional e eventual alteração de schema/dados reais | Aprovação explícita pendente |
 | D-08 | Iniciar F0 e prosseguir conforme plano, preservando gates (resposta do proprietário: “Sim pode iniciar”) | Autorizado em 10/12/2026; não equivale a autorização de publicação ou D-02/D-03 |
+| D-09 | Auditoria independente Astra de todo o pacote candidato e respectivos testes antes de integrar na versão original | Obrigatória por determinação do proprietário em 10/12/2026; pendente; não substituir por autoavaliação |
 
 ## 7. Estado atual
 
@@ -69,5 +70,6 @@ Este arquivo é o ponto de entrada obrigatório para o trabalho atual. [Plano de
 - R-0005: [LAB-V04](laboratorio/LAB-V04.md) testou vídeos sintéticos reais em Chromium offline: primeira rodada 10/11, validação estrutural adicionada, segunda 12/12. A04/A05/A06/A08/B04/B06 avançadas experimentalmente, não concluídas. Nenhuma integração de UI ou WhatsApp real.
 - R-0006: [LAB-N01/N02](laboratorio/LAB-N01-N02.md), edição e visual adaptativo propostos; 72/72 verificações de funções puras, 6264 comparações de ponteiro. Não integrados, não publicados. C/D e E04 permanecem abertos; limite 200 preservado.
 - R-0007: urgência de uso em 10/12; candidato `29279fd7a7816f6e3c772c00466be7685002d68d` na branch `correcao-urgente-20261210`, não integrado à main nem publicado. Inclui edição de nomes, marcadores densos e finalização experimental; validação completa de mídia e biblioteca ainda pendentes. 9/9 asserções puras da nova função de edição; suíte/build/typecheck e testes reais não executados.
-- Próxima etapa: confirmar backup, versão e ambiente; revisar candidato, integrar validação de mídia sem falso bloqueio e executar testes de regressão e físicos. Priorizar entrega urgente, postergar melhorias opcionais sem dar baixa indevida. Não gravar dados de teste reais, mesclar ou publicar antes dos gates.
+- R-0008: candidato atualizado para `7a069bdfe6fc05ff68e4be6a8c1ab897f3bdd25e` na branch `correcao-urgente-20261210`. Integração conservadora da conferência de vídeo e remoção do caminho direto de share na biblioteca; 17/17 asserções puras executadas. Vitest, build, typecheck e dispositivos ainda não validados; risco de bloquear mídia válida com contêiner indefinido/legado. Nenhuma migração.
+- Próxima etapa: revisar candidato e investigar fila/nuvem com mocks, concluir F0, executar suíte e ensaios físicos. Submeter SHA final à Astra conforme [protocolo de auditoria](AUDITORIA-ASTRA.md); sem aprovação independente documentada, backup verificável, gates e autorização do proprietário, proibido integrar na main original ou publicar.
 - Nenhuma falha pode ser declarada resolvida até evidências registradas e gates cumpridos.

@@ -63,3 +63,4 @@ use the editor.
 
 - Antes de qualquer trabalho, ler [Fonte da Verdade](docs/controle/FONTE-DA-VERDADE.md), [Plano de correção](docs/controle/PLANO-DE-CORRECAO.md) e [Registro de execução](docs/controle/REGISTRO-DE-EXECUCAO.md). São o controle corrente, sem substituir o bloco gerenciado pelo Lovable nem as regras técnicas acima.
 - Não acessar ou modificar o Vanzeiro nem a outra roleta. Confirmar identidade e ambiente antes de executar. Nunca aprovar item sem evidência, nem publicar correção funcional sem autorização expressa.
+- Gate independente Astra: ler [protocolo de auditoria](docs/controle/AUDITORIA-ASTRA.md). É proibido integrar correções funcionais à main ou publicar antes de relatório independente aprovado do SHA final, gates e autorização expressa do proprietário.

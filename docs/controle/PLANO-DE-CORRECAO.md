@@ -11,6 +11,7 @@
 | F2 — Nomes | C01–C10 e D01–D10 aplicáveis aprovados; 50/100/150/200 nomes e 250 apenas se D-02 aprovada; edição preserva posição; vídeo acompanha visual; resultados anteriores intactos. |
 | F3 — Integridade | E e F aplicáveis, testes de concorrência, RLS e regressão; mudanças estruturais exclusivamente gerenciadas pelo Lovable e aprovadas. |
 | F4 — Administração | G aplicáveis; propostas de custo/retenção separadas; nenhuma destruição de dados. |
+| Gate Astra — Auditoria independente | Obrigatória antes de merge funcional na main ou publicação; relatório do SHA final conforme [AUDITORIA-ASTRA.md](AUDITORIA-ASTRA.md), todos os gates aplicáveis e autorização expressa do proprietário. |
 | F5 — Release | H aplicáveis; comparar diff, tipos, lint, testes, build e teste físico; validar versão e reversão; aprovação expressa do proprietário antes de publicar; registrar SHA publicado e checagem pós-publicação. |
 
 P0 = bloqueador crítico; P1 = segurança/estabilidade antes da entrega relacionada; P2 = evolução após aprovação. Não bloquear correção urgente por recurso opcional: qualquer item adiado requer justificativa, impacto e decisão documentada. Não contar item condicional como aprovado sem decisão e teste. Critérios de tolerância são propostas técnicas e podem ser ajustados antes do teste, com justificativa registrada, nunca após uma falha para fazê-la passar.

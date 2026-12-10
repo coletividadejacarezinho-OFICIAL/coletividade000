@@ -58,3 +58,7 @@ F0.1–F0.4 confirmados; F0.5–F0.10 pendentes. A versão instalada, backup, la
 ## Avanço R-0007
 
 - Candidato funcional isolado: correcao-urgente-20261210, 29279fd7a7816f6e3c772c00466be7685002d68d. 9/9 asserções puras da edição; não representa aprovação do build nem do app. F0 permanece 4/10; sem backup, versão instalada, laboratório integral, teste físico ou autorização de publicação. Todos os 80 itens seguem abertos. Não mesclar candidato antes dos gates.
+
+## Avanço R-0008
+
+- Candidato 7a069bdfe6fc05ff68e4be6a8c1ab897f3bdd25e: conferência de mídia integrada, 17/17 asserções puras; F0 continua 4/10, backup e suíte integral pendentes. Gate independente Astra obrigatório antes de integração/publicação, conforme AUDITORIA-ASTRA.md. Nenhum item oficialmente encerrado.
