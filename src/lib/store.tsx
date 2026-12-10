@@ -313,8 +313,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       importConference: (snapshot, result) => mutate((d) => {
         if (spinningRef.current || recordingRef.current || failed || !online || d.currentDrawId !== snapshot.id) { toast.error("Sorteio em uso ou alterado. Confira novamente."); return null; }
         const draw = d.draws.find(dr => dr.id === snapshot.id);
-        if (!draw || JSON.stringify(draw) !== JSON.stringify(snapshot)) { toast.error("Lista ou sorteio mudou. Confira novamente."); return null; }
-        try { const plan = transferPlan(draw, result); return {...d, draws: d.draws.map(dr => dr.id === draw.id ? {...dr, names: plan.names} : dr)}; }
+        if (!draw || draw.winners.length || JSON.stringify(draw) !== JSON.stringify(snapshot)) { toast.error("Lista ou sorteio mudou. Confira novamente."); return null; }
+        try { const plan = transferPlan(draw, result); if (!plan.added) return null; return {...d, draws: d.draws.map(dr => dr.id === draw.id ? {...dr, names: plan.names} : dr)}; }
         catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível importar."); return null; }
       }),
       updateDraw: (id, patch) =>
