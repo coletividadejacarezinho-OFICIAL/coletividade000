@@ -915,7 +915,7 @@
     "statuses": [
       "bloqueada — confirmação de hosting",
       "parecer interno preliminar consolidado — independência pendente",
-      "backup local confirmado pelo proprietário — teste prático pendente",
+      "backup local confirmado — ensaio sintético de 3 min aprovado; integrado/físico pendente",
       "pendente"
     ],
     "releaseAuthorized": false,
@@ -961,6 +961,33 @@
       "appJsonConfirmationSource": "declaração do proprietário",
       "appJsonIndependentlyVerified": false,
       "additionalBackupDeemedUnnecessaryByOwner": true
+    },
+    "practicalTrial": {
+      "candidate": "ba880ebe4d54a1dbf3d89827561723d3642ff403",
+      "workflowCommit": "7f63c16678951038b9baed6af6ed5f23f583ddb3",
+      "activated": false,
+      "runId": null,
+      "blocker": "update_ref UNKNOWN/Action failed",
+      "localTrial": {
+        "sourceCandidate": "093f83f146df072d2715291497cd461ec81217c7",
+        "synthetic": true,
+        "expectedDuration": 180.0015,
+        "observedDuration": 180.019833,
+        "size": 9278028,
+        "mime": "video/mp4;codecs=avc1,opus",
+        "allowShare": true,
+        "decodeExit": 0,
+        "dtsWarnings": true,
+        "maxAudioGapMs": 175.375,
+        "markersHz": [
+          440.0159,
+          440.1487,
+          440.4404
+        ],
+        "sha256": "db82a88abd72dcd527d33724502c31205598458d01947b4721dc6c87db7c5ac3",
+        "fullAppValidated": false,
+        "whatsappValidated": false
+      }
     }
   }
 }
