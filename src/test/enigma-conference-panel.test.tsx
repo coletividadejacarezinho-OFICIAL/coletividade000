@@ -69,3 +69,24 @@ it("autorização da IA fica por conta e é revogável",()=>{
  const same=render(<EnigmaConferencePanel scope="conta-a" onClose={()=>{}} consultAi={consult}/>);expect(screen.getByRole("checkbox")).toBeChecked();fireEvent.click(screen.getByRole("checkbox"));same.unmount();
  render(<EnigmaConferencePanel scope="conta-a" onClose={()=>{}} consultAi={consult}/>);expect(screen.getByRole("checkbox")).not.toBeChecked();expect(consult).not.toHaveBeenCalled();
 });
+
+it("importa agenda VCF local por conta, usa nome na análise real sem IA e não publica telefone",async()=>{
+ const confirm=vi.spyOn(window,"confirm").mockReturnValue(true);
+ try{
+  const view=open();
+  const file=new File([""],"contatos.vcf",{type:"text/vcard"});
+  Object.defineProperty(file,"text",{value:async()=>["BEGIN:VCARD","VERSION:3.0","FN:Pessoa da Agenda","TEL;TYPE=CELL:(43) 90000-0001","END:VCARD"].join("\n")});
+  await act(async()=>{fireEvent.change(screen.getByLabelText("Arquivo VCF de contatos"),{target:{files:[file]}});});
+  expect(screen.getByText("Agenda de participantes (1 números)")).toBeInTheDocument();
+  expect(localStorage.getItem("roleta-coletividade:ep-c-contacts:teste-ficticio")).toContain("Pessoa da Agenda");
+  view.unmount();open();
+  fireEvent.click(screen.getByRole("button",{name:"Experimentar com exemplo fictício"}));
+  const raw=screen.getByLabelText("Texto da conversa") as HTMLTextAreaElement;const fixture=raw.value;
+  fireEvent.click(screen.getByRole("button",{name:"Limpar exemplo e usar conversa real"}));fireEvent.change(raw,{target:{value:fixture}});
+  analyze();fireEvent.click(screen.getByRole("button",{name:"2 Classificados"}));
+  expect(screen.getByText("Pessoa da Agenda — Classificados")).toBeInTheDocument();
+  expect(screen.queryByText("Número final 0001 — Classificados")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button",{name:"Remover agenda"}));
+  expect(localStorage.getItem("roleta-coletividade:ep-c-contacts:teste-ficticio")).toBeNull();
+ }finally{confirm.mockRestore();}
+});
