@@ -75,6 +75,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
     setFilter("review");setLimit(30);
   };
   const setAlias=(key:string,name:string)=>{
+    if(isDemo){setError("Exemplo fictício: use um TXT real para salvar identificações.");return;}
     if(Object.entries(aliases).some(([k,v])=>k!==key&&v===name)&&!window.confirm("Este nome já identifica outra origem. Você confirma que são a mesma pessoa?"))return;
     const next={...aliases,[key]:name};
     setAliases(next);invalidate();setIdentities(false);
@@ -107,8 +108,9 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
       </label>
       {fileName&&<p className="break-all text-sm">{fileName}</p>}
       <details><summary className="cursor-pointer">Colar conversa manualmente</summary>
-        <Textarea aria-label="Texto da conversa" value={raw} onChange={e=>{setFileName("");changeRaw(e.target.value);}} className="mt-2 h-28" maxLength={8000000}/>
+        <Textarea aria-label="Texto da conversa" value={raw} onChange={e=>{const wasDemo=isDemo;setFileName(wasDemo?"Exemplo fictício":"");changeRaw(e.target.value);if(wasDemo)setIsDemo(true);}} className="mt-2 h-28" maxLength={8000000}/>
       </details>
+      {isDemo&&<Button variant="soft" size="touch" className="w-full" onClick={()=>{changeRaw("");setFileName("");}}>Limpar exemplo e usar conversa real</Button>}
       <Button variant="soft" size="touch" className="w-full" onClick={()=>{changeRaw(demo(date));setIsDemo(true);setFileName("Exemplo fictício");setCorrect("B");setStart("19:00");setEnd("19:30");}}>Experimentar com exemplo fictício</Button>
     </div>
     <div className="space-y-2 rounded-2xl border border-border p-3">
@@ -146,8 +148,8 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
         {isDemo && <p className="text-sm text-gold">Simulação fictícia: não pode ser transferida ao sorteio.</p>}
         <Button variant="soft" className="w-full" onClick={async()=>{try{await navigator.clipboard.writeText((isDemo?"SIMULAÇÃO FICTÍCIA\n":"")+reportText(report));setError("Resumo copiado.");}catch{setError("Não foi possível copiar. Use a prévia de texto.");}}}>Copiar resumo</Button>
         <details><summary>Prévia do relatório em texto</summary><pre className="whitespace-pre-wrap break-words text-sm">{isDemo?"SIMULAÇÃO FICTÍCIA\n":""}{reportText(report)}</pre></details>
-        {onReport && <Button variant="gold" className="w-full" disabled={isDemo} onClick={()=>onReport(report)}>Compartilhar resumo</Button>}
-        {onTransfer && <Button variant="gold" className="w-full" disabled={isDemo||!result.counts.correct} onClick={()=>onTransfer(report)}>Importar classificados para a roleta</Button>}
+        {onReport && <Button variant="gold" className="w-full" disabled={isDemo} onClick={()=>{if(window.confirm("Abrir o resumo sem importar os nomes encerra a conferência. Para importar e compartilhar em seguida, cancele e use Importar classificados. Continuar?"))onReport(report);}}>Compartilhar resumo sem importar</Button>}
+        {onTransfer && <Button variant="gold" className="w-full" disabled={isDemo||!result.counts.correct} onClick={()=>onTransfer(report)}>Importar classificados e abrir resumo</Button>}
       </div>}
     </div>}
     <details className="rounded-xl border border-border p-3"><summary className="cursor-pointer text-gold">Identificações salvas neste aparelho ({Object.keys(aliases).length})</summary>
