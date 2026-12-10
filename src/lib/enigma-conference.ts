@@ -22,6 +22,7 @@ export interface Rules {
   // Organizer-confirmed distinct identifiers / collisions, never inferred by similarity.
   ambiguousAuthors?: string[];
   confirmedAliases?: Record<string, string>;
+  contactNames?: Record<string,string>;
   coverageConfirmed?: boolean;
   identityConfirmed?: boolean;
   verifiedAnswers?: Record<number,string>;
@@ -145,9 +146,10 @@ export function analyze(chat:Chat, rules:Rules): Result {
     if(!kind)continue;
     const raw=identity(m.author);
     const alias=rules.confirmedAliases && Object.prototype.hasOwnProperty.call(rules.confirmedAliases,raw.key)?rules.confirmedAliases[raw.key]:undefined;
-    if(isOrganizerName(m.author)||(alias&&isOrganizerName(alias)))continue;
+    const contact=raw.phone && rules.contactNames && Object.prototype.hasOwnProperty.call(rules.contactNames,raw.key)?rules.contactNames[raw.key]:undefined;
+    if(isOrganizerName(m.author)||(alias&&isOrganizerName(alias))||(contact&&isOrganizerName(contact)))continue;
     const key=alias?"confirmed:"+alias:raw.key;
-    const p=groups.get(key)??{person:{...raw,key,label:alias??raw.label,category:"review",reason:"",evidence:[]},inside:[],outside:[],ambiguous:false};
+    const p=groups.get(key)??{person:{...raw,key,label:alias??contact??raw.label,category:"review",reason:"",evidence:[]},inside:[],outside:[],ambiguous:false};
     p.ambiguous ||= ambiguous.has(raw.key)||ambiguous.has(m.author);
     const boundary=m.at===end&&m.precision==="minute"&&(rules.endMinute??"review")==="review";
     const inTime=m.at>=start&&(m.at<end||(m.at===end&&m.precision==="second")||(m.at===end&&m.precision==="minute"&&rules.endMinute==="include"));
@@ -192,4 +194,43 @@ export function review(result:Result,key:string,category:Exclude<Category,"revie
   const issues=result.issues.filter(i=>i!=="Mais de 200 classificados: transferência integral bloqueada.");
   if(counts.correct>200)issues.push("Mais de 200 classificados: transferência integral bloqueada.");
   return {...result,people,counts,issues,ready:issues.length===0&&counts.review===0&&counts.correct<=200};
+}
+
+ // Import only exact phone/name pairs. Contact labels never merge identities.
+export const MAX_CONTACTS=5000;
+export function parseContactVcf(text:string):{names:Record<string,string>;conflicts:number;skipped:number} {
+ if(text.length>8_000_000||/[\u0000\uFFFD]/.test(text))throw Error("Agenda muito grande ou com codificação inválida.");
+ const lines=text.replace(/\r\n?/g,"\n").replace(/\n[ \t]/g,"").split("\n");
+ const names=new Map<string,string>(), conflicts=new Set<string>();
+ let card=false,fn="",phones:string[]=[],skipped=0,cards=0;
+ const decode=(s:string)=>s.replace(/\\[nN]/g," ").replace(/\\([,;\\])/g,"$1").trim();
+ const finish=()=>{
+  cards++;const label=clean(decode(fn)).replace(/\s+/g," ");
+  if(!label||label.length>120||!phones.length){skipped++;return;}
+  for(const tel of phones){
+   const value=tel.replace(/^tel:/i,"").trim();
+   if(!/^\+?[\d ().-]+$/.test(value)){skipped++;continue;}
+   const digits=value.replace(/\D/g,"");
+   const full=digits.length>=12&&digits.length<=13&&digits.startsWith("55")?digits:
+     !value.startsWith("+")&&/^[1-9]\d{9,10}$/.test(digits)?"55"+digits:
+     value.startsWith("+")&&digits.length>=10&&digits.length<=15?digits:null;
+   if(!full){skipped++;continue;}
+   const key="phone:"+full;
+   if(conflicts.has(key))continue;
+   if(names.has(key)&&names.get(key)!==label){names.delete(key);conflicts.add(key);continue;}
+   names.set(key,label);
+   if(names.size+conflicts.size>MAX_CONTACTS)throw Error("Agenda excede 5.000 números.");
+  }
+ };
+ for(const line of lines){
+  if(/^BEGIN:VCARD$/i.test(line.trim())){if(card)throw Error("VCF incompleto.");card=true;fn="";phones=[];continue;}
+  if(/^END:VCARD$/i.test(line.trim())){if(!card)throw Error("VCF inválido.");finish();card=false;continue;}
+  if(!card)continue;
+  const sep=line.indexOf(":");if(sep<0)continue;
+  const prop=line.slice(0,sep),value=line.slice(sep+1);
+  if(/(?:^|\.)FN(?:;|$)/i.test(prop)&&!/ENCODING=(?:QUOTED-PRINTABLE|BASE64|B)(?:;|$)/i.test(prop))fn=value;
+  if(/(?:^|\.)TEL(?:;|$)/i.test(prop))phones.push(value);
+ }
+ if(card||!cards)throw Error("Arquivo VCF inválido ou incompleto.");
+ return {names:Object.fromEntries(names),conflicts:conflicts.size,skipped};
 }
