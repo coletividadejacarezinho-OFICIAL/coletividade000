@@ -38,7 +38,7 @@ const clean = (s: string) => s.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\
 const normalized = (s: string) => clean(s).normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR").replace(/\s+/g," ");
 // A apresentadora não participa, independentemente da resposta ou da IA.
 export function isOrganizerName(name:string):boolean {
-  return normalized(name).replace(/^~\s*/,"")==="monica hazama";
+  return ["monica hazama","rafael atencia","rafael","administrador da coletividade"].includes(normalized(name).replace(/^~\s*/,""));
 }
 const pad = (n:number) => String(n).padStart(2,"0");
 function stamp(y:number,m:number,d:number,h:number,min:number,sec:number) {
@@ -136,7 +136,10 @@ function classifyText(text:string, correct:Set<string>, options:Set<string>): Ev
   const s=normalized(text);
   if(/^(?:<)?(?:esta mensagem foi apagada|mensagem apagada|this message was deleted|voce apagou esta mensagem)(?:>)?[.!]?$/.test(s))return "deleted";
   if(/(?:<mensagem editada>|<this message was edited>|\(mensagem editada\))\s*$/.test(s))return "edited";
-  if(!s || ignored.test(s))return null;
+  if(!s)return "uncertain";
+  if(ignored.test(s))return null;
+  // Explicit moderation notices describe removal by an admin, not an answer attempt.
+  if(/^(?:<)?(?:mensagem apagada (?:por|pelo|pela) (?:um |uma |o |a )?(?:admin(?:istrador(?:a)?)?|monica hazama|rafael(?: atencia)?)(?:\b.*)?|this message was deleted by an admin)(?:>)?[.!]?$/.test(s))return null;
   const a=answerForm(s);
   if(correct.has(a))return "correct";
   if(options.has(a)||/^[a-z]$|^\d+$/.test(a))return "wrong";
@@ -165,6 +168,8 @@ export function analyze(chat:Chat, rules:Rules): Result {
     const suggested=rules.verifiedAnswers?.[m.id];
     if(kind==="uncertain"&&suggested&&explicitCandidate(safeExcerpt(m.text)??"")===suggested)kind=correct.has(suggested)?"correct":"wrong";
     if(!kind)continue;
+    // Nearby ordinary chat or missing media is not proof of a late answer.
+    if((m.at<start||m.at>=end+60000)&&kind!=="correct"&&kind!=="wrong")continue;
     const raw=identity(m.author);
     const alias=rules.confirmedAliases && Object.prototype.hasOwnProperty.call(rules.confirmedAliases,raw.key)?rules.confirmedAliases[raw.key]:undefined;
     const contact=raw.phone && rules.contactNames && Object.prototype.hasOwnProperty.call(rules.contactNames,raw.key)?rules.contactNames[raw.key]:undefined;
@@ -189,7 +194,9 @@ export function analyze(chat:Chat, rules:Rules): Result {
     // A deletion/edit marker alone is not proof it was an answer.
     // Edited message whose retained content is an explicit answer is attributable evidence.
     const confirmedEdit=inside.some(e=>e.kind==="edited"&&["correct","wrong"].includes(classifyText(e.message.text.replace(/(?:<mensagem editada>|<this message was edited>|\(mensagem editada\))\s*$/i,""),correct,options)??""));
+    const wrongEdit=inside.length===1&&inside.some(e=>e.kind==="edited"&&classifyText(e.message.text.replace(/(?:<mensagem editada>|<this message was edited>|\(mensagem editada\))\s*$/i,""),correct,options)==="wrong");
     if(amb){p.category="review";p.reason="Identidade ambígua";}
+    else if(wrongEdit){p.category="wrong";p.reason="Resposta incorreta com edição identificável (não classificado; contagem única)";}
     else if(confirmedEdit){p.category="violation";p.reason="Resposta com edição identificável";}
     else if(attempts.length>=2){p.category="repeat";p.reason="Mais de uma resposta identificável";}
     else if(uncertain || (deleted && attempts.length>0)){p.category="review";p.reason="Resposta, horário ou exclusão/edição inconclusiva";}
