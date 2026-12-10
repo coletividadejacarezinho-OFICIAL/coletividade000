@@ -81,8 +81,9 @@ function renderSlices(
   const s = TAU / n;
   // Every slice keeps its participant label, including dense 100–200-name wheels.
   // Scale with the angular space and reserve the outer band for the text.
-  const fontSize = Math.min(r * 0.095, s * r * 0.66);
-  const labelWidth = r * 0.50;
+  const fontSize = Math.min(r * 0.095, s * r * 0.76);
+  const labelOuter = r * 0.955;
+  const labelWidth = r * 0.6;
   const showBorders = n <= 90;
 
   for (let i = 0; i < n; i++) {
@@ -107,7 +108,7 @@ function renderSlices(
     ctx.textBaseline = "middle";
     ctx.fillStyle = (DARK_INK_SLICES.has(ci) ? p.inkDark : p.inkLight) || "#21132b";
     // Canvas scales long labels horizontally instead of replacing names with numbers.
-    ctx.fillText(names[i] ?? "", r * 0.92, 0, labelWidth);
+    ctx.fillText(names[i] ?? "", labelOuter, 0, labelWidth);
     ctx.restore();
   }
 }
