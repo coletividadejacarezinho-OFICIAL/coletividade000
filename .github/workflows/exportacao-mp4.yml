@@ -1,0 +1,204 @@
+name: Coletividade000 - correcao exportacao MP4
+on:
+  push:
+    branches: [laboratorio-regressao-20261210]
+    paths: ['.github/workflows/exportacao-mp4.yml']
+permissions:
+  contents: write
+jobs:
+  preparar:
+    if: github.repository == 'coletividadejacarezinho-OFICIAL/coletividade000' && github.ref == 'refs/heads/laboratorio-regressao-20261210'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '97f543ba6bce18dcd64c887c631a1a3f7c7cfd1d'
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - name: Implementar exportacao em copia isolada
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "97f543ba6bce18dcd64c887c631a1a3f7c7cfd1d"
+          bun add --exact --ignore-scripts mediabunny@1.66.5 @mediabunny/aac-encoder@1.66.5
+          cat > src/lib/video-export.ts <<'TS'
+          import { ALL_FORMATS, BlobSource, BufferTarget, Conversion, EncodedPacketSink, Input, Mp4OutputFormat, Output, canEncodeAudio, type InputTrack } from "mediabunny";
+          import { checkContainer, probeVideo } from "./video-integrity";
+          import type { AudioExpectation } from "./webm-audio-integrity";
+          
+          async function trackTimeline(track: InputTrack, expected: number, audio: boolean) {
+            const spans: [number, number][] = [];
+            for await (const packet of new EncodedPacketSink(track).packets(undefined, undefined, { metadataOnly: true })) {
+              if (!Number.isFinite(packet.timestamp) || !Number.isFinite(packet.duration) || packet.duration <= 0 || spans.length >= 150000) throw Error("pacotes inválidos");
+              spans.push([packet.timestamp, packet.timestamp + packet.duration]);
+            }
+            spans.sort((a,b)=>a[0]-b[0]);
+            const tolerance = Math.max(2, expected * .02);
+            if (!spans.length || Math.abs(spans[0]![0]) > tolerance) throw Error("início da trilha ausente");
+            let end = spans[0]![1];
+            for (const [start, stop] of spans.slice(1)) {
+              if (start - end > (audio ? .25 : 1)) throw Error(audio ? "lacuna no áudio" : "lacuna no vídeo");
+              end = Math.max(end, stop);
+            }
+            if (Math.abs(end - expected) > tolerance) throw Error("trilha com duração diferente da gravação");
+          }
+          
+          async function verifyTracks(input: Input, expected: number, audio: AudioExpectation, output = false) {
+            const videos = await input.getVideoTracks();
+            const audios = await input.getAudioTracks();
+            if (videos.length !== 1 || audios.length > 1 || (audio === "required" && audios.length !== 1)) throw Error("trilhas ausentes ou inesperadas");
+            if (output && (await videos[0]!.getCodec() !== "avc" || (audios[0] && await audios[0].getCodec() !== "aac"))) throw Error("codecs incompatíveis");
+            await trackTimeline(videos[0]!, expected, false);
+            if (audios[0]) await trackTimeline(audios[0], expected, true);
+            return audios.length;
+          }
+          
+          // Preserve raw file in the library; prepare a separate conventional MP4 for export.
+          export async function prepareCompatibleMp4(blob: Blob, expected: number, expectedBytes: number | undefined, audio: AudioExpectation, progress?: (n:number)=>void): Promise<Blob> {
+            if (!Number.isFinite(expected) || expected <= 0 || audio === "unknown" || !blob.size || (expectedBytes !== undefined && blob.size !== expectedBytes)) throw Error("origem não confirmada");
+            if (blob.size > 160 * 1024 * 1024) throw Error("arquivo grande demais para conversão segura neste navegador");
+            if (await checkContainer(blob) === false) throw Error("arquivo original truncado");
+            const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(blob) });
+            let verified: Input | undefined;
+            try {
+              const audioCount = await verifyTracks(input, expected, audio);
+              if (audioCount && !(await canEncodeAudio("aac"))) {
+                const { registerAacEncoder } = await import("@mediabunny/aac-encoder");
+                registerAacEncoder();
+              }
+              const target = new BufferTarget();
+              const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target });
+              const conversion = await Conversion.init({ input, output, video: { codec: "avc" }, audio: { codec: "aac" } });
+              if (!conversion.isValid || conversion.discardedTracks.length) throw Error("celular não suporta converter todas as trilhas");
+              if (progress) conversion.onProgress = progress;
+              await conversion.execute();
+              if (!target.buffer) throw Error("conversão vazia");
+              const mp4 = new Blob([target.buffer], { type: "video/mp4" });
+              if (await checkContainer(mp4) !== true) throw Error("MP4 de saída inválido");
+              verified = new Input({ formats: ALL_FORMATS, source: new BlobSource(mp4) });
+              if (await verifyTracks(verified, expected, audio, true) !== audioCount) throw Error("trilha de áudio perdida");
+              return mp4;
+            } finally {
+              verified?.dispose();
+              input.dispose();
+            }
+          }
+          
+          export async function verifyCompatiblePlayback(blob: Blob, expected: number) {
+            const probe = await probeVideo(blob, 20000);
+            if (!probe.decoded || probe.observed === null || Math.abs(probe.observed - expected) > Math.max(2, expected * .02)) throw Error("reprodução final não confirmada");
+            return probe.observed;
+          }
+          
+          TS
+          python3 - <<'PY'
+          import pathlib
+          p=pathlib.Path("src/components/roleta/VideoReadySheet.tsx")
+          s=p.read_text()
+          s=s.replace("  inspectVideo,\n","")
+          s=s.replace("  type Probe,\n  type IntegrityResult,\n","")
+          s=s.replace('import { isMp4, formatElapsed } from "@/lib/video";','import { formatElapsed } from "@/lib/video";\nimport { prepareCompatibleMp4, verifyCompatiblePlayback } from "@/lib/video-export";')
+          a=s.index("  const url = useMemo")
+          b=s.index("  const share = async",a)
+          s=s[:a]+'''  const [prepared, setPrepared] = useState<{ video: ReadyVideo; blob?: Blob; duration?: number; error?: string } | null>(null);
+            const [progress, setProgress] = useState(0);
+            const result = prepared?.video === video ? prepared : null;
+            const exportBlob = result?.blob;
+            const exportName = video?.fileName.replace(/\\.(webm|mp4)$/i, "") + "-whatsapp.mp4";
+            const url = useMemo(() => video ? URL.createObjectURL(exportBlob ?? video.blob) : null, [video, exportBlob]);
+            useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
+          
+            useEffect(() => {
+              if (!video) return;
+              let active = true;
+              setProgress(0);
+              const expected = video.expectedDuration;
+              const prepare = async () => {
+                if (video.interrupted || finalizationFromFileName(video.fileName) !== "normal" || !expected) throw Error("gravação não concluída normalmente");
+                const blob = await prepareCompatibleMp4(video.blob, expected, video.expectedBytes, audioExpectationFromFileName(video.fileName), (n) => { if (active) setProgress(Math.round(n * 100)); });
+                const duration = await verifyCompatiblePlayback(blob, expected);
+                if (active) setPrepared({ video, blob, duration });
+              };
+              void prepare().catch((error) => { if (active) setPrepared({ video, error: error instanceof Error ? error.message : "conversão não concluída" }); });
+              return () => { active = false; };
+            }, [video]);
+          
+          '''+s[b:]
+          s=s.replace('if (!video || !url || video.interrupted || result?.allowShare !== true) return;','if (!video || !url || !exportBlob) return;')
+          s=s.replace('const file = new File([video.blob], video.fileName, {\n      type: video.mimeType.split(";")[0] ?? "video/mp4",\n    });','const file = new File([exportBlob], exportName, { type: "video/mp4" });')
+          s=s.replace('download(url, video.fileName);','download(url, exportName);')
+          s=s.replace('result.allowShare','!!result.blob').replace('result?.allowShare','!!result?.blob')
+          s=s.replace('"Conferindo vídeo…"','"Preparando MP4 para WhatsApp…"')
+          s=s.replace('"Verificando duração, estrutura e trilha de áudio…"','"Convertendo e conferindo o vídeo… " + progress + "%"')
+          s=s.replace('"Não foi possível confirmar vídeo e áudio completos. Salve o arquivo para recuperação; o envio automático está bloqueado."','"Não foi possível preparar uma cópia compatível: " + result.error + ". O original permanece salvo para recuperação."')
+          s=s.replace('result?.observed','result?.duration').replace('result.observed','result.duration')
+          a=s.index('          {video && !isMp4')
+          b=s.index('          <p className="mt-2 text-center text-xs',a)
+          s=s[:a]+s[b:]
+          s=s.replace('disabled={!!video?.interrupted || !!result?.blob !== true}','disabled={!exportBlob}')
+          s=s.replace('onClick={() => url && video && download(url, video.fileName)}','onClick={() => url && video && download(url, exportBlob ? exportName : video.fileName)}')
+          s=s.replace('!!result?.blob ? "Salvar no celular" : "Salvar para recuperação"','exportBlob ? "Salvar MP4 no celular" : "Salvar para recuperação"')
+          assert 'allowShare' not in s and 'inspectVideo' not in s and 'isMp4' not in s
+          p.write_text(s)
+          p=pathlib.Path("src/components/app/VideoLibrary.tsx")
+          s=p.read_text()
+          a=s.index("  const download = (file: File)")
+          b=s.index("  return (",a)
+          s=s[:a]+s[b:]
+          s=s.replace('onClick={async () => {\n                const file = await prepare(video);\n                if (file) download(file);\n              }}','onClick={() => void openVideo(video)}')
+          p.write_text(s)
+          
+          PY
+          bunx prettier --write src/lib/video-export.ts src/components/roleta/VideoReadySheet.tsx src/components/app/VideoLibrary.tsx
+          bun run test
+          bunx tsc --noEmit
+          bun run build
+      - name: Provar remux de 200 segundos e rejeitar duracao incorreta
+        shell: bash
+        run: |
+          set -euo pipefail
+          ffmpeg -v error -f lavfi -i 'testsrc2=size=320x568:rate=15' -f lavfi -i 'sine=frequency=440:sample_rate=48000' -t 200 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -g 75 -c:a aac -movflags frag_keyframe+empty_moov+default_base_moof /tmp/roleta-frag.mp4
+          cat > .lab-export.ts <<'TS'
+          import { readFile, writeFile } from "node:fs/promises";
+          import { prepareCompatibleMp4 } from "./src/lib/video-export";
+          const source = new Blob([await readFile("/tmp/roleta-frag.mp4")],{type:"video/mp4"});
+          const result = await prepareCompatibleMp4(source,200,source.size,"required");
+          await writeFile("/tmp/roleta-export.mp4",new Uint8Array(await result.arrayBuffer()));
+          let blocked=false;
+          try { await prepareCompatibleMp4(source,240,source.size,"required"); } catch { blocked=true; }
+          if(!blocked) throw Error("short file incorrectly accepted");
+          console.log("EXPORT_OK", source.size, result.size);
+          
+          TS
+          bun .lab-export.ts
+          rm .lab-export.ts
+          ffprobe -v error -show_streams -show_format -of json /tmp/roleta-export.mp4 > /tmp/export-probe.json
+          python3 - <<'PY'
+          import json,struct
+          p=json.load(open('/tmp/export-probe.json'))
+          assert abs(float(p['format']['duration'])-200)<2
+          assert {s['codec_name'] for s in p['streams']}=={'h264','aac'}
+          for s in p['streams']: assert abs(float(s['duration'])-200)<2
+          with open('/tmp/roleta-export.mp4','rb') as f:
+            boxes=[]
+            while h:=f.read(8):
+              size,kind=struct.unpack('>I4s',h); assert size>=8; boxes.append(kind); f.seek(size-8,1)
+          assert b'moof' not in boxes and boxes.index(b'moov')<boxes.index(b'mdat')
+          print('MP4_STANDARD_OK',p['format']['duration'],boxes)
+          PY
+          ffmpeg -v error -xerror -i /tmp/roleta-export.mp4 -f null -
+      - name: Guardar correcao em branch separada, sem publicar
+        shell: bash
+        run: |
+          set -euo pipefail
+          git status --short
+          git add package.json bun.lock src/lib/video-export.ts src/components/roleta/VideoReadySheet.tsx src/components/app/VideoLibrary.tsx
+          git diff --cached --name-only | awk '$0!="package.json" && $0!="bun.lock" && $0!="src/lib/video-export.ts" && $0!="src/components/roleta/VideoReadySheet.tsx" && $0!="src/components/app/VideoLibrary.tsx"{exit 1}'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'fix: preparar MP4 convencional validado antes do WhatsApp'
+          git push origin HEAD:refs/heads/correcao-exportacao-mp4-20261210
+          echo "CANDIDATA=$(git rev-parse HEAD)"
