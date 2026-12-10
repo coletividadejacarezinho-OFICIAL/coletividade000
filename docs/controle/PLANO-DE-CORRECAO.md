@@ -2,6 +2,10 @@
 
 **Data:** 10/12/2026. **Escopo e autoridade:** [FONTE-DA-VERDADE.md](FONTE-DA-VERDADE.md). **Evidências:** [REGISTRO-DE-EXECUCAO.md](REGISTRO-DE-EXECUCAO.md). Todos os itens abaixo estão ABERTOS; são critérios de trabalho propostos, não declaração de correção nem autorização de publicação.
 
+## Sequência vigente de encerramento
+
+D-10: [quatro etapas fixas](PLANO-ENCERRAMENTO-4-ETAPAS.md) governam a ordem e a comunicação da entrega. Os gates e critérios abaixo permanecem aplicáveis e rastreáveis dentro delas, não constituem novas etapas. Nenhum adiamento automático.
+
 ## Fases e gates obrigatórios
 
 | Gate | Condição para avançar |

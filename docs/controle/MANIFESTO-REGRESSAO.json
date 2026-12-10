@@ -840,8 +840,25 @@
     "pwaExperiment": {
       "id": 48593213766,
       "workflowCommit": "705be2bac259a614eda999785af720b05e82db24",
-      "status": "in_progress",
-      "applied": false
+      "status": "completed",
+      "applied": false,
+      "conclusion": "success",
+      "resultsReviewed": true,
+      "originalConfig": {
+        "distClientAssets": 0,
+        "distClientWorker": true,
+        "precacheUrls": 1,
+        "outputPublicAssets": 36,
+        "outputPublicWorker": false
+      },
+      "alternate": {
+        "buildExit": 0,
+        "outputPublicWorker": true,
+        "precacheUrls": 37,
+        "matchingAssets": 36,
+        "assets": 36
+      },
+      "hostingCompatibilityVerified": false
     }
   },
   "previousCiRun": {
@@ -879,5 +896,20 @@
       "filesVerified": 22,
       "filesChanged": 21
     }
+  },
+  "closurePlan": {
+    "decision": "D-10",
+    "path": "docs/controle/PLANO-ENCERRAMENTO-4-ETAPAS.md",
+    "totalStages": 4,
+    "currentStage": 1,
+    "completedStages": 0,
+    "statuses": [
+      "em andamento",
+      "pendente",
+      "pendente",
+      "pendente"
+    ],
+    "releaseAuthorized": false,
+    "waiversAuthorized": false
   }
 }
