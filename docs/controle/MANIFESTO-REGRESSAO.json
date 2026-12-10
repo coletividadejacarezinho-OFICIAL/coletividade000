@@ -2,8 +2,8 @@
   "repo": "coletividadejacarezinho-OFICIAL/coletividade000",
   "repoId": 1491315674,
   "original": "1726c73c33ace63a593501547c0dec811513e791",
-  "mainAtVerification": "ebb9a94bb960b1b08f76bb99071d489bd72763b3",
-  "candidate": "4f9277a6128461dbdf4cb95588f06c261ce13dcd",
+  "mainAtVerification": "96079420ce4674b8486f5391425ace51a5c82e81",
+  "candidate": "ba880ebe4d54a1dbf3d89827561723d3642ff403",
   "branch": "correcao-urgente-20261210",
   "treesTruncated": false,
   "mainNonDocumentaryChanges": [],
@@ -11,37 +11,37 @@
     {
       "path": "src/components/app/VideoLibrary.tsx",
       "old": "240171d4f6540d678a7958e62b4f98cb36a91c11",
-      "new": "c8c998c0e80c9ed7577191fe935ca61f4b2f619e"
+      "new": "2d83d23a50049556d9a367503106bf9d0397e9b6"
     },
     {
       "path": "src/components/roleta/VideoReadySheet.tsx",
       "old": "ce8b05185aa29fc47ac4740b71b41b610b6f5c5f",
-      "new": "bf054287afe1fbc7b937d0f2af653d8ec632b66e"
+      "new": "ea644c6dad48ae2a8fa83d898a2928d009affc76"
     },
     {
       "path": "src/components/roleta/Wheel.tsx",
       "old": "5ce8ef2b74a6ffdb6809cdd36b9d208af7dcd74f",
-      "new": "4c93375fb23f0d5762fe37873b443b67cca3e558"
+      "new": "c5d1235999dd47eef5536ee642a22bf7b94bd8c9"
     },
     {
       "path": "src/lib/cloud-videos.ts",
       "old": "6728b26ac0de2a0cf4f29aa02b88ab2e61f27118",
-      "new": "7397947d164c2a71251638a545ce57a051a7e6bd"
+      "new": "631ffcd27c16281f3065606cc1c8e03450b2b5bf"
     },
     {
       "path": "src/lib/recorder.test.ts",
       "old": "02fb64a62e5d6de8707222de1ebecb6bf7a7318b",
-      "new": "58a646ae0a2f7d407289f2550cb0bf2a39ec0675"
+      "new": "045fc797c3d259ad140644012c9237294cd8672f"
     },
     {
       "path": "src/lib/recorder.ts",
       "old": "5711c5089f8a5b36d8cfce9489dc36349adde288",
-      "new": "d73a1bb651e6cfd40ed2b7f45574f21459b50e94"
+      "new": "0f7e393d2734d122ea7238fd0089b5e926a1ca30"
     },
     {
       "path": "src/lib/roleta.ts",
       "old": "841b1bf005acf2a565576e587aec02550a17276d",
-      "new": "59557f2f93ce5b37d8f2223200cd4b9a023bf1dd"
+      "new": "b1fa71aa64b7a3ffd4d9ca6221bc46a604b39170"
     },
     {
       "path": "src/lib/sound.ts",
@@ -51,72 +51,72 @@
     {
       "path": "src/lib/store.tsx",
       "old": "9d11005b40952b1055697d9778948851cdcb8d64",
-      "new": "0dd0905c84e00d236b99eb0519b1fedfbf78be17"
+      "new": "2376e72a91f4d07420eb56ed271962875c2d174a"
     },
     {
       "path": "src/lib/video-queue.ts",
       "old": "f7af0e441252ba487ac02b6ef03f0110df8cb8d6",
-      "new": "a2c8b8dcc1f6c9fa0a1c034c44c5cc34a998f101"
+      "new": "ce2db779f1a090efdf124123a20305adb68ab64a"
     },
     {
       "path": "src/lib/video-store.tsx",
       "old": "578c398b35a07424ef94b103146fa7a7be646deb",
-      "new": "84dc96fa7bb73645c3a3305bac4520e716bed64c"
+      "new": "cb7a4ee28c3323df49d2f4b3ee4b79c937b44054"
     },
     {
       "path": "src/lib/video-upload.ts",
       "old": "88e85aba607d3a0d0bd7a1c84b22539ab13797de",
-      "new": "09940910e2aafef94c4f87915a25d8fa12ed5127"
+      "new": "0c68bd8de67b5d1cd36e300d3c8188173944a9d0"
     },
     {
       "path": "src/routes/index.tsx",
       "old": "4e22a5d7f4277e9729164a2beb9ece702c72b047",
-      "new": "cc01832e58ced3c7405cff7a18dee6fe66a859dc"
+      "new": "1c2bfa68c043dd9047a31d84fc888004b851719d"
     },
     {
       "path": "src/routes/nomes.tsx",
       "old": "c0cf35b25aab521d6d32cf8ddf93eb20f32f52ca",
-      "new": "6661e2915bdfeaee424dda265b80d843d0d3c195"
+      "new": "b58ffe5b68bc4585b963e960d52855125ea9aba6"
     },
     {
       "path": "src/test/record-mode.test.tsx",
       "old": "2eabd3ad2c1edc3345ce0baef6cf8227186f883f",
-      "new": "3673df65fbdb6c471dbdf921c3c4cb6f26553a9b"
+      "new": "21c4a874634a23027a493fdfd3b5898e263766d3"
     },
     {
       "path": "src/test/video-store.test.tsx",
       "old": "8166fcb3256b2c7eed461d198fb6e7058d1c7bfc",
-      "new": "c613044c617b82f2a377754b9ab3ce407d4d8f9a"
+      "new": "f4a439753baf1684b507c47183965295530fd798"
     },
     {
       "path": "src/lib/capture-audio-health.ts",
       "old": null,
-      "new": "bffbe98da09e5fee125e3a6a9d46201d05ff1691"
+      "new": "9fccaf0c8758bea12fab4be7d1e377fd1569b2b8"
     },
     {
       "path": "src/lib/mp4-audio-integrity.ts",
       "old": null,
-      "new": "5433161e08e72b51f7f1f32c5c27472ab6efb353"
+      "new": "ff21653b1017cbb2092ba4622e2dd6caa0d2aebb"
     },
     {
       "path": "src/lib/video-integrity.test.ts",
       "old": null,
-      "new": "8eca643d278f3182c43fe6eef639960f021aa120"
+      "new": "d9bd5f5f64477d05f057e9c0c2ed9577ffebc7b7"
     },
     {
       "path": "src/lib/video-integrity.ts",
       "old": null,
-      "new": "39c1b9da1dabbb03fea72306dfb1f6e7aaa72700"
+      "new": "484dc101b728f0c16cd6e563a2333df85263c1b9"
     },
     {
       "path": "src/lib/video-sync.ts",
       "old": null,
-      "new": "e762bff15a25146bf17f2b69da831e61468ec350"
+      "new": "861b8ee11ce8be411ac2a07d31b1ff611bbf76f1"
     },
     {
       "path": "src/lib/webm-audio-integrity.ts",
       "old": null,
-      "new": "299d1dc1ebbeb3128b8df01c4b07f230fb83bbdb"
+      "new": "4bfba86aef58ab340d6d2fa9d955124d71cfa4a4"
     }
   ],
   "testFiles": [
@@ -784,8 +784,8 @@
       "title": "Suíte automatizada",
       "acceptance": "Executar scripts reais de testes, lint, tipos e build quando disponíveis; registrar comandos, totais e falhas.",
       "state": "Bloqueado",
-      "evidence": "R-0024 CI 48585719947: 166/166, tipos/build 0; lint 649 erros",
-      "missing": "Conferir formatação, lint e cache PWA; repetir CI do SHA final."
+      "evidence": "R-0024 166/166 no SHA anterior; R-0025 formatação verificada",
+      "missing": "Apurar CI 48589888152, lint residual e PWA."
     },
     {
       "id": "H09",
@@ -805,9 +805,17 @@
     }
   ],
   "approved": 0,
-  "fullSuiteExecuted": true,
+  "fullSuiteExecuted": false,
   "fullSuiteApproved": false,
   "ciRun": {
+    "id": 48589888152,
+    "workflowCommit": "80f22b63503fd753dedda060cec0c9b83f89471f",
+    "candidate": "ba880ebe4d54a1dbf3d89827561723d3642ff403",
+    "status": "in_progress",
+    "conclusion": null,
+    "resultsReviewed": false
+  },
+  "previousCiRun": {
     "id": 48585719947,
     "candidate": "4f9277a6128461dbdf4cb95588f06c261ce13dcd",
     "resultsReviewed": true,
@@ -836,29 +844,11 @@
     "formatPreview": {
       "id": 48588890050,
       "workflowCommit": "85240ba652d2b00e65138fd44d37c47d8471c66f",
-      "status": "in_progress",
-      "applied": false
-    }
-  },
-  "previousCiRun": {
-    "candidate": {
-      "passed": 164,
-      "failed": 1,
-      "types": 0,
-      "lint": 1,
-      "build": 0,
-      "lintErrors": 651,
-      "lintWarnings": 18
-    },
-    "id": 48584106264,
-    "original": {
-      "passed": 141,
-      "failed": 0,
-      "types": 0,
-      "lint": 1,
-      "build": 0,
-      "lintErrors": 312,
-      "lintWarnings": 18
+      "status": "completed",
+      "applied": true,
+      "conclusion": "success",
+      "filesVerified": 22,
+      "filesChanged": 21
     }
   }
 }

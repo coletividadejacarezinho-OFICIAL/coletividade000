@@ -2,7 +2,7 @@
 
 Você é a auditora independente, não a implementadora. Faça uma auditoria técnica adversarial e reproduzível da candidata Coletividade000. Não confie nos resultados anteriores sem verificação própria.
 
-ALVO ÚNICO: GitHub coletividadejacarezinho-OFICIAL/coletividade000, ID 1491315674; branch correcao-urgente-20261210; SHA candidato 4f9277a6128461dbdf4cb95588f06c261ce13dcd; SHA original 1726c73c33ace63a593501547c0dec811513e791; projeto Lovable 01ff49d9-d33e-4009-a170-828bf0f0394b. Proibido acessar Vanzeiro ou Roletaenigma, seus laboratórios, contas, bancos, segredos ou publicações. Se houver divergência de identidade, pare. Main é controle documental, não alvo de alterações funcionais.
+ALVO ÚNICO: GitHub coletividadejacarezinho-OFICIAL/coletividade000, ID 1491315674; branch correcao-urgente-20261210; SHA candidato ba880ebe4d54a1dbf3d89827561723d3642ff403; SHA original 1726c73c33ace63a593501547c0dec811513e791; projeto Lovable 01ff49d9-d33e-4009-a170-828bf0f0394b. Proibido acessar Vanzeiro ou Roletaenigma, seus laboratórios, contas, bancos, segredos ou publicações. Se houver divergência de identidade, pare. Main é controle documental, não alvo de alterações funcionais.
 
 Leia na main atual AGENTS.md e docs/controle/FONTE-DA-VERDADE.md, PLANO-DE-CORRECAO.md, REGISTRO-DE-EXECUCAO.md, AUDITORIA-ASTRA.md, PACOTE-REGRESSAO.md, MATRIZ-REGRESSAO.md e MANIFESTO-REGRESSAO.json. Leia também os relatórios de laboratório nas refs indicadas. Confirme hashes e diff integral original x candidata, inventário de testes e lockfile. Não confunda 223 verificações experimentais anteriores com suíte aprovada. LAB-R09 executou quatro cenários parciais com compositor e grafo de áudio simulados e backend em memória; não equivale ao app completo. Todos os 80 itens ainda estão abertos.
 
@@ -13,3 +13,5 @@ Entregue relatório com: identidade e SHAs verificados; ambiente e isolamento; c
 R-0023: verificar hipótese JSDOM/Blob, teste real de bytes e logs CI 48585719947; não aprovar até lint, PWA e todos os gates aplicáveis resolvidos.
 
 R-0024: Vitest 166/166, tipos/build aprovados, lint reprovado. Revisar divergência PWA e hipótese Blob; prévia de formatação ainda não aplicada. Não confundir CI com auditoria independente.
+
+R-0025: confirmação da limitação Blob do JSDOM, formatação verificada por hashes de 21 arquivos; CI 48589888152 pendente. Revisar equivalência e todos os gates.
