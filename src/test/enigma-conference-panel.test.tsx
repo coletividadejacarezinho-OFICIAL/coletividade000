@@ -125,3 +125,12 @@ it("arquivo lido após desmontar não grava agenda",async()=>{
   expect(loadAgenda("teste-ficticio").names).toEqual({});expect(confirm).not.toHaveBeenCalled();
  }finally{confirm.mockRestore();}
 });
+
+it("cadastro de administradores persiste por conta e não inclui números no relatório",()=>{
+ const view=open();
+ fireEvent.change(screen.getByLabelText("Telefones dos administradores, um por linha"),{target:{value:"(43) 90000-0012\n+55 43 90000-0013"}});
+ fireEvent.click(screen.getByRole("button",{name:"Salvar administradores neste aparelho"}));
+ expect(localStorage.getItem("roleta-coletividade:ep-c-alias:teste-ficticio")).toContain("phone:5543900000012");
+ view.unmount();open();
+ expect((screen.getByLabelText("Telefones dos administradores, um por linha") as HTMLTextAreaElement).value).toBe("43900000012\n43900000013");
+});
