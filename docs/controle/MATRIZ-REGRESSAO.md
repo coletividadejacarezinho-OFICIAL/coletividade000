@@ -85,8 +85,8 @@ Data 10/12/2026. Candidata de referência ba880ebe4d54a1dbf3d89827561723d3642ff4
 | H04 | Bloqueio de tela | Pendente | Sem bloqueio físico | Testar lock, wake lock e retomada. |
 | H05 | Economia de bateria | Pendente | Sem economia de bateria | Testar restrições e captura longa. |
 | H06 | Perda de internet | Parcial | LAB-V05 | Rede real isolada e reconexão, fila/resultados. |
-| H07 | Atualização segura | Pendente | Sem regressão PWA integral | Verificar worker durante giro/gravação/salvamento. |
-| H08 | Suíte automatizada | Bloqueado | R-0024 166/166 no SHA anterior; R-0025 formatação verificada | Apurar CI 48589888152, lint residual e PWA. |
+| H07 | Atualização segura | Pendente | R-0026: divergência entre saída do build e precache; experimento CI 48593213766 | Apurar experimento, confirmar cache e atualização segura em aparelho. |
+| H08 | Suíte automatizada | Bloqueado | R-0026 CI 48589888152: 166/166, tipos/build 0, lint 294 erros preexistentes | Tratar lint residual e PWA; validar SHA final. Lint global não aprovado. |
 | H09 | Atualização sem perda | Bloqueado | Backup/ambiente/versão pendentes | Comparação fictícia antes/depois. |
 | H10 | Reversão | Parcial | F0-PREPARACAO; árvore original verificada | Confirmar build publicado e reversão ensaiada sem produção. |
 

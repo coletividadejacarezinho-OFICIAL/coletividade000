@@ -776,16 +776,16 @@
       "title": "Atualização segura",
       "acceptance": "Worker não ativa durante giro, gravação ou salvamento; nenhuma limpeza de sessão/dados.",
       "state": "Pendente",
-      "evidence": "Sem regressão PWA integral",
-      "missing": "Verificar worker durante giro/gravação/salvamento."
+      "evidence": "R-0026: divergência entre saída do build e precache; experimento CI 48593213766",
+      "missing": "Apurar experimento, confirmar cache e atualização segura em aparelho."
     },
     {
       "id": "H08",
       "title": "Suíte automatizada",
       "acceptance": "Executar scripts reais de testes, lint, tipos e build quando disponíveis; registrar comandos, totais e falhas.",
       "state": "Bloqueado",
-      "evidence": "R-0024 166/166 no SHA anterior; R-0025 formatação verificada",
-      "missing": "Apurar CI 48589888152, lint residual e PWA."
+      "evidence": "R-0026 CI 48589888152: 166/166, tipos/build 0, lint 294 erros preexistentes",
+      "missing": "Tratar lint residual e PWA; validar SHA final. Lint global não aprovado."
     },
     {
       "id": "H09",
@@ -805,15 +805,44 @@
     }
   ],
   "approved": 0,
-  "fullSuiteExecuted": false,
+  "fullSuiteExecuted": true,
   "fullSuiteApproved": false,
   "ciRun": {
     "id": 48589888152,
     "workflowCommit": "80f22b63503fd753dedda060cec0c9b83f89471f",
     "candidate": "ba880ebe4d54a1dbf3d89827561723d3642ff403",
-    "status": "in_progress",
-    "conclusion": null,
-    "resultsReviewed": false
+    "status": "completed",
+    "conclusion": "failure",
+    "resultsReviewed": true,
+    "original": {
+      "passed": 141,
+      "failed": 0,
+      "types": 0,
+      "build": 0,
+      "blobApi": 0,
+      "lint": 1,
+      "lintErrors": 312,
+      "lintWarnings": 18
+    },
+    "candidateResults": {
+      "passed": 166,
+      "failed": 0,
+      "types": 0,
+      "build": 0,
+      "blobApi": 0,
+      "lint": 1,
+      "lintErrors": 294,
+      "lintWarnings": 18,
+      "lintGenerated": 277,
+      "lintOtherFormatting": 15,
+      "lintBackupEscapes": 2
+    },
+    "pwaExperiment": {
+      "id": 48593213766,
+      "workflowCommit": "705be2bac259a614eda999785af720b05e82db24",
+      "status": "in_progress",
+      "applied": false
+    }
   },
   "previousCiRun": {
     "id": 48585719947,

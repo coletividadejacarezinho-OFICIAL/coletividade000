@@ -15,3 +15,5 @@ R-0023: verificar hipótese JSDOM/Blob, teste real de bytes e logs CI 4858571994
 R-0024: Vitest 166/166, tipos/build aprovados, lint reprovado. Revisar divergência PWA e hipótese Blob; prévia de formatação ainda não aplicada. Não confundir CI com auditoria independente.
 
 R-0025: confirmação da limitação Blob do JSDOM, formatação verificada por hashes de 21 arquivos; CI 48589888152 pendente. Revisar equivalência e todos os gates.
+
+R-0026: SHA atual 166/166 testes, tipos/build aprovados; lint global reprovado com 294 erros preexistentes, sem regressão por arquivo/regra/contagem. Investigar experimento PWA e não aceitar dispensa implícita.
