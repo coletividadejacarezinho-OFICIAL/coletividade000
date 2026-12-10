@@ -15,8 +15,8 @@ export const consultFiscalAi = createServerFn({method:"POST"})
   const key=process.env["LOVABLE_API_KEY"];
   const owner=process.env["EP_C_AI_ALLOWED_USER"];
   if(!enabled||!budgetConfirmed||!key||!owner||context.userId!==owner)return {status:"disabled"};
-  const access=await context.supabase.rpc("roleta_enter");
-  if(access.error||!access.data||typeof access.data!=="object"||(access.data as {allowed?:boolean}).allowed!==true)return {status:"disabled"};
+  const access=await context.supabase.rpc("roleta_can_use");
+  if(access.error||access.data!==true)return {status:"disabled"};
   const now=Date.now(),date=new Date(now).toISOString().slice(0,10);
   if(day!==date){day=date;count=0;}
   if(busy||now-lastCall<60000||count>=10)return {status:"limited"};
