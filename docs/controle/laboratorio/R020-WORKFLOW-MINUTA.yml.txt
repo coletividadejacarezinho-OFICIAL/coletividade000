@@ -1,0 +1,79 @@
+# MINUTA: não instalar/ativar antes da autorização do proprietário.
+name: Coletividade000 - regressao isolada R020
+on:
+  push:
+    branches: [laboratorio-regressao-20261210]
+    paths: ['.github/workflows/regressao-isolada.yml']
+permissions:
+  contents: read
+jobs:
+  regressao:
+    if: github.repository == 'coletividadejacarezinho-OFICIAL/coletividade000' && github.ref == 'refs/heads/laboratorio-regressao-20261210'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - alvo: original
+            sha: '1726c73c33ace63a593501547c0dec811513e791'
+          - alvo: candidata
+            sha: '093f83f146df072d2715291497cd461ec81217c7'
+    steps:
+      - name: Preparar e testar SHA fixo
+        shell: bash
+        env:
+          TARGET_SHA: ${{ matrix.sha }}
+          TARGET_NAME: ${{ matrix.alvo }}
+        run: |
+          set -euo pipefail
+          case "$TARGET_SHA" in
+            1726c73c33ace63a593501547c0dec811513e791|093f83f146df072d2715291497cd461ec81217c7) ;;
+            *) exit 2 ;;
+          esac
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          mkdir -p "$work/src" "$work/image"
+          git clone --no-checkout https://github.com/coletividadejacarezinho-OFICIAL/coletividade000.git "$work/git"
+          test "$(git -C "$work/git" rev-parse "$TARGET_SHA^{commit}")" = "$TARGET_SHA"
+          git -C "$work/git" archive "$TARGET_SHA" | tar --exclude='.env*' --exclude='*/.env*' -xf - -C "$work/src"
+          test -z "$(find "$work/src" -name '.env*' -print -quit)"
+          test -z "$(find "$work/src" -type l -print -quit)"
+          cd "$work/src"
+          sha256sum package.json bun.lock > "$work/locks.sha256"
+          echo "ALVO=$TARGET_NAME SHA=$TARGET_SHA"
+          cat > "$work/image/Dockerfile" <<'DOCKER'
+          FROM oven/bun:1.4.5 AS bun
+          FROM node:22.16.0-bookworm
+          COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+          DOCKER
+          docker build --network none -t coletividade000-r020 "$work/image"
+          docker image inspect --format '{{.Id}}' coletividade000-r020
+          common=(--rm --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp -e CI=true -v "$work/src:/app:rw" -w /app)
+          docker run "${common[@]}" --network none coletividade000-r020 bash -ec 'node --version; bun --version; test "$(bun --version)" = 1.4.5'
+          # Apenas a instalação de dependências usa rede; nenhum script de pacote é autorizado.
+          docker run "${common[@]}" --network bridge coletividade000-r020 bun install --frozen-lockfile --ignore-scripts
+          sha256sum -c "$work/locks.sha256"
+          # Sem rede, sem .env real, sem token, sem acesso ao Docker do host.
+          docker run "${common[@]}" --network none \
+            -e VITE_SUPABASE_URL=http://127.0.0.1:54321 \
+            -e VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_laboratorio_ficticio \
+            -e SUPABASE_URL=http://127.0.0.1:54321 \
+            -e SUPABASE_PUBLISHABLE_KEY=sb_publishable_laboratorio_ficticio \
+            coletividade000-r020 bash -c '
+              set -u
+              failed=0
+              check() {
+                name=$1; shift
+                echo "=== $name ==="
+                "$@"; code=$?
+                echo "RESULT $name EXIT=$code"
+                if [ "$code" -ne 0 ]; then failed=1; fi
+              }
+              check vitest bun run test
+              check types ./node_modules/.bin/tsc --noEmit
+              check lint bun run lint
+              check build bun run build
+              exit "$failed"
+            '
+          sha256sum -c "$work/locks.sha256"
