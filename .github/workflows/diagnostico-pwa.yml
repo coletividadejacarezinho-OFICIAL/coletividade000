@@ -1,0 +1,100 @@
+# R-0026: experimento de saída PWA em cópia descartável; não alterar candidata.
+name: Coletividade000 - diagnostico PWA R026
+on:
+  push:
+    branches: [laboratorio-regressao-20261210]
+    paths: ['.github/workflows/diagnostico-pwa.yml']
+permissions:
+  contents: read
+jobs:
+  regressao:
+    if: github.repository == 'coletividadejacarezinho-OFICIAL/coletividade000' && github.ref == 'refs/heads/laboratorio-regressao-20261210'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - alvo: candidata
+            sha: 'ba880ebe4d54a1dbf3d89827561723d3642ff403'
+    steps:
+      - name: Preparar e testar SHA fixo
+        shell: bash
+        env:
+          TARGET_SHA: ${{ matrix.sha }}
+          TARGET_NAME: ${{ matrix.alvo }}
+        run: |
+          set -euo pipefail
+          case "$TARGET_SHA" in
+            1726c73c33ace63a593501547c0dec811513e791|ba880ebe4d54a1dbf3d89827561723d3642ff403) ;;
+            *) exit 2 ;;
+          esac
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          mkdir -p "$work/src" "$work/image"
+          git clone --no-checkout https://github.com/coletividadejacarezinho-OFICIAL/coletividade000.git "$work/git"
+          test "$(git -C "$work/git" rev-parse "$TARGET_SHA^{commit}")" = "$TARGET_SHA"
+          git -C "$work/git" archive "$TARGET_SHA" | tar --exclude='.env*' --exclude='*/.env*' -xf - -C "$work/src"
+          test -z "$(find "$work/src" -name '.env*' -print -quit)"
+          test -z "$(find "$work/src" -type l -print -quit)"
+          cd "$work/src"
+          sha256sum package.json bun.lock > "$work/locks.sha256"
+          echo "ALVO=$TARGET_NAME SHA=$TARGET_SHA"
+          cat > "$work/image/Dockerfile" <<'DOCKER'
+          FROM oven/bun:1.4.5 AS bun
+          FROM node:22.16.0-bookworm
+          COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+          DOCKER
+          docker build --network none -t coletividade000-r020 "$work/image"
+          docker image inspect --format '{{.Id}}' coletividade000-r020
+          common=(--rm --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp -e CI=true -v "$work/src:/app:rw" -w /app)
+          docker run "${common[@]}" --network none coletividade000-r020 bash -ec 'node --version; bun --version; test "$(bun --version)" = 1.4.5'
+          # Apenas a instalação de dependências usa rede; nenhum script de pacote é autorizado.
+          docker run "${common[@]}" --network bridge coletividade000-r020 bun install --frozen-lockfile --ignore-scripts
+          sha256sum -c "$work/locks.sha256"
+          # Instrumento local: emitir somente contagens e estado do cache.
+          cat > "$work/src/.r026-inspect.mjs" <<'JS'
+          import fs from "node:fs";
+          import path from "node:path";
+          const walk = dir => fs.existsSync(dir) ? fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):[path.join(dir,e.name)]) : [];
+          const label=process.argv[2];
+          for(const dir of ["dist/client",".output/public"]){
+            const files=walk(dir);
+            const sw=path.join(dir,"sw.js");
+            const assets=files.filter(p=>/\.(js|css|png|webp|svg|woff2|webmanifest|ico)$/i.test(p)&&!/(^|\/)(sw\.js|workbox-[^/]+\.js)$/.test(p));
+            const hasWorker=fs.existsSync(sw);
+            const src=hasWorker?fs.readFileSync(sw,"utf8"):"";
+            const matches=[...src.matchAll(/\burl\s*:\s*["']([^"']+)["']/g)].map(m=>m[1]);
+            const urls=[...new Set(matches)];
+            const cached=assets.filter(p=>urls.includes(path.relative(dir,p))||urls.includes("/"+path.relative(dir,p)));
+            console.log("R026_PWA "+JSON.stringify({label,dir,files:files.length,assets:assets.length,hasWorker,workerBytes:src.length,precacheUrls:urls.length,matchingAssets:cached.length,rootEntry:urls.includes("/"),workerDependencies:files.filter(p=>/workbox-[^/]+\.js$/.test(p)).length}));
+          }
+          JS
+          cat > "$work/src/.r026-alternate.mjs" <<'JS'
+          import fs from "node:fs";
+          const p="vite.config.ts",s=fs.readFileSync(p,"utf8");
+          const a='outDir: "dist/client",';
+          if(s.split(a).length!==2)throw Error("unexpected-config");
+          fs.writeFileSync(p,s.replace(a,'outDir: ".output/public",'));
+          JS
+          docker run "${common[@]}" --network none \
+            -e VITE_SUPABASE_URL=http://127.0.0.1:54321 \
+            -e VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_laboratorio_ficticio \
+            -e SUPABASE_URL=http://127.0.0.1:54321 \
+            -e SUPABASE_PUBLISHABLE_KEY=sb_publishable_laboratorio_ficticio \
+            coletividade000-r020 bash -ec '
+              bun run build
+              node .r026-inspect.mjs original-config
+              cp vite.config.ts /tmp/r026-vite-original.ts
+              node .r026-alternate.mjs
+              rm -rf -- dist .output .wrangler
+              set +e
+              bun run build
+              status=$?
+              set -e
+              echo "R026_ALTERNATE_BUILD_EXIT=$status"
+              node .r026-inspect.mjs alternate-outdir
+              cp /tmp/r026-vite-original.ts vite.config.ts
+              test "$status" = 0
+            '
+          sha256sum -c "$work/locks.sha256"
