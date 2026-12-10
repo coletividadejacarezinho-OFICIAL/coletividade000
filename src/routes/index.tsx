@@ -582,7 +582,7 @@ function RoletaPage() {
                       src={merchant.logo}
                       onError={() => setFailedMerchantLogo(merchant.logo)}
                       alt={`Logo de ${merchant.name}`}
-                      className="h-full w-full rounded-full bg-cream object-contain p-[0.9cqh]"
+                      className="block h-full w-full rounded-full bg-cream object-cover object-center"
                     />
                   </span>
                 ) : (
