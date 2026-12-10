@@ -70,7 +70,7 @@ function normalizePtHeader(line:string):string {
 function isGroupNotice(body:string):boolean {
  const b=normalized(body);
  return system.test(body)||/^(?:as mensagens e ligacoes sao protegidas\b|voce criou este grupo\b|todos os membros podem convidar\b|agora somente admins podem editar\b)/.test(b)||
- /^[^:\n]+ (?:entrou usando o link do grupo|deseja entrar no grupo|foi adicionado\(a\)|foram adicionados\(as\)|saiu|fixou uma mensagem|mudou de numero de telefone(?:\..*)?|(?:ativou|desativou) as mensagens temporarias(?:\..*)?)[.!]?$/.test(b)||
+ /^[^:\n]+ (?:entrou usando o link do grupo|deseja entrar no grupo|foi adicionado\(a\)|foram adicionados\(as\)|saiu|fixou uma mensagem|mudou de numero de telefone(?:\..*)?|(?:ativou|desativou) as mensagens temporarias(?:\..*)?|atualizou a duracao das mensagens temporarias(?:\..*)?)[.!]?$/.test(b)||
  /^[^:\n]+ (?:pediu para adicionar|adicionou|removeu) [^:\n]+[.!]?$/.test(b)||
  /^[^:\n]+ mudou (?:a descricao|a imagem|o nome) do grupo(?:\..*)?$/.test(b);
 }
