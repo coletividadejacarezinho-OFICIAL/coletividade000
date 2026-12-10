@@ -1,0 +1,179 @@
+// EP-C etapa 1: motor puro, sem rede, armazenamento, IA ou acesso ao sorteio.
+export const MAX_CHAT_CHARS = 8_000_000;
+export const MAX_CHAT_LINES = 100_000;
+export type Precision = "minute" | "second";
+export interface Message {
+  id: number; date: string; time: string; at: number; precision: Precision;
+  author: string; text: string;
+}
+export interface Chat {
+  messages: Message[]; first: number | null; last: number | null;
+  issues: string[]; systemCount: number;
+}
+export type Category = "correct" | "wrong" | "repeat" | "violation" | "outside" | "review";
+export interface Rules {
+  date: string; start: string; end: string;
+  correct: string; alternatives?: string[];
+  acceptedAliases?: string[];
+  // Optional bounded context, in minutes either side of the round. Default zero.
+  contextMinutes?: number;
+  endMinute?: "review" | "include" | "exclude";
+  // Organizer-confirmed distinct identifiers / collisions, never inferred by similarity.
+  ambiguousAuthors?: string[];
+  confirmedAliases?: Record<string, string>;
+  coverageConfirmed?: boolean;
+  identityConfirmed?: boolean;
+}
+export interface Evidence { message: Message; kind: "correct" | "wrong" | "uncertain" | "deleted" | "edited" | "boundary"; }
+export interface Person { key: string; label: string; phone: boolean; category: Category; evidence: Evidence[]; reason: string; }
+export interface Result {
+  people: Person[]; counts: Record<Category, number>; issues: string[];
+  ready: boolean; first: number | null; last: number | null;
+}
+const clean = (s: string) => s.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "").trim();
+const normalized = (s: string) => clean(s).normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR").replace(/\s+/g," ");
+const pad = (n:number) => String(n).padStart(2,"0");
+function stamp(y:number,m:number,d:number,h:number,min:number,sec:number) {
+  if (y<2000 || y>2099 || m<1 || m>12 || d<1 || d>31 || h<0 || h>23 || min<0 || min>59 || sec<0 || sec>59) return null;
+  const t=Date.UTC(y,m-1,d,h,min,sec);
+  const check=new Date(t);
+  return check.getUTCDate()===d && check.getUTCMonth()===m-1 ? t : null;
+}
+function configStamp(date:string,time:string) {
+  const d=/^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  const t=/^(\d{2}):(\d{2})$/.exec(time);
+  if(!d || !t) return null;
+  return stamp(+d[1]!,+d[2]!,+d[3]!,+t[1]!,+t[2]!,0);
+}
+// Android pt-BR and iOS bracketed day/month/year. Explicit DMY, 24h or AM/PM.
+const header=/^(?:\[(\d{1,2})[\/.](\d{1,2})[\/.](\d{2}|\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?\]\s*|(\d{1,2})[\/.](\d{1,2})[\/.](\d{2}|\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?\s+[-–]\s+)(.*)$/i;
+const system=/^(?:as mensagens e as chamadas|messages and calls|voc[eê] (?:entrou|saiu|adicionou|alterou)|.+ (?:entrou no grupo|saiu do grupo|adicionou .+|mudou (?:a imagem|o nome)|alterou (?:a imagem|o nome)))[.!]?$/i;
+export function parseChat(raw:string): Chat {
+  const chat:Chat={messages:[],first:null,last:null,issues:[],systemCount:0};
+  if(raw.length>MAX_CHAT_CHARS){chat.issues.push("Arquivo excede o limite local de 8 milhões de caracteres.");return chat;}
+  const lines=raw.replace(/\r\n?/g,"\n").split("\n");
+  if(lines.length>MAX_CHAT_LINES){chat.issues.push("Arquivo excede o limite de linhas.");return chat;}
+  let previous:Message|undefined; let lastAt:number|null=null;
+  let bad=0, orphan=0, unordered=0;
+  for(let i=0;i<lines.length;i++){
+    const line=clean(lines[i]!);
+    if(!line) continue;
+    const h=header.exec(line);
+    if(!h){
+      // A timestamp-looking line must not silently become part of an answer.
+      if(/^\[?\d{1,4}[\/.-]\d{1,2}[\/.-]\d{1,4}/.test(line)){bad++;previous=undefined;}
+      else if(previous) previous.text+="\n"+line;
+      else orphan++;
+      continue;
+    }
+    const g=h[1]?1:8;
+    const d=+h[g]!, m=+h[g+1]!, yy=h[g+2]!, y=yy.length===2?2000+Number(yy):Number(yy);
+    let hour=+h[g+3]!; const min=+h[g+4]!, sec=h[g+5]===undefined?0:+h[g+5]!;
+    const ap=h[g+6]?.toUpperCase();
+    if(ap){if(hour<1||hour>12){bad++;previous=undefined;continue;} hour=hour%12+(ap==="PM"?12:0);}
+    const at=stamp(y,m,d,hour,min,sec);
+    if(at===null){bad++;previous=undefined;continue;}
+    if(lastAt!==null&&at<lastAt) unordered++;
+    lastAt=at; chat.first=chat.first===null?at:Math.min(chat.first,at);chat.last=chat.last===null?at:Math.max(chat.last,at);
+    const body=h[15]!;
+    previous=undefined;
+    if(system.test(body)){chat.systemCount++;continue;}
+    const colon=body.indexOf(": ");
+    if(colon<=0){chat.systemCount++;continue;}
+    const author=clean(body.slice(0,colon));
+    if(!author||author.length>160){bad++;continue;}
+    previous={id:i+1,date:y+"-"+pad(m)+"-"+pad(d),time:pad(hour)+":"+pad(min)+(h[g+5]!==undefined?":"+pad(sec):""),at,precision:h[g+5]===undefined?"minute":"second",author,text:clean(body.slice(colon+2))};
+    chat.messages.push(previous);
+  }
+  if(bad) chat.issues.push(bad+" linhas com data/formato inválido.");
+  if(orphan) chat.issues.push(orphan+" linhas sem mensagem identificável.");
+  if(unordered) chat.issues.push("Ordem de horários inconsistente; confira o arquivo.");
+  if(!chat.messages.length) chat.issues.push("Nenhuma mensagem de participante reconhecida.");
+  return chat;
+}
+export function identity(author:string): {key:string;label:string;phone:boolean} {
+  const a=clean(author).replace(/\s+/g," ");
+  // Only format actual phone-shaped strings; never infer missing country/area code.
+  const digits=a.replace(/\D/g,"");
+  if(/^\+?[\d ().-]+$/.test(a)&&digits.length>=10&&digits.length<=15)
+    return {key:"phone:"+digits,label:"Número final "+digits.slice(-4),phone:true};
+  // Preserve case and accents of author to avoid joining similar names.
+  return {key:"name:"+a,label:a,phone:false};
+}
+const ignored=/^(?:obrigad[oa](?: pessoal)?|valeu|boa sorte(?: a todos)?|boa noite|bom dia|boa tarde|parabens|kkkk+|ok|<midia oculta>|<media omitted>|arquivo de midia oculto|imagem ocultada|figurinha omitida)[.!]*$/;
+function answerForm(s:string) {
+  return normalized(s).replace(/^(?:resposta\s*[:=-]\s*|(?:letra|alternativa|opcao|numero)\s+)/,"").replace(/[.!]$/,"").trim();
+}
+function classifyText(text:string, correct:Set<string>, options:Set<string>): Evidence["kind"] | null {
+  const s=normalized(text);
+  if(/^(?:<)?(?:esta mensagem foi apagada|mensagem apagada|this message was deleted|voce apagou esta mensagem)(?:>)?[.!]?$/.test(s))return "deleted";
+  if(/(?:<mensagem editada>|<this message was edited>|\(mensagem editada\))\s*$/.test(s))return "edited";
+  if(!s || ignored.test(s))return null;
+  const a=answerForm(s);
+  if(correct.has(a))return "correct";
+  if(options.has(a)||/^[a-z]$|^\d+$/.test(a))return "wrong";
+  return "uncertain";
+}
+export function analyze(chat:Chat, rules:Rules): Result {
+  const issues=[...chat.issues];
+  const counts:Record<Category,number>={correct:0,wrong:0,repeat:0,violation:0,outside:0,review:0};
+  const start=configStamp(rules.date,rules.start),end=configStamp(rules.date,rules.end);
+  const correct=new Set([rules.correct,...(rules.acceptedAliases??[])].map(answerForm).filter(Boolean));
+  const options=new Set((rules.alternatives??[]).map(answerForm).filter(Boolean));
+  const finish=(people:Person[]):Result=>({people,counts,issues,ready:issues.length===0&&counts.review===0&&counts.correct<=200,first:chat.first,last:chat.last});
+  if(start===null||end===null||end<=start||!answerForm(rules.correct)||correct.size===0){issues.push("Informe data, intervalo e resposta válidos.");return finish([]);}
+  const context=rules.contextMinutes??0;
+  if(!Number.isInteger(context)||context<0||context>60){issues.push("Contexto deve estar entre 0 e 60 minutos.");return finish([]);}
+  if(chat.first===null||chat.last===null||chat.first>start||chat.last<end){
+    if(!rules.coverageConfirmed)issues.push("Cobertura do período não comprovada; confira o histórico original.");
+  }
+  if(!rules.identityConfirmed)issues.push("Confirme identidades, homônimos e números antes de finalizar.");
+  const ambiguous=new Set(rules.ambiguousAuthors??[]);
+  const groups=new Map<string,{person:Person;inside:Evidence[];outside:Evidence[];ambiguous:boolean}>();
+  for(const m of chat.messages){
+    if(m.at<start-context*60000||m.at>end+Math.max(context*60000,59999))continue;
+    const kind=classifyText(m.text,correct,options);
+    if(!kind)continue;
+    const raw=identity(m.author);
+    const alias=rules.confirmedAliases && Object.prototype.hasOwnProperty.call(rules.confirmedAliases,raw.key)?rules.confirmedAliases[raw.key]:undefined;
+    const key=alias?"confirmed:"+alias:raw.key;
+    const p=groups.get(key)??{person:{...raw,key,label:alias??raw.label,category:"review",reason:"",evidence:[]},inside:[],outside:[],ambiguous:false};
+    p.ambiguous ||= ambiguous.has(raw.key)||ambiguous.has(m.author);
+    const boundary=m.at===end&&m.precision==="minute"&&(rules.endMinute??"review")==="review";
+    const inTime=m.at>=start&&(m.at<end||(m.at===end&&m.precision==="second")||(m.at===end&&m.precision==="minute"&&rules.endMinute==="include"));
+    const ev:Evidence={message:m,kind:boundary?"boundary":kind};
+    if(boundary||inTime)p.inside.push(ev);
+    else if(context>0 && m.at<=end+context*60000)p.outside.push(ev);
+    groups.set(key,p);
+  }
+  const people:Person[]=[];
+  for(const {person:p,inside,outside,ambiguous:amb} of groups.values()){
+    if(!inside.length&&!outside.length)continue;
+    p.evidence=[...inside,...outside].sort((a,b)=>a.message.id-b.message.id);
+    const attempts=inside.filter(e=>e.kind==="correct"||e.kind==="wrong");
+    const uncertain=inside.some(e=>["uncertain","boundary","deleted","edited"].includes(e.kind));
+    // A deletion/edit marker alone is not proof it was an answer.
+    // Edited message whose retained content is an explicit answer is attributable evidence.
+    const confirmedEdit=inside.some(e=>e.kind==="edited"&&["correct","wrong"].includes(classifyText(e.message.text.replace(/(?:<mensagem editada>|<this message was edited>|\(mensagem editada\))\s*$/i,""),correct,options)??""));
+    if(amb){p.category="review";p.reason="Identidade ambígua";}
+    else if(confirmedEdit){p.category="violation";p.reason="Resposta com edição identificável";}
+    else if(attempts.length>=2){p.category="repeat";p.reason="Mais de uma resposta identificável";}
+    else if(uncertain){p.category="review";p.reason="Resposta, horário ou exclusão/edição exige conferência";}
+    else if(attempts.length===1){p.category=attempts[0]!.kind==="correct"?"correct":"wrong";p.reason=p.category==="correct"?"Única resposta correta":"Resposta incorreta";}
+    else if(outside.some(e=>e.kind==="correct"||e.kind==="wrong")){p.category="outside";p.reason="Resposta identificável fora do horário";}
+    else {p.category="review";p.reason="Contexto fora do horário ambíguo";}
+    counts[p.category]++;people.push(p);
+  }
+  if(counts.correct>200)issues.push("Mais de 200 classificados: transferência integral bloqueada.");
+  return finish(people);
+}
+// Manual decision is explicit and evidence-linked; no data is written to the draw.
+export function review(result:Result,key:string,category:Exclude<Category,"review">,reason:string):Result {
+  if(!reason.trim()||!result.people.some(p=>p.key===key))throw Error("Decisão precisa de participante e motivo.");
+  const people=result.people.map(p=>p.key===key?{...p,category,reason:"Revisão manual: "+reason.trim()}:p);
+  const counts={correct:0,wrong:0,repeat:0,violation:0,outside:0,review:0};
+  for(const p of people)counts[p.category]++;
+  const issues=result.issues.filter(i=>i!=="Mais de 200 classificados: transferência integral bloqueada.");
+  if(counts.correct>200)issues.push("Mais de 200 classificados: transferência integral bloqueada.");
+  return {...result,people,counts,issues,ready:issues.length===0&&counts.review===0&&counts.correct<=200};
+}
