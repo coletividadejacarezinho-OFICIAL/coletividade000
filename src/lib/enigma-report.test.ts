@@ -29,3 +29,26 @@ it("preliminar separa pendências, não as importa nem anuncia resultado definit
 });
 
 it("auditoria rejeita relatório que marca pendência como definitivo ou contagem incoerente",()=>{const r=result();const doc={date:"2026-12-10",start:"19:00",end:"19:30",correct:"B",result:r};expect(()=>reportText({...doc,result:{...r,counts:{...r.counts,review:1}}})).toThrow();expect(()=>reportText({...doc,result:{...r,ready:false}})).toThrow();});
+
+it("ensaio integrado de 100 pessoas: sete categorias, relatório e transferência",()=>{
+ const rows=["10/12/2026 19:00 - Organização: Boa noite"];
+ for(let i=1;i<=100;i++){
+  const person="Pessoa Fictícia "+String(i).padStart(3,"0");
+  const add=(body:string)=>rows.push("10/12/2026 19:10 - "+person+": "+body);
+  if(i<=55)add("B");
+  else if(i<=75)add("A");
+  else if(i<=90){add("A");add("B");}
+  else if(i<=95)add("B <Mensagem editada>");
+  else add("Esta mensagem foi apagada");
+ }
+ rows.push("10/12/2026 19:30 - Organização: Obrigado");
+ const result=analyze(parseChat(rows.join("\n")),{date:"2026-12-10",start:"19:00",end:"19:30",correct:"B"});
+ expect(result.ready).toBe(true);
+ expect(result.counts).toEqual({correct:55,wrong:20,repeat:15,violation:5,unverifiable:5,outside:0,review:0});
+ expect(result.people).toHaveLength(100);
+ const plan=transferPlan({names:[]},result);
+ expect(plan.names).toEqual(Array.from({length:55},(_,i)=>"Pessoa Fictícia "+String(i+1).padStart(3,"0")));
+ expect(transferPlan({names:plan.names},result).added).toBe(0);
+ const report=reportText({date:"2026-12-10",start:"19:00",end:"19:30",correct:"B",result});
+ expect(report).toContain("Classificados: 55");expect(report).toContain("Sem resposta verificável: 5");expect(report).not.toContain("Pessoa Fictícia");
+});
