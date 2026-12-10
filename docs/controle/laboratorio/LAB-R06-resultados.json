@@ -1,0 +1,104 @@
+{
+  "base": "b1fa1f602b1e1a7b9bb48ad7dd0ceb489fe2531b",
+  "blob": "5433161e08e72b51f7f1f32c5c27472ab6efb353",
+  "passed": 12,
+  "total": 12,
+  "cases": [
+    {
+      "name": "native",
+      "expected": "verified",
+      "status": "verified",
+      "packets": 991,
+      "maxGapMs": 84.14583333333394,
+      "pass": true
+    },
+    {
+      "name": "remux",
+      "expected": "verified",
+      "status": "verified",
+      "packets": 991,
+      "maxGapMs": 84.14583333333394,
+      "pass": true
+    },
+    {
+      "name": "gap",
+      "expected": "discontinuous",
+      "status": "discontinuous",
+      "packets": 2475,
+      "maxGapMs": 9952.583333333332,
+      "pass": true
+    },
+    {
+      "name": "missing",
+      "expected": "missing",
+      "status": "missing",
+      "packets": 0,
+      "maxGapMs": 0,
+      "pass": true
+    },
+    {
+      "name": "noaudio intentional",
+      "expected": "not-required",
+      "status": "not-required",
+      "packets": 0,
+      "maxGapMs": 0,
+      "pass": true
+    },
+    {
+      "name": "silence",
+      "expected": "verified",
+      "status": "verified",
+      "packets": 3001,
+      "maxGapMs": 0,
+      "pass": true
+    },
+    {
+      "name": "unknown",
+      "expected": "unverified",
+      "status": "unverified",
+      "packets": 0,
+      "maxGapMs": 0,
+      "pass": true
+    },
+    {
+      "name": "truncated",
+      "expected": "unverified",
+      "status": "unverified",
+      "packets": 0,
+      "maxGapMs": 0,
+      "pass": true
+    },
+    {
+      "name": "wrong duration",
+      "expected": "discontinuous",
+      "status": "discontinuous",
+      "packets": 991,
+      "maxGapMs": 84.14583333333394,
+      "pass": true
+    },
+    {
+      "name": "AAC",
+      "expected": "verified",
+      "status": "verified",
+      "packets": 2785,
+      "maxGapMs": 84.14583333333394,
+      "pass": true
+    },
+    {
+      "name": "AAC gap",
+      "expected": "discontinuous",
+      "status": "discontinuous",
+      "packets": 2320,
+      "maxGapMs": 9990.604166666668,
+      "pass": true
+    },
+    {
+      "name": "flat AAC",
+      "expected": "unverified",
+      "status": "unverified",
+      "packets": 0,
+      "maxGapMs": 0,
+      "pass": true
+    }
+  ]
+}
