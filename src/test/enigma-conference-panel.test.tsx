@@ -1,0 +1,34 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, it } from "vitest";
+import { EnigmaConferencePanel } from "@/components/app/EnigmaConferencePanel";
+afterEach(()=>{cleanup();localStorage.clear();});
+const open=()=>render(<EnigmaConferencePanel scope="teste-ficticio" onClose={()=>{}}/>);
+const analyze=()=>fireEvent.click(screen.getByRole("button",{name:"Analisar respostas"}));
+it("tutorial e exemplo funcionam sem rede ou IA",()=>{
+  open();
+  expect(screen.getByText("Como usar — passo a passo")).toBeInTheDocument();
+  expect(screen.getByRole("button",{name:"Consultar IA (não ativada)"})).toBeDisabled();
+  expect(screen.getByRole("button",{name:"Analisar respostas"})).toBeDisabled();
+  fireEvent.click(screen.getByRole("button",{name:"Experimentar com exemplo fictício"}));
+  analyze();
+  expect(screen.getByText(/Davi Exemplo — Para conferir/)).toBeInTheDocument();
+  expect(screen.getByText(/Eva Exemplo — Para conferir/)).toBeInTheDocument();
+  expect(screen.getByText("Resultado preliminar — revise as pendências.")).toBeInTheDocument();
+  const card=screen.getByRole("button",{name:"2 Classificados"});
+  expect(card).toBeInTheDocument();
+});
+it("alterar resposta invalida resultado anterior",()=>{
+  open();fireEvent.click(screen.getByRole("button",{name:"Experimentar com exemplo fictício"}));analyze();
+  fireEvent.change(screen.getByLabelText("Resposta correta"),{target:{value:"A"}});
+  expect(screen.queryByText("3. Conferir resultado")).not.toBeInTheDocument();
+});
+it("nome de telefone só fica armazenado após confirmação e sem histórico",()=>{
+  open();fireEvent.click(screen.getByRole("button",{name:"Experimentar com exemplo fictício"}));analyze();
+  fireEvent.click(screen.getByRole("button",{name:"2 Classificados"}));
+  const row=screen.getByText("Número final 0001 — Classificados").closest("details")!;
+  fireEvent.change(within(row).getByLabelText("Nome confirmado de Número final 0001"),{target:{value:"Pessoa Fictícia"}});
+  fireEvent.click(within(row).getByRole("button",{name:"Salvar identificação neste aparelho"}));
+  const saved=localStorage.getItem("roleta-coletividade:ep-c-alias:teste-ficticio");
+  expect(saved).toContain("Pessoa Fictícia");expect(saved).not.toContain("Carla Exemplo");
+  expect(screen.queryByText("3. Conferir resultado")).not.toBeInTheDocument();
+});
