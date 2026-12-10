@@ -2,8 +2,8 @@
   "repo": "coletividadejacarezinho-OFICIAL/coletividade000",
   "repoId": 1491315674,
   "original": "1726c73c33ace63a593501547c0dec811513e791",
-  "mainAtVerification": "a62249151dfbe64fca54eb46028ff661430718b5",
-  "candidate": "fcf8d61632adef71ab4e9753ae73802d468e0a78",
+  "mainAtVerification": "4a1a917b21ee2a864db519962c30a6f7e4b43a34",
+  "candidate": "7a9728c7aa2b2a24da73f5de83242ff5c58f7f56",
   "branch": "correcao-urgente-20261210",
   "treesTruncated": false,
   "mainNonDocumentaryChanges": [],
@@ -16,7 +16,7 @@
     {
       "path": "src/components/roleta/VideoReadySheet.tsx",
       "old": "ce8b05185aa29fc47ac4740b71b41b610b6f5c5f",
-      "new": "6dafa885c11b18a7ed07dca0d76af020e3f5913a"
+      "new": "bf054287afe1fbc7b937d0f2af653d8ec632b66e"
     },
     {
       "path": "src/components/roleta/Wheel.tsx",
@@ -31,12 +31,12 @@
     {
       "path": "src/lib/recorder.test.ts",
       "old": "02fb64a62e5d6de8707222de1ebecb6bf7a7318b",
-      "new": "457d613ea9d09423e7af5c8cee544662696a8986"
+      "new": "87245759209e4d3b6b5af5158e9b616bb1fc2d09"
     },
     {
       "path": "src/lib/recorder.ts",
       "old": "5711c5089f8a5b36d8cfce9489dc36349adde288",
-      "new": "b23c737e5e779cb792f73e11d1091560cab145af"
+      "new": "fb74943a3fb1ad8a9c5afd280faf4d4160f55c1a"
     },
     {
       "path": "src/lib/roleta.ts",
@@ -66,12 +66,17 @@
     {
       "path": "src/routes/index.tsx",
       "old": "4e22a5d7f4277e9729164a2beb9ece702c72b047",
-      "new": "96e53ba9831c09818d0cc63cc0fd1b4888febf12"
+      "new": "cc01832e58ced3c7405cff7a18dee6fe66a859dc"
     },
     {
       "path": "src/routes/nomes.tsx",
       "old": "c0cf35b25aab521d6d32cf8ddf93eb20f32f52ca",
       "new": "6661e2915bdfeaee424dda265b80d843d0d3c195"
+    },
+    {
+      "path": "src/test/record-mode.test.tsx",
+      "old": "2eabd3ad2c1edc3345ce0baef6cf8227186f883f",
+      "new": "3673df65fbdb6c471dbdf921c3c4cb6f26553a9b"
     },
     {
       "path": "src/test/video-store.test.tsx",
@@ -86,12 +91,12 @@
     {
       "path": "src/lib/video-integrity.test.ts",
       "old": null,
-      "new": "72c6bf215b3730a7cb0c9f6e7ccc6430f331543c"
+      "new": "8eca643d278f3182c43fe6eef639960f021aa120"
     },
     {
       "path": "src/lib/video-integrity.ts",
       "old": null,
-      "new": "f9e3a8fe1bf21b80154d82b742001c2a481fda94"
+      "new": "39c1b9da1dabbb03fea72306dfb1f6e7aaa72700"
     },
     {
       "path": "src/lib/video-sync.ts",
@@ -217,8 +222,8 @@
       "title": "Áudio e sincronização",
       "acceptance": "Verificar fala, jingle, áudio ausente por permissão, início/meio/fim e sincronização perceptível.",
       "state": "Parcial",
-      "evidence": "LAB-R03/R04/R05/R06; relato parcial Astra",
-      "missing": "WebM/Opus e MP4 fragmentado/Opus/AAC-LC testados isoladamente; integrar expectativa, corrigir origem e testar captura/sincronização."
+      "evidence": "LAB-R03/R04/R05/R06/R07; relato parcial Astra",
+      "missing": "Gate conjunto integrado; corrigir origem das lacunas, validar expectativa persistente, fala/jingle/câmera, sincronização, DTS e formatos não suportados."
     },
     {
       "id": "A10",

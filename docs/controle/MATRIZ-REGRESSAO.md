@@ -1,6 +1,6 @@
 # Matriz de regressão e aceite — entrega à Astra
 
-Data 10/12/2026. Candidata de referência fcf8d61632adef71ab4e9753ae73802d468e0a78. Controle documental em main; todos os 80 critérios permanecem oficialmente abertos. Estados nesta matriz são triagem do implementador, não aceite: Parcial = existe código/ensaio/inspeção mas falta prova; Pendente = sem validação suficiente; Bloqueado = falta recurso/gate; Condicional = decisão do proprietário necessária. Não há item aprovado nem adiamento autorizado. O aceite original permanece no plano.
+Data 10/12/2026. Candidata de referência 7a9728c7aa2b2a24da73f5de83242ff5c58f7f56. Controle documental em main; todos os 80 critérios permanecem oficialmente abertos. Estados nesta matriz são triagem do implementador, não aceite: Parcial = existe código/ensaio/inspeção mas falta prova; Pendente = sem validação suficiente; Bloqueado = falta recurso/gate; Condicional = decisão do proprietário necessária. Não há item aprovado nem adiamento autorizado. O aceite original permanece no plano.
 
 - Parcial: 38
 - Pendente: 32
@@ -17,7 +17,7 @@ Data 10/12/2026. Candidata de referência fcf8d61632adef71ab4e9753ae73802d468e0a
 | A06 | Detectar corrupção/arquivo parcial | Parcial | LAB-V04; LAB-R02/R03 | Verificar recuperação, cortes em fronteira e corrupção interna. |
 | A07 | Estado de finalização | Parcial | index.tsx | Testar locks, interrupção, finalização, atualização PWA e persistência. |
 | A08 | Bloquear envio normal incompleto | Parcial | VideoReadySheet; VideoLibrary | Testar todos caminhos de compartilhamento, legados, reabertura e download. |
-| A09 | Áudio e sincronização | Parcial | LAB-R03/R04/R05/R06; relato parcial Astra | WebM/Opus e MP4 fragmentado/Opus/AAC-LC testados isoladamente; integrar expectativa, corrigir origem das lacunas, testar continuidade, fala/jingle/câmera, sincronização e DTS. |
+| A09 | Áudio e sincronização | Parcial | LAB-R03/R04/R05/R06/R07; relato parcial Astra | Gate conjunto integrado; corrigir origem das lacunas, validar expectativa persistente, fala/jingle/câmera, sincronização, DTS e formatos não suportados. |
 | A10 | Testar duração contínua | Parcial | LAB-R03 | 1 min nativo em desktop; faltam 1/3/5/10 min no Android e recebimento. |
 | B01 | Enviar vídeo integral | Bloqueado | Sem WhatsApp real | Executar em conversa de teste após ambiente isolado confirmado. |
 | B02 | Compatibilidade MP4/WebM | Parcial | LAB-R01/R02/R03 | H.264/AAC e WebM real do aparelho, compatibilidade WhatsApp. |

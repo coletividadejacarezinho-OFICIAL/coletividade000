@@ -90,3 +90,7 @@ F0.1–F0.4 confirmados; F0.5–F0.10 pendentes. A versão instalada, backup, la
 ## Avanço R-0016
 
 - LAB-R06: candidata fcf8d61632adef71ab4e9753ae73802d468e0a78, 12/12 decisões MP4 fragmentado/Opus/AAC-LC e typecheck parcial; módulo não integrado. F0 4/10, backup/versão/suíte/aparelho/Astra pendentes. Nenhum item fechado.
+
+## Avanço R-0017
+
+- R-0017: candidata 7a9728c7aa2b2a24da73f5de83242ff5c58f7f56, integração do gate de áudio e vídeo. LAB-R07: 14/14 decisões de mídia em Chromium isolado e 6/6 marcadores de expectativa/finalização; 20/20 verificações, TypeScript estrito parcial de 3 módulos aprovado. Blob testado 39c1b9da1dabbb03fea72306dfb1f6e7aaa72700. Expectativa registrada da stream selecionada, persistida no nome v2, prévia/biblioteca passam pelo mesmo gate. Legados desconhecidos e MP4 não fragmentado não verificados, recuperação manual preservada. Sem prova de origem da falha, UI integrada, suíte, Android ou WhatsApp. Total histórico 208 verificações experimentais, não suíte. F0 4/10, backup/versão e suíte integral pendentes. Nenhum item encerrado.
