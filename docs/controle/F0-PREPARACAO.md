@@ -54,3 +54,7 @@ F0.1–F0.4 confirmados; F0.5–F0.10 pendentes. A versão instalada, backup, la
 ## Avanço R-0006
 
 - LAB-N01/N02: 72/72 verificações puras satisfeitas, 6264 comparações de ponteiro, 24 combinações de geometria. Não substitui UI/Canvas/Cloud/teste físico; F0 4/10, 80 itens abertos. Sem mudança funcional.
+
+## Avanço R-0007
+
+- Candidato funcional isolado: correcao-urgente-20261210, 29279fd7a7816f6e3c772c00466be7685002d68d. 9/9 asserções puras da edição; não representa aprovação do build nem do app. F0 permanece 4/10; sem backup, versão instalada, laboratório integral, teste físico ou autorização de publicação. Todos os 80 itens seguem abertos. Não mesclar candidato antes dos gates.
