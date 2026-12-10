@@ -61,3 +61,9 @@
 - [x] Remover autorização e papel de dona; oferecer migração local a cada conta nova.
 - [x] Testar início vazio, migração, regras e privilégios; conferir entrada em computador/celular simulado.
 - [ ] Conferir acesso e isolamento com duas contas conectadas: aguarda login no preview; a conta do solicitante ainda não existe no app e não foi escolhida outra conta sem autorização.
+
+---
+
+## Controle corrente — 10/12/2026
+
+O novo plano de correção e seus estados estão em [Fonte da Verdade](docs/controle/FONTE-DA-VERDADE.md), [Plano de correção](docs/controle/PLANO-DE-CORRECAO.md) e [Registro de execução](docs/controle/REGISTRO-DE-EXECUCAO.md). As caixas acima são histórico e não equivalem a aprovação das novas correções.

@@ -1,0 +1,68 @@
+# Fonte da Verdade — Coletividade000
+
+**Registro inicial:** 10/12/2026 (America/Sao_Paulo). **Estado:** planejamento; nenhuma correção funcional autorizada por este registro. **Responsável pela aprovação:** proprietário do projeto.
+
+## 1. Identidade e limite absoluto de escopo
+
+- Conta GitHub: coletividadejacarezinho-OFICIAL.
+- Repositório único autorizado: `coletividadejacarezinho-OFICIAL/coletividade000` (ID 1491315674), branch conectada `main`.
+- Lovable: Coletividade000, ID `01ff49d9-d33e-4009-a170-828bf0f0394b`.
+- Editor: https://lovable.dev/projects/01ff49d9-d33e-4009-a170-828bf0f0394b
+- Produção: https://coletividade000.lovable.app
+- Banco: Lovable Cloud (PostgreSQL, infraestrutura Supabase), pertencente exclusivamente ao ID Lovable acima.
+- **Fora do escopo:** Vanzeiro, suas contas, projetos, repositórios, bancos, segredos, automações e publicações; também a outra roleta `enigma-prize-spinner` (Roletaenigma). Não consultar, testar, alterar, sincronizar ou reutilizar credenciais desses projetos. Se a identidade divergir, PARAR sem escrita.
+- Antes de toda operação, conferir conta selecionada, ID, repositório, branch e alvo. Rascunho Lovable ou branch Git não garante banco isolado: conferir backend antes de qualquer teste.
+
+## 2. Hierarquia documental
+
+Este arquivo é o ponto de entrada obrigatório para o trabalho atual. [Plano de correção](PLANO-DE-CORRECAO.md) contém os 80 itens e seus critérios; [Registro de execução](REGISTRO-DE-EXECUCAO.md) contém evidências e decisões. `AGENTS.md` mantém as regras técnicas já existentes (inclusive o bloco gerenciado pelo Lovable); `roadmap.md` é histórico de entregas anteriores. Não confundir caixas antigas marcadas com novas validações. Em conflito entre documentos ou autorizações, parar e registrar a divergência; nunca presumir autorização. A realidade do código, banco e publicação prevalece sobre alegações não verificadas. Corrigir documentos juntos, sem apagar histórico.
+
+## 3. Baseline de auditoria
+
+- GitHub e Lovable editor verificados no commit `1726c73c33ace63a593501547c0dec811513e791`. A versão efetiva servida ao celular e a publicação ainda não foram comparadas com esse commit.
+- GitHub: leitura e escrita autorizadas. Lovable: projeto e SQL de leitura verificados. Não houve escrita no banco, execução de migração, teste de escrita ou publicação durante a auditoria.
+- Banco: cinco tabelas public com RLS ativo. Contagens verificadas: roleta_access 0; roleta_account_state 4; roleta_state 1; roleta_videos 0; user_roles 1. Contagem é fotografia, não meta nem garantia de integridade.
+- Storage: buckets privados merchant-logos (43 objetos, 698384 bytes no momento da leitura) e draw-videos (nenhum objeto retornado na consulta agregada); limite do bucket de vídeos 524288000 bytes (500 MiB). Retenção configurada no código/migração: sete dias. Não concluir que os vídeos de todos os dispositivos inexistem; a fila local, versão instalada, conta e upload precisam ser verificados.
+- Requisições: painel apresentado pelo proprietário indicava 12,1 mil em sete dias; polling de estado a cada 5 s e de vídeo a cada 30 s quando aplicável. Causalidade/custo ainda não medidos.
+- GitHub estava público na última consulta; existe .env versionado. Não copiar valores, tokens ou dados pessoais para documentação; revisar natureza das variáveis e recomendar privacidade; não alterar visibilidade ou segredos sem autorização específica.
+
+## 4. Incidentes prioritários
+
+| ID | Situação | Evidência | Estado |
+|---|---|---|---|
+| INC-01 | Gravação estimada em 3–4 min enviada com 9 s pelo WhatsApp (relato do proprietário em 10/12) | recorder.ts:145–196; index.tsx:342–390; VideoReadySheet.tsx:46–69. Arquivo não vazio aceito, fallback 2 s, cleanup antes de confirmação final, duração de relógio, sem checagem de mídia antes de compartilhar | Risco confirmado no código; causa do caso real não comprovada |
+| INC-02 | Nomes desaparecem em roletas densas | Wheel.tsx:88–115: showText = fontSize >= 6.5, dependente do raio e quantidade | Defeito confirmado por inspeção; limiar em aparelho real pendente |
+| INC-03 | Correção de nome exige excluir e adicionar | nomes.tsx:46–117, 202–218: adicionar, pesquisar, remover; sem edição | Defeito funcional confirmado por inspeção |
+| INC-04 | Sem vídeos registrados na nuvem durante auditoria | consulta agregada roleta_videos e storage.objects; fila local e upload previstos em código | Investigação aberta, não prova de perda |
+| INC-05 | Consumo de requisições | polling em store.tsx:183–190 e video-store.tsx:138–159 | Oportunidade de otimização; medir antes/depois |
+
+## 5. Regras de execução
+
+1. Planejamento, implementação, validação, merge e publicação são fases distintas. Este commit documental não aprova a execução integral do plano nem publicação.
+2. Não tocar em dados reais durante ensaios. Usar dados fictícios e ambiente comprovadamente isolado, ou testes locais com mocks; se não for possível isolar banco/conta, bloquear teste que grava. Um draft que compartilha o banco real não é isolamento.
+3. Fazer backup verificável e definir reversão antes de correções que alterem persistência. Não apagar dados, vídeos, contas ou logos para corrigir falhas. Não reescrever histórico git; nunca force-push.
+4. Alterações de schema/migração exclusivamente pelo fluxo Lovable gerenciado, conforme AGENTS.md; não editar migrations diretamente nem fazer DDL ad hoc no banco. SQL de escrita ou limpeza só com escopo, backup, revisão e autorização específica.
+5. Preservar autenticação Google, separação de contas, identidade dos participantes, regras de duplicidade e retirada, aleatoriedade, resultados anteriores, layout e patrocinadores. Alterações de regra comercial/funcional exigem decisão registrada.
+6. Não publicar por merge implícito. Verificar sincronização editor/GitHub, build, testes, versão servida e aprovação expressa de publicação; registrar SHA e rollback. Não interromper sorteios/gravações em curso.
+7. Antes de marcar item como aprovado, registrar evidência reproduzível, versão, ambiente, resultado e limitações. Teste simulado não substitui celular real ou WhatsApp recebido.
+8. Nunca registrar nomes reais de participantes, conteúdo de gravações, credenciais, IDs pessoais ou dados brutos em repo público. Usar contagens e amostras fictícias.
+
+## 6. Decisões e bloqueios
+
+| ID | Decisão | Estado |
+|---|---|---|
+| D-01 | Priorizar vídeo/WhatsApp, nomes invisíveis e edição de nomes | Solicitação expressa do proprietário |
+| D-02 | Limite vigente 200; proposta elevar a 250 somente após validação de capacidade e autorização | Pendente |
+| D-03 | Retenção vigente 7 dias; eventual aumento e backup com mídia dependem de avaliação de custo e aprovação | Pendente |
+| D-04 | Nenhuma contratação, migração externa ou mudança de autenticação presumida | Sem autorização |
+| D-05 | Preservar dados reais e excluir absolutamente Vanzeiro e Roletaenigma do escopo | Obrigatório |
+| D-06 | Confirmar versão publicada, reproduzir caso de vídeo e disponibilizar teste isolado | Bloqueia release funcional |
+| D-07 | Publicação funcional e eventual alteração de schema/dados reais | Aprovação explícita pendente |
+
+## 7. Estado atual
+
+- Baseline e auditoria de leitura: registrada.
+- Plano: registrado; implementação não iniciada.
+- 80 itens abertos, nenhum encerrado por esta auditoria.
+- Próxima etapa proposta: F0 (identidade, baseline, backup, ambiente de ensaio), seguida de A/B.
+- Nenhuma falha pode ser declarada resolvida até evidências registradas e gates cumpridos.

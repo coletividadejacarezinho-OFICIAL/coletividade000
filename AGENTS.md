@@ -58,3 +58,8 @@ use the editor.
 - Listão da Alegria is computed from saved draws on every render (`src/lib/listao.ts`, tests in `listao.test.ts`), never stored — so it updates itself when draws or shops change.
 - Portrait "share to the group" previews use the shared `ShareImagesSheet` (image/text/save buttons); each feature only supplies its canvas renderer, file name and text.
 - App updates use the generated Workbox waiting worker with prompt activation through `pwa.ts` and `app-update.ts`; check only on launch/resume/manual action, block activation during spins, recordings or saves, and never clear user storage or sessions. Prompt mode is required because autoUpdate forces skipWaiting during active recordings. Version dates are build timestamps in São Paulo time, not a separately verified deployment time.
+
+## Controle de correções — Coletividade000
+
+- Antes de qualquer trabalho, ler [Fonte da Verdade](docs/controle/FONTE-DA-VERDADE.md), [Plano de correção](docs/controle/PLANO-DE-CORRECAO.md) e [Registro de execução](docs/controle/REGISTRO-DE-EXECUCAO.md). São o controle corrente, sem substituir o bloco gerenciado pelo Lovable nem as regras técnicas acima.
+- Não acessar ou modificar o Vanzeiro nem a outra roleta. Confirmar identidade e ambiente antes de executar. Nunca aprovar item sem evidência, nem publicar correção funcional sem autorização expressa.
