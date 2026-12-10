@@ -1,3 +1,5 @@
+import { prepareFiscalBatch, verifiedInterpretations, type FiscalItem } from "@/lib/enigma-fiscal-ai";
+import type { FiscalGatewayResult } from "@/lib/enigma-fiscal-gateway.server";
 import { useRef, useState } from "react";
 import { reportText, type ConferenceReport } from "@/lib/enigma-report";
 import { Button } from "@/components/ui/button";
@@ -48,7 +50,7 @@ function PersonReview({person,onReview,onAlias}:{person:Person;onReview:(categor
     </div>
   </details>;
 }
-export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTransfer}:{scope?:string;onClose:()=>void;onReport?:(r:ConferenceReport)=>void;onTransfer?:(r:ConferenceReport)=>void}){
+export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTransfer,consultAi}:{scope?:string;consultAi?:(items:FiscalItem[])=>Promise<FiscalGatewayResult>;onClose:()=>void;onReport?:(r:ConferenceReport)=>void;onTransfer?:(r:ConferenceReport)=>void}){
   const [date,setDate]=useState(today);
   const [start,setStart]=useState("19:00"),[end,setEnd]=useState("19:30");
   const [correct,setCorrect]=useState("");
@@ -65,14 +67,33 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
   const [limit,setLimit]=useState(30);
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
+  const [aiAllowed,setAiAllowed]=useState(false);
+  const [aiStatus,setAiStatus]=useState("");
+  const generation=useRef(0);
   const loadId=useRef(0);
   const fileInput=useRef<HTMLInputElement>(null);
-  const invalidate=()=>{setResult(null);setError("");};
+  const invalidate=()=>{generation.current++;setResult(null);setError("");setAiStatus("");};
   const changeRaw=(value:string)=>{setIsDemo(false);loadId.current++;setBusy(false);setRaw(value);invalidate();};
-  const run=()=>{
+  const run=async()=>{
+    const id=++generation.current;
     const chat=parseChat(raw);
-    setResult(analyze(chat,{date,start,end,correct,alternatives:split(alternatives),acceptedAliases:split(accepted),endMinute,contextMinutes:context,ambiguousAuthors:split(ambiguous),confirmedAliases:aliases}));
-    setFilter("review");setLimit(30);
+    const rules:Rules={date,start,end,correct,alternatives:split(alternatives),acceptedAliases:split(accepted),endMinute,contextMinutes:context,ambiguousAuthors:split(ambiguous),confirmedAliases:aliases};
+    const local=analyze(chat,rules);
+    setResult(local);setFilter("review");setLimit(30);setAiStatus("");
+    if(!aiAllowed||!consultAi||local.issues.length||isDemo)return;
+    const batch=prepareFiscalBatch(local);
+    if(!batch.items.length){setAiStatus("Nenhum trecho elegível para consulta externa.");return;}
+    setBusy(true);setAiStatus("Conferindo trechos permitidos com IA…");
+    try{
+      const remote=await consultAi(batch.items);
+      if(id!==generation.current)return;
+      if(remote.status==="verified"){
+        const verifiedAnswers=verifiedInterpretations(local,batch.items,remote.suggestions);
+        setResult(analyze(chat,{...rules,verifiedAnswers}));
+        setAiStatus("Consulta concluída; regras locais preservadas. "+Object.keys(verifiedAnswers).length+" resposta(s) corroborada(s).");
+      }else setAiStatus("IA indisponível, não ativada ou limite atingido. Resultado local preservado.");
+    }catch{if(id===generation.current)setAiStatus("IA indisponível. Resultado local preservado.");}
+    finally{setBusy(false);}
   };
   const setAlias=(key:string,name:string)=>{
     if(isDemo){setError("Exemplo fictício: use um TXT real para salvar identificações.");return;}
@@ -81,7 +102,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
     setAliases(next);invalidate();
     setError(storeAliases(scope,next)?"Identificação salva. Analise novamente.":"Identificação disponível apenas nesta sessão.");
   };
-  const report=result?.ready ? {date,start,end,correct,result}:null;
+  const report=result?.ready && !busy ? {date,start,end,correct,result}:null;
   const shown=result?.people.filter(p=>filter==="all"||p.category===filter)??[];
   return <section className="space-y-4 pb-4" aria-label="Conferência inteligente">
     <details className="rounded-2xl border border-border p-3">
@@ -129,7 +150,9 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
         <label className="block">Minutos de contexto antes/depois (0–60)<Input type="number" min={0} max={60} value={context} onChange={e=>{setContext(Number(e.target.value));invalidate();}}/></label>
         <label className="block">Autores com identidade ambígua, um por linha<Textarea value={ambiguous} onChange={e=>{setAmbiguous(e.target.value);invalidate();}}/></label>
       </details>
-      <Button variant="gold" size="xl" className="w-full" disabled={busy||!raw.trim()||!correct.trim()||!date||!start||!end} onClick={run}>Analisar automaticamente</Button>
+      {consultAi && <details className="rounded-xl border border-border p-2"><summary className="cursor-pointer text-sm">Fiscal de IA (opcional)</summary><label className="flex gap-2 text-sm"><input type="checkbox" checked={aiAllowed} onChange={e=>{setAiAllowed(e.target.checked);invalidate();}}/>Permitir consulta de trechos curtos sem identificação à IA Lovable, quando ativada no servidor.</label><p className="text-xs">Não envia nomes, telefones ou o histórico. A consulta pode consumir créditos de processamento. Sem autorização, a análise é local.</p></details>}
+      <Button variant="gold" size="xl" className="w-full" disabled={busy||!raw.trim()||!correct.trim()||!date||!start||!end} onClick={()=>void run()}>{busy?"Analisando…":"Analisar automaticamente"}</Button>
+      {aiStatus&&<p role="status" className="text-sm">{aiStatus}</p>}
       {error&&<p role="status" className="text-sm text-gold">{error}</p>}
     </div>
     {result&&<div className="space-y-3 rounded-2xl border border-border p-3">
@@ -157,6 +180,6 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
       {Object.entries(aliases).map(([key,name])=><div key={key} className="mt-2 flex flex-wrap items-center justify-between gap-2"><span className="break-words text-sm">{name} · {key.startsWith("phone:")?"final "+key.slice(-4):key.slice(5)}</span><Button variant="soft" onClick={()=>{const next={...aliases};delete next[key];setAliases(next);storeAliases(scope,next);invalidate();}}>Excluir</Button></div>)}
     </details>
     <p className="text-xs text-muted-foreground">Fiscal local automático · IA externa ainda não ativada. O histórico permanece no aparelho.</p>
-    <Button variant="soft" size="touch" className="w-full" onClick={()=>{loadId.current++;onClose();}}>Fechar conferência</Button>
+    <Button variant="soft" size="touch" className="w-full" onClick={()=>{loadId.current++;generation.current++;onClose();}}>Fechar conferência</Button>
   </section>;
 }
