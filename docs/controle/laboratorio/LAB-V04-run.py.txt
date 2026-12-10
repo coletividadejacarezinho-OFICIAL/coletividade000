@@ -1,0 +1,22 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+import base64,json
+src=Path('video-integrity.mjs').read_text().replace('export function','function').replace('export async function','async function')
+cases=[('mp4 completo','full.mp4',240,'normal',None,'eligible'),('mp4 9s','short.mp4',240,'normal',None,'partial'),('webm completo','full.webm',240,'normal',None,'eligible'),('webm 9s','short.webm',240,'normal',None,'partial'),('interrompido','full.mp4',240,'interrupted',None,'partial'),('legado sem flag','full.mp4',240,'unknown',None,'unverified'),('truncado','truncated.mp4',240,'normal',None,None),('corrompido','corrupt.mp4',240,'normal',None,'invalid'),('webm truncado','truncated.webm',240,'normal',None,'invalid'),('vazio','empty.mp4',240,'normal',None,'invalid'),('bytes divergentes','short.mp4',9,'normal',10000000,'partial'),('cronometro ausente','full.mp4',None,'normal',None,'unverified')]
+results=[]
+with sync_playwright() as p:
+ browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND'])
+ ctx=browser.new_context(offline=True)
+ ctx.route('**/*',lambda route:route.abort())
+ page=ctx.new_page()
+ page.evaluate('(src)=>{window.lab=new Function(src+"\\nreturn {probeVideo,classifyVideo,checkContainer}")()}',src)
+ for name,f,expected,finalization,expectedBytes,want in cases:
+  data=base64.b64encode(Path(f).read_bytes()).decode()
+  res=page.evaluate('''async ({data,ext,expected,finalization,expectedBytes})=>{const blob=new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type:ext==='mp4'?'video/mp4':'video/webm'});const probe=await lab.probeVideo(blob,3000);const structure=await lab.checkContainer(blob);return {...probe,structure,bytes:blob.size,...lab.classifyVideo({expected,...probe,structure,bytes:blob.size,expectedBytes:expectedBytes??undefined,finalization})}}''',dict(data=data,ext=f.split('.')[-1],expected=expected,finalization=finalization,expectedBytes=expectedBytes))
+  ok=res['status']==want if want else not res['allowShare']
+  results.append(dict(case=name,file=f,expected=expected,finalization=finalization,expectedBytes=expectedBytes,**res,pass_=ok))
+  print(name,res,'PASS' if ok else 'FAIL',flush=True)
+ version=browser.version
+ browser.close()
+Path('results.json').write_text(json.dumps(dict(chromium=version,results=results,passed=sum(x['pass_'] for x in results),total=len(results)),indent=2,ensure_ascii=False))
+assert all(x['pass_'] for x in results), 'one or more scenarios failed'

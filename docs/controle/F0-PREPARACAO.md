@@ -46,3 +46,7 @@ F0.1–F0.4 confirmados; F0.5–F0.10 pendentes. A versão instalada, backup, la
 ## Avanço R-0004
 
 - Laboratório parcial: experimento de finalização comparado com fonte original; 9 cenários, 10/10 asserções simuladas. [LAB-V03](laboratorio/LAB-V03.md). Não encerra F0.7/F0.9, nem itens A/B. F0.5/F0.6/F0.8/F0.10 ainda pendentes; nenhuma alteração funcional.
+
+## Avanço R-0005
+
+- LAB-V04: 12/12 casos de mídia sintética em Chromium offline após corrigir falso positivo na primeira rodada. F0.7/F0.9 avançadas, mas abertas: faltam integração, reprodução no aparelho e WhatsApp. Backup/versão e suíte integral pendentes. Nenhum gate funcional liberado.

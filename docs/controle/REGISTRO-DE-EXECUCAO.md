@@ -51,3 +51,9 @@ Autoridade: [Fonte da Verdade](FONTE-DA-VERDADE.md). Checklist: [Plano](PLANO-DE
 - Preparada cópia experimental do gravador sem alterar src. Primeira tentativa de harness falhou na transformação TS; instrumento corrigido. Comparação original/experimento em nove cenários; 10/10 asserções simuladas satisfeitas. Evidências [LAB-V03](laboratorio/LAB-V03.md) e JSON adjacente.
 - Correção proposta: aguardar evento final, distinguir recuperação parcial de finalização normal, manter liberação imediata em interrupções. Watchdog 10s escolhido para experimento; reavaliar com aparelhos reais.
 - F0 continua aberta (4/10 completos); versão instalada e backup não confirmados, suíte integral não executada. 80 itens abertos. Próximos: obter backup/versão, validar duração de mídia e integração UI/compartilhamento antes de merge funcional. Sem escrita no banco, publicação ou contratação.
+
+## R-0005 — 10/12/2026 — verificação experimental de duração e estrutura
+
+- Autorização: proprietário respondeu “Pode fazer” ao plano de verificação de duração e bloqueio experimental. Coletividade000 exclusivamente; identidade e main 4a3ce4e427a8356b0ed85d2d2107d716c03ee3f3 conferidas.
+- [LAB-V04](laboratorio/LAB-V04.md): vídeos sintéticos MP4/WebM de 240 e 9s em Chromium 144.0.7559.96 offline; primeira rodada 10/11, corte MP4 com metadata intacta passou indevidamente. Adicionado teste de limites estruturais; corrigido erro intermediário do harness; rodada válida 12/12. Resultados e código experimental versionados. Não houve chamada de share real, teste de áudio, Android, Cloud ou WhatsApp. Limites e possíveis falsos bloqueios explicitados.
+- A04/A05/A06/A08/B04/B06 experimentais; todos os 80 itens seguem abertos; F0 4/10 completa. Não alterado src, banco, retenção, limite ou publicação. Sem novo serviço e sem acesso ao Vanzeiro/roleta antiga. Pendem backup, versão instalada, laboratório de integração, teste real e gates.

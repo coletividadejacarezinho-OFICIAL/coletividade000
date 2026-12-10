@@ -1,0 +1,95 @@
+// LAB ONLY: no database, share API, authentication, or network calls.
+export function classifyVideo({ expected, observed, bytes, expectedBytes, finalization, decoded, structure }) {
+  const result = (status, reason) => ({status, reason, allowShare: status === 'eligible'});
+  if (!Number.isSafeInteger(bytes) || bytes <= 0) return result('invalid', 'empty');
+  if (expectedBytes !== undefined && bytes !== expectedBytes) return result('partial', 'size-mismatch');
+  if (structure === false) return result('invalid', 'container-truncated-or-invalid');
+  if (finalization === 'interrupted') return result('partial', 'interrupted');
+  if (!Number.isFinite(expected) || expected <= 0) return result('unverified', 'expected-duration');
+  if (!Number.isFinite(observed) || observed <= 0 || decoded !== true) return result('unverified', 'media-probe');
+  const tolerance = Math.max(2, expected * 0.02);
+  if (Math.abs(observed - expected) > tolerance) return result('partial', 'duration-mismatch');
+  if (structure !== true) return result('unverified', 'container-unverified');
+  if (finalization !== 'normal') return result('unverified', 'finalization-unknown');
+  return result('eligible', 'duration-and-frame-checks');
+}
+
+export function probeVideo(blob, timeoutMs = 10000) {
+  return new Promise((resolve) => {
+    if (!blob.size) { resolve({observed: null, decoded: false}); return; }
+    const video = document.createElement('video');
+    const url = URL.createObjectURL(blob);
+    let done = false, seeking = false;
+    const finish = (decoded) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      const observed = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : null;
+      video.onloadeddata = video.onseeked = video.onerror = null;
+      video.removeAttribute('src');
+      video.load();
+      URL.revokeObjectURL(url);
+      resolve({observed, decoded});
+    };
+    const timer = setTimeout(() => finish(false), timeoutMs);
+    video.muted = true;
+    video.preload = 'auto';
+    video.playsInline = true;
+    video.onerror = () => finish(false);
+    video.onseeked = () => finish(video.readyState >= 2 && !video.error);
+    video.onloadeddata = () => {
+      if (seeking || done) return;
+      const d = video.duration;
+      if (!Number.isFinite(d) || d <= 0 || !video.videoWidth || !video.videoHeight) { finish(false); return; }
+      seeking = true;
+      try { video.currentTime = Math.max(d - Math.min(0.1, d / 2), 0); }
+      catch { finish(false); }
+    };
+    video.src = url;
+  });
+}
+
+// Conservative top-level container bounds check, not full decoding or sample-table validation.
+export async function checkContainer(blob) {
+  const read = async (at, n) => new Uint8Array(await blob.slice(at, at + n).arrayBuffer());
+  if (blob.type === 'video/mp4') {
+    let at = 0, ftyp = false, moov = false, mdat = false;
+    for (let i = 0; at < blob.size && i < 100000; i++) {
+      const b = await read(at, 16);
+      if (b.length < 8) return false;
+      const d = new DataView(b.buffer); let size = d.getUint32(0), header = 8;
+      const type = String.fromCharCode(...b.slice(4, 8));
+      if (size === 0) return null;
+      if (size === 1) {
+        if (b.length < 16) return false;
+        const large = d.getBigUint64(8); if (large > BigInt(Number.MAX_SAFE_INTEGER)) return false;
+        size = Number(large); header = 16;
+      }
+      if (size < header || size > blob.size - at) return false;
+      ftyp ||= type === 'ftyp'; moov ||= type === 'moov'; mdat ||= type === 'mdat'; at += size;
+    }
+    return at === blob.size && ftyp && moov && mdat ? true : null;
+  }
+  if (blob.type === 'video/webm') {
+    // Read EBML header and Segment size; unknown-length Segment is legal but not verified here.
+    const element = async (at) => {
+      const b = await read(at, 12);
+      const length = (x) => { for (let i = 1; i <= 8; i++) if (x & (1 << (8-i))) return i; return 0; };
+      const idLen = length(b[0] ?? 0); if (!idLen || idLen > 4 || b.length <= idLen) return null;
+      const sizeLen = length(b[idLen]); if (!sizeLen || b.length < idLen + sizeLen) return null;
+      let id = 0; for (let i=0;i<idLen;i++) id = id*256+b[i];
+      let size = BigInt(b[idLen] & ((1 << (8-sizeLen))-1));
+      for (let i=1;i<sizeLen;i++) size = size*256n+BigInt(b[idLen+i]);
+      const unknown = size === (1n << BigInt(7*sizeLen))-1n;
+      return {id, size, unknown, header: idLen+sizeLen};
+    };
+    const h = await element(0);
+    if (!h || h.id !== 0x1a45dfa3 || h.unknown || h.size > BigInt(blob.size-h.header)) return false;
+    const at = h.header+Number(h.size); const seg = await element(at);
+    if (!seg || seg.id !== 0x18538067) return false;
+    if (seg.unknown) return null;
+    if (seg.size > BigInt(blob.size-at-seg.header)) return false;
+    return seg.size === BigInt(blob.size-at-seg.header) ? true : null;
+  }
+  return null;
+}
