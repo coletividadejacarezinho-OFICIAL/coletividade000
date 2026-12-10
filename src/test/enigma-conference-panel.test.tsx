@@ -60,3 +60,12 @@ it("consulta antiga não sobrescreve a nova análise nem libera seu bloqueio",as
  expect(screen.getByRole("button",{name:"Analisar automaticamente"})).toBeEnabled();
  expect(screen.getByRole("button",{name:"1 Classificados"})).toBeInTheDocument();
 });
+
+it("autorização da IA fica por conta e é revogável",()=>{
+ const consult=vi.fn(async()=>({status:"disabled" as const}));
+ const first=render(<EnigmaConferencePanel scope="conta-a" onClose={()=>{}} consultAi={consult}/>);
+ expect(screen.getByRole("checkbox")).not.toBeChecked();fireEvent.click(screen.getByRole("checkbox"));first.unmount();
+ const other=render(<EnigmaConferencePanel scope="conta-b" onClose={()=>{}} consultAi={consult}/>);expect(screen.getByRole("checkbox")).not.toBeChecked();other.unmount();
+ const same=render(<EnigmaConferencePanel scope="conta-a" onClose={()=>{}} consultAi={consult}/>);expect(screen.getByRole("checkbox")).toBeChecked();fireEvent.click(screen.getByRole("checkbox"));same.unmount();
+ render(<EnigmaConferencePanel scope="conta-a" onClose={()=>{}} consultAi={consult}/>);expect(screen.getByRole("checkbox")).not.toBeChecked();expect(consult).not.toHaveBeenCalled();
+});
