@@ -82,3 +82,7 @@ F0.1–F0.4 confirmados; F0.5–F0.10 pendentes. A versão instalada, backup, la
 ## Avanço R-0013
 
 - Pacote de regressão e minuta Astra preparados, identidade de blobs verificada. Candidata e0c90caafd8c40e93a6c77fdb67ec4388bc61024 inalterada. F0 4/10; sem backup verificável, versão instalada, suíte integral ou ensaio físico. Astra não acionada; proprietário deve ser avisado antes de encaminhar. Nenhum item fechado.
+
+## Avanço R-0015
+
+- LAB-R05: módulo Opus experimental em b1fa1f602b1e1a7b9bb48ad7dd0ceb489fe2531b, 11/11 decisões esperadas e tipagem estrita parcial. Sem integração ao compartilhamento, MP4 pendente. F0 4/10; backup, versão, suíte integral, dispositivo e Astra pendentes. Nenhum item oficialmente encerrado.

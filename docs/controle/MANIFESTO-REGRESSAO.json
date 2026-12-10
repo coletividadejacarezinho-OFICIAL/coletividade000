@@ -2,8 +2,8 @@
   "repo": "coletividadejacarezinho-OFICIAL/coletividade000",
   "repoId": 1491315674,
   "original": "1726c73c33ace63a593501547c0dec811513e791",
-  "mainAtVerification": "4b2b3c45cfb3223af2d69ec36232acc315cda5c8",
-  "candidate": "e0c90caafd8c40e93a6c77fdb67ec4388bc61024",
+  "mainAtVerification": "998f84eb54dd62ba2563c78583f107d41f3e6b55",
+  "candidate": "b1fa1f602b1e1a7b9bb48ad7dd0ceb489fe2531b",
   "branch": "correcao-urgente-20261210",
   "treesTruncated": false,
   "mainNonDocumentaryChanges": [],
@@ -92,6 +92,11 @@
       "path": "src/lib/video-sync.ts",
       "old": null,
       "new": "e762bff15a25146bf17f2b69da831e61468ec350"
+    },
+    {
+      "path": "src/lib/webm-audio-integrity.ts",
+      "old": null,
+      "new": "299d1dc1ebbeb3128b8df01c4b07f230fb83bbdb"
     }
   ],
   "testFiles": [
@@ -207,8 +212,8 @@
       "title": "Áudio e sincronização",
       "acceptance": "Verificar fala, jingle, áudio ausente por permissão, início/meio/fim e sincronização perceptível.",
       "state": "Parcial",
-      "evidence": "LAB-R03",
-      "missing": "Áudio sintético presente; testar fala/jingle/câmera, sincronização e avisos DTS."
+      "evidence": "LAB-R03/R04/R05; relato parcial Astra",
+      "missing": "Módulo Opus experimental testado; integrar expectativa, MP4, corrigir origem e testar captura/sincronização."
     },
     {
       "id": "A10",
