@@ -22,6 +22,6 @@ export const consultFiscalAi = createServerFn({method:"POST"})
   if(busy||now-lastCall<60000||count>=10)return {status:"limited"};
   busy=true;lastCall=now;count++;
   try{const {fiscalGateway}=await import("./enigma-fiscal-gateway.server");return await fiscalGateway(data,{enabled,budgetConfirmed,key});}
-  catch{return {status:"unavailable"};}
+  catch{return {status:"unavailable",diagnostic:"SERVER-EXEC"};}
   finally{busy=false;}
  });
