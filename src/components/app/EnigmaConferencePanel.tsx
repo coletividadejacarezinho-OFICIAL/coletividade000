@@ -66,13 +66,15 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
   const [filter,setFilter]=useState<Category|"all">("review");
   const [limit,setLimit]=useState(30);
   const [error,setError]=useState("");
-  const [busy,setBusy]=useState(false);
+  const [fileBusy,setBusy]=useState(false);
+  const [aiBusy,setAiBusy]=useState(false);
+  const busy=fileBusy||aiBusy;
   const [aiAllowed,setAiAllowed]=useState(false);
   const [aiStatus,setAiStatus]=useState("");
   const generation=useRef(0);
   const loadId=useRef(0);
   const fileInput=useRef<HTMLInputElement>(null);
-  const invalidate=()=>{generation.current++;setResult(null);setError("");setAiStatus("");};
+  const invalidate=()=>{generation.current++;setAiBusy(false);setResult(null);setError("");setAiStatus("");};
   const changeRaw=(value:string)=>{setIsDemo(false);loadId.current++;setBusy(false);setRaw(value);invalidate();};
   const run=async()=>{
     const id=++generation.current;
@@ -83,7 +85,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
     if(!aiAllowed||!consultAi||local.issues.length||isDemo)return;
     const batch=prepareFiscalBatch(local);
     if(!batch.items.length){setAiStatus("Nenhum trecho elegível para consulta externa.");return;}
-    setBusy(true);setAiStatus("Conferindo trechos permitidos com IA…");
+    setAiBusy(true);setAiStatus("Conferindo trechos permitidos com IA…");
     try{
       const remote=await consultAi(batch.items);
       if(id!==generation.current)return;
@@ -93,7 +95,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
         setAiStatus("Consulta concluída; regras locais preservadas. "+Object.keys(verifiedAnswers).length+" resposta(s) corroborada(s).");
       }else setAiStatus("IA indisponível, não ativada ou limite atingido. Resultado local preservado.");
     }catch{if(id===generation.current)setAiStatus("IA indisponível. Resultado local preservado.");}
-    finally{setBusy(false);}
+    finally{if(id===generation.current)setAiBusy(false);}
   };
   const setAlias=(key:string,name:string)=>{
     if(isDemo){setError("Exemplo fictício: use um TXT real para salvar identificações.");return;}
