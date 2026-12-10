@@ -1,0 +1,538 @@
+{
+  "base": "4156e504f77d079ab03d035dc1bd8306fe14966f",
+  "tests": [
+    {
+      "name": "edição mantém posição e total",
+      "pass": true
+    },
+    {
+      "name": "não altera original nem histórico",
+      "pass": true
+    },
+    {
+      "name": "duplicata normalizada",
+      "pass": true
+    },
+    {
+      "name": "corrigir acento do próprio nome",
+      "pass": true
+    },
+    {
+      "name": "vazio rejeitado",
+      "pass": true
+    },
+    {
+      "name": "sem mudança não exige salvar",
+      "pass": true
+    },
+    {
+      "name": "homônimos permitidos: só posição escolhida",
+      "pass": true
+    },
+    {
+      "name": "homônimos permitidos: novo duplicado",
+      "pass": true
+    },
+    {
+      "name": "lista alterada por outra sessão",
+      "pass": true
+    },
+    {
+      "name": "inserção altera snapshot",
+      "pass": true
+    },
+    {
+      "name": "troca de sorteio",
+      "pass": true
+    },
+    {
+      "name": "novo resultado",
+      "pass": true
+    },
+    {
+      "name": "pendência de retirada",
+      "pass": true
+    },
+    {
+      "name": "bloqueio spinning",
+      "pass": true
+    },
+    {
+      "name": "bloqueio recording",
+      "pass": true
+    },
+    {
+      "name": "bloqueio finalizing",
+      "pass": true
+    },
+    {
+      "name": "sem permissão ou rede",
+      "pass": true
+    },
+    {
+      "name": "regra duplicidade alterada",
+      "pass": true
+    },
+    {
+      "name": "índice inválido",
+      "pass": true
+    },
+    {
+      "name": "pesquisa por acento",
+      "pass": true
+    },
+    {
+      "name": "pesquisa por número",
+      "pass": true
+    },
+    {
+      "name": "editar item filtrado",
+      "pass": true
+    },
+    {
+      "name": "editar posição 200 no limite",
+      "pass": true
+    },
+    {
+      "name": "roleta vazia",
+      "pass": true
+    },
+    {
+      "name": "geometria 240/2",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 240/2",
+      "pass": true
+    },
+    {
+      "name": "geometria 240/20",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 240/20",
+      "pass": true
+    },
+    {
+      "name": "geometria 240/50",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 240/50",
+      "pass": true
+    },
+    {
+      "name": "geometria 240/100",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 240/100",
+      "pass": true
+    },
+    {
+      "name": "geometria 240/150",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 240/150",
+      "pass": true
+    },
+    {
+      "name": "geometria 240/200",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 240/200",
+      "pass": true
+    },
+    {
+      "name": "geometria 320/2",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 320/2",
+      "pass": true
+    },
+    {
+      "name": "geometria 320/20",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 320/20",
+      "pass": true
+    },
+    {
+      "name": "geometria 320/50",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 320/50",
+      "pass": true
+    },
+    {
+      "name": "geometria 320/100",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 320/100",
+      "pass": true
+    },
+    {
+      "name": "geometria 320/150",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 320/150",
+      "pass": true
+    },
+    {
+      "name": "geometria 320/200",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 320/200",
+      "pass": true
+    },
+    {
+      "name": "geometria 400/2",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 400/2",
+      "pass": true
+    },
+    {
+      "name": "geometria 400/20",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 400/20",
+      "pass": true
+    },
+    {
+      "name": "geometria 400/50",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 400/50",
+      "pass": true
+    },
+    {
+      "name": "geometria 400/100",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 400/100",
+      "pass": true
+    },
+    {
+      "name": "geometria 400/150",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 400/150",
+      "pass": true
+    },
+    {
+      "name": "geometria 400/200",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 400/200",
+      "pass": true
+    },
+    {
+      "name": "geometria 720/2",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 720/2",
+      "pass": true
+    },
+    {
+      "name": "geometria 720/20",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 720/20",
+      "pass": true
+    },
+    {
+      "name": "geometria 720/50",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 720/50",
+      "pass": true
+    },
+    {
+      "name": "geometria 720/100",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 720/100",
+      "pass": true
+    },
+    {
+      "name": "geometria 720/150",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 720/150",
+      "pass": true
+    },
+    {
+      "name": "geometria 720/200",
+      "pass": true
+    },
+    {
+      "name": "ponteiro 720/200",
+      "pass": true
+    }
+  ],
+  "geometry": [
+    {
+      "width": 240,
+      "n": 2,
+      "oldVisible": true,
+      "oldFont": 9.82,
+      "mode": "names",
+      "markers": 2,
+      "stride": 1,
+      "minMarkerSpacing": 279.36
+    },
+    {
+      "width": 240,
+      "n": 20,
+      "oldVisible": true,
+      "oldFont": 9.82,
+      "mode": "names",
+      "markers": 20,
+      "stride": 1,
+      "minMarkerSpacing": 27.94
+    },
+    {
+      "width": 240,
+      "n": 50,
+      "oldVisible": true,
+      "oldFont": 8.06,
+      "mode": "dense",
+      "markers": 16,
+      "stride": 3,
+      "minMarkerSpacing": 33.52
+    },
+    {
+      "width": 240,
+      "n": 100,
+      "oldVisible": false,
+      "oldFont": 4.03,
+      "mode": "dense",
+      "markers": 20,
+      "stride": 5,
+      "minMarkerSpacing": 27.94
+    },
+    {
+      "width": 240,
+      "n": 150,
+      "oldVisible": false,
+      "oldFont": 2.69,
+      "mode": "dense",
+      "markers": 21,
+      "stride": 7,
+      "minMarkerSpacing": 26.07
+    },
+    {
+      "width": 240,
+      "n": 200,
+      "oldVisible": false,
+      "oldFont": 2.01,
+      "mode": "dense",
+      "markers": 22,
+      "stride": 9,
+      "minMarkerSpacing": 25.14
+    },
+    {
+      "width": 320,
+      "n": 2,
+      "oldVisible": true,
+      "oldFont": 13.13,
+      "mode": "names",
+      "markers": 2,
+      "stride": 1,
+      "minMarkerSpacing": 373.38
+    },
+    {
+      "width": 320,
+      "n": 20,
+      "oldVisible": true,
+      "oldFont": 13.13,
+      "mode": "names",
+      "markers": 20,
+      "stride": 1,
+      "minMarkerSpacing": 37.34
+    },
+    {
+      "width": 320,
+      "n": 50,
+      "oldVisible": true,
+      "oldFont": 10.77,
+      "mode": "names",
+      "markers": 50,
+      "stride": 1,
+      "minMarkerSpacing": 14.94
+    },
+    {
+      "width": 320,
+      "n": 100,
+      "oldVisible": false,
+      "oldFont": 5.38,
+      "mode": "dense",
+      "markers": 25,
+      "stride": 4,
+      "minMarkerSpacing": 29.87
+    },
+    {
+      "width": 320,
+      "n": 150,
+      "oldVisible": false,
+      "oldFont": 3.59,
+      "mode": "dense",
+      "markers": 30,
+      "stride": 5,
+      "minMarkerSpacing": 24.89
+    },
+    {
+      "width": 320,
+      "n": 200,
+      "oldVisible": false,
+      "oldFont": 2.69,
+      "mode": "dense",
+      "markers": 28,
+      "stride": 7,
+      "minMarkerSpacing": 26.14
+    },
+    {
+      "width": 400,
+      "n": 2,
+      "oldVisible": true,
+      "oldFont": 16.43,
+      "mode": "names",
+      "markers": 2,
+      "stride": 1,
+      "minMarkerSpacing": 467.41
+    },
+    {
+      "width": 400,
+      "n": 20,
+      "oldVisible": true,
+      "oldFont": 16.43,
+      "mode": "names",
+      "markers": 20,
+      "stride": 1,
+      "minMarkerSpacing": 46.74
+    },
+    {
+      "width": 400,
+      "n": 50,
+      "oldVisible": true,
+      "oldFont": 13.48,
+      "mode": "names",
+      "markers": 50,
+      "stride": 1,
+      "minMarkerSpacing": 18.7
+    },
+    {
+      "width": 400,
+      "n": 100,
+      "oldVisible": true,
+      "oldFont": 6.74,
+      "mode": "dense",
+      "markers": 33,
+      "stride": 3,
+      "minMarkerSpacing": 28.04
+    },
+    {
+      "width": 400,
+      "n": 150,
+      "oldVisible": false,
+      "oldFont": 4.49,
+      "mode": "dense",
+      "markers": 37,
+      "stride": 4,
+      "minMarkerSpacing": 24.93
+    },
+    {
+      "width": 400,
+      "n": 200,
+      "oldVisible": false,
+      "oldFont": 3.37,
+      "mode": "dense",
+      "markers": 40,
+      "stride": 5,
+      "minMarkerSpacing": 23.37
+    },
+    {
+      "width": 720,
+      "n": 2,
+      "oldVisible": true,
+      "oldFont": 29.66,
+      "mode": "names",
+      "markers": 2,
+      "stride": 1,
+      "minMarkerSpacing": 843.49
+    },
+    {
+      "width": 720,
+      "n": 20,
+      "oldVisible": true,
+      "oldFont": 29.66,
+      "mode": "names",
+      "markers": 20,
+      "stride": 1,
+      "minMarkerSpacing": 84.35
+    },
+    {
+      "width": 720,
+      "n": 50,
+      "oldVisible": true,
+      "oldFont": 24.32,
+      "mode": "names",
+      "markers": 50,
+      "stride": 1,
+      "minMarkerSpacing": 33.74
+    },
+    {
+      "width": 720,
+      "n": 100,
+      "oldVisible": true,
+      "oldFont": 12.16,
+      "mode": "names",
+      "markers": 100,
+      "stride": 1,
+      "minMarkerSpacing": 16.87
+    },
+    {
+      "width": 720,
+      "n": 150,
+      "oldVisible": true,
+      "oldFont": 8.11,
+      "mode": "dense",
+      "markers": 50,
+      "stride": 3,
+      "minMarkerSpacing": 33.74
+    },
+    {
+      "width": 720,
+      "n": 200,
+      "oldVisible": false,
+      "oldFont": 6.08,
+      "mode": "dense",
+      "markers": 66,
+      "stride": 3,
+      "minMarkerSpacing": 25.3
+    }
+  ],
+  "landings": 6264,
+  "passed": 72,
+  "total": 72
+}

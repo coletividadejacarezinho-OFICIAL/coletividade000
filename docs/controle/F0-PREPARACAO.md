@@ -50,3 +50,7 @@ F0.1–F0.4 confirmados; F0.5–F0.10 pendentes. A versão instalada, backup, la
 ## Avanço R-0005
 
 - LAB-V04: 12/12 casos de mídia sintética em Chromium offline após corrigir falso positivo na primeira rodada. F0.7/F0.9 avançadas, mas abertas: faltam integração, reprodução no aparelho e WhatsApp. Backup/versão e suíte integral pendentes. Nenhum gate funcional liberado.
+
+## Avanço R-0006
+
+- LAB-N01/N02: 72/72 verificações puras satisfeitas, 6264 comparações de ponteiro, 24 combinações de geometria. Não substitui UI/Canvas/Cloud/teste físico; F0 4/10, 80 itens abertos. Sem mudança funcional.

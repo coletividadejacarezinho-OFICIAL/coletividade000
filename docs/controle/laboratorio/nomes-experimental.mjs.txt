@@ -1,0 +1,129 @@
+// EXPERIMENTO NÃO INTEGRADO — Coletividade000. Funções puras; não grava dados.
+function cleanName(raw) {
+  return raw.replace(/\s+/g, " ").trim();
+}
+
+function nameKey(name) {
+  return cleanName(name)
+    .toLocaleLowerCase("pt-BR")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+
+const TAU = Math.PI * 2;
+
+function mod(a, m) {
+  return ((a % m) + m) % m;
+}
+
+/** Index of the slice under the top pointer for a given rotation. */
+function indexAtPointer(rotation, count) {
+  const s = TAU / count;
+  return Math.floor(mod(-rotation, TAU) / s) % count;
+}
+
+/**
+ * Final rotation so the pointer lands inside the winner's slice.
+ * `offset` (0..1) picks where inside the slice; kept away from the edges.
+ */
+function targetRotation(
+  current,
+  winner,
+  count,
+  turns,
+  offset,
+) {
+  const s = TAU / count;
+  const f = 0.15 + offset * 0.7;
+  const desired = mod(-(winner + f) * s, TAU);
+  const delta = mod(desired - mod(current, TAU), TAU);
+  return current + turns * TAU + delta;
+}
+
+
+function openEdit(draw, index, allowDuplicates) {
+  if (!Number.isInteger(index) || index < 0 || index >= draw.names.length) return null;
+  return { drawId:draw.id, index, names:draw.names.slice(), winnerIds:draw.winners.map(x=>x.id), allowDuplicates, original:draw.names[index] };
+}
+function planEdit(draw, draft, input, options) {
+  const fail = reason => ({ok:false, reason});
+  if (!draft || !draw || draw.id !== draft.drawId) return fail("wrong-draw");
+  if (!options.canEdit || options.spinning || options.recording || options.finalizing || draw.pendingRemoval) return fail("locked");
+  if (options.allowDuplicates !== draft.allowDuplicates) return fail("rule-changed");
+  if (draw.names.length !== draft.names.length || draw.names.some((x,i)=>x!==draft.names[i]) ||
+      draw.winners.length !== draft.winnerIds.length || draw.winners.some((w,i)=>w.id!==draft.winnerIds[i])) return fail("stale");
+  if (!Number.isInteger(draft.index) || draft.index < 0 || draft.index >= draw.names.length || draw.names[draft.index] !== draft.original) return fail("stale");
+  const name=cleanName(input);
+  if (!name) return fail("empty");
+  if (name===draft.original) return {ok:true, changed:false, names:draw.names.slice()};
+  if (!options.allowDuplicates && draw.names.some((x,i)=>i!==draft.index&&nameKey(x)===nameKey(name))) return fail("duplicate");
+  return {ok:true, changed:true, names:draw.names.map((x,i)=>i===draft.index?name:x)};
+}
+function filterNames(names, query) {
+  const q=nameKey(query);
+  return names.map((name,index)=>({name,index})).filter(x=>!q||nameKey(x.name).includes(q)||(/^\d+$/.test(q)&&Number(q)===x.index+1));
+}
+function wheelLabelPlan(count, radius) {
+  if (!Number.isInteger(count)||count<1||count>200||!Number.isFinite(radius)||radius<=0) return {mode:"empty",font:0,stride:0,labels:[]};
+  const angle=TAU/count, font=Math.min(radius*0.095,angle*radius*0.62);
+  if (font>=9) return {mode:"names",font,stride:1,labels:Array.from({length:count},(_,i)=>i)};
+  // Dense mode: every participant retains a slice. Number only spaced markers in the rim,
+  // while the separate pointer readout provides the complete name and ordinal.
+  const markerFont=9, markerRadius=radius*0.86;
+  const minGap=markerFont*2.5;
+  const stride=Math.max(1,Math.ceil(minGap/(angle*markerRadius)));
+  const labels=Array.from({length:count},(_,i)=>i).filter(i=>i%stride===0);
+  if(labels.length>1&&(count-labels[labels.length-1])*angle*markerRadius<minGap)labels.pop();
+  return {mode:"dense",font:markerFont,stride,labels};
+}
+function pointerReadout(names,rotation) {
+  if (!names.length) return null;
+  const index=indexAtPointer(rotation,names.length);
+  return {index,number:index+1,name:names[index]};
+}
+function runTests(){
+ const tests=[]; const check=(name,fn)=>{try{tests.push({name,pass:!!fn()})}catch(e){tests.push({name,pass:false,error:String(e)})}};
+ const make=(names)=>({id:"ficticio",names:[...names],winners:[{id:"historico",name:"Pessoa anterior"}]});
+ const options={canEdit:true,spinning:false,recording:false,finalizing:false,allowDuplicates:false};
+ const d=make(["Ana","João","Bia","Maria"]);const draft=openEdit(d,1,false);
+ check("edição mantém posição e total",()=>{const r=planEdit(d,draft,"  João   Silva ",options);return r.ok&&r.changed&&JSON.stringify(r.names)===JSON.stringify(["Ana","João Silva","Bia","Maria"])});
+ check("não altera original nem histórico",()=>{planEdit(d,draft,"Outro",options);return d.names[1]==="João"&&d.winners[0].name==="Pessoa anterior"});
+ check("duplicata normalizada",()=>planEdit(d,draft," ÁNA ",options).reason==="duplicate");
+ check("corrigir acento do próprio nome",()=>planEdit(d,draft,"Joao",options).ok);
+ check("vazio rejeitado",()=>planEdit(d,draft," \t ",options).reason==="empty");
+ check("sem mudança não exige salvar",()=>planEdit(d,draft,"João",options).changed===false);
+ check("homônimos permitidos: só posição escolhida",()=>{const x=make(["Ana","Ana","Bia"]);const y=planEdit(x,openEdit(x,1,true),"Ana Lima",{...options,allowDuplicates:true});return y.ok&&JSON.stringify(y.names)==='["Ana","Ana Lima","Bia"]'});
+ check("homônimos permitidos: novo duplicado",()=>planEdit(d,openEdit(d,1,true),"Ana",{...options,allowDuplicates:true}).ok);
+ check("lista alterada por outra sessão",()=>planEdit({...d,names:["Ana","João","Lia","Maria"]},draft,"Novo",options).reason==="stale");
+ check("inserção altera snapshot",()=>planEdit({...d,names:["Nova",...d.names]},draft,"Novo",options).reason==="stale");
+ check("troca de sorteio",()=>planEdit({...d,id:"outro"},draft,"Novo",options).reason==="wrong-draw");
+ check("novo resultado",()=>planEdit({...d,winners:[{id:"novo"},...d.winners]},draft,"Novo",options).reason==="stale");
+ check("pendência de retirada",()=>planEdit({...d,pendingRemoval:"Ana"},draft,"Novo",options).reason==="locked");
+ for(const flag of ["spinning","recording","finalizing"])check("bloqueio "+flag,()=>planEdit(d,draft,"Novo",{...options,[flag]:true}).reason==="locked");
+ check("sem permissão ou rede",()=>planEdit(d,draft,"Novo",{...options,canEdit:false}).reason==="locked");
+ check("regra duplicidade alterada",()=>planEdit(d,draft,"Novo",{...options,allowDuplicates:true}).reason==="rule-changed");
+ check("índice inválido",()=>openEdit(d,99,false)===null);
+ check("pesquisa por acento",()=>filterNames(d.names,"joao")[0].index===1);
+ check("pesquisa por número",()=>filterNames(d.names,"3")[0].name==="Bia");
+ check("editar item filtrado",()=>{const x=filterNames(d.names,"bia")[0];return planEdit(d,openEdit(d,x.index,false),"Beatriz",options).names[2]==="Beatriz"});
+ const full=make(Array.from({length:200},(_,i)=>"Pessoa "+(i+1)));
+ check("editar posição 200 no limite",()=>{const r=planEdit(full,openEdit(full,199,false),"Última pessoa",options);return r.ok&&r.names.length===200&&r.names[199]==="Última pessoa"&&r.names[198]===full.names[198]});
+ check("roleta vazia",()=>wheelLabelPlan(0,100).labels.length===0&&pointerReadout([],0)===null);
+ const geometry=[];let landings=0;
+ for(const width of [240,320,400,720])for(const n of [2,20,50,100,150,200]){
+   const radius=width*.435-1, plan=wheelLabelPlan(n,radius);
+   const oldFont=Math.min(radius*.095,TAU/n*radius*.62);
+   const labels=plan.labels;
+   const minDist=labels.length>1?Math.min(...labels.map((v,i)=>((labels[(i+1)%labels.length]-v+n)%n)*TAU/n*radius*.86)):Infinity;
+   geometry.push({width,n,oldVisible:oldFont>=6.5,oldFont:+oldFont.toFixed(2),mode:plan.mode,markers:labels.length,stride:plan.stride,minMarkerSpacing:Number.isFinite(minDist)?+minDist.toFixed(2):null});
+   check("geometria "+width+"/"+n,()=>labels.length>0&&labels.every((v,i)=>v>=0&&v<n&&(i===0||v>labels[i-1]))&&(plan.mode!=="dense"||minDist>=22.5-1e-9));
+   const names=Array.from({length:n},(_,i)=>"Nome fictício "+(i+1));
+   let ok=true;
+   for(let i=0;i<n;i++)for(const offset of [0,.5,1]){const angle=targetRotation(1.23,i,n,5,offset),p=pointerReadout(names,angle);landings++;if(p.index!==i||p.number!==i+1||p.name!==names[i])ok=false;}
+   check("ponteiro "+width+"/"+n,()=>ok);
+ }
+ return {tests,geometry,landings,passed:tests.filter(t=>t.pass).length,total:tests.length};
+}
+
+const result=runTests(); console.log(JSON.stringify(result,null,2)); if(result.passed!==result.total) throw Error('Testes falharam');

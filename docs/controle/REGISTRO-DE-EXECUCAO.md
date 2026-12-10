@@ -57,3 +57,9 @@ Autoridade: [Fonte da Verdade](FONTE-DA-VERDADE.md). Checklist: [Plano](PLANO-DE
 - Autorização: proprietário respondeu “Pode fazer” ao plano de verificação de duração e bloqueio experimental. Coletividade000 exclusivamente; identidade e main 4a3ce4e427a8356b0ed85d2d2107d716c03ee3f3 conferidas.
 - [LAB-V04](laboratorio/LAB-V04.md): vídeos sintéticos MP4/WebM de 240 e 9s em Chromium 144.0.7559.96 offline; primeira rodada 10/11, corte MP4 com metadata intacta passou indevidamente. Adicionado teste de limites estruturais; corrigido erro intermediário do harness; rodada válida 12/12. Resultados e código experimental versionados. Não houve chamada de share real, teste de áudio, Android, Cloud ou WhatsApp. Limites e possíveis falsos bloqueios explicitados.
 - A04/A05/A06/A08/B04/B06 experimentais; todos os 80 itens seguem abertos; F0 4/10 completa. Não alterado src, banco, retenção, limite ou publicação. Sem novo serviço e sem acesso ao Vanzeiro/roleta antiga. Pendem backup, versão instalada, laboratório de integração, teste real e gates.
+
+## R-0006 — 10/12/2026 — experimentos de nomes
+
+- Autorização: proprietário pediu próxima etapa (correções de nomes). Identidade, main 4156e504f77d079ab03d035dc1bd8306fe14966f, Fonte da Verdade, plano, registro e AGENTS conferidos. Escopo exclusivamente Coletividade000.
+- [LAB-N01/N02](laboratorio/LAB-N01-N02.md): 72/72 verificações em isolado JS, 6264 comparações da matemática original do ponteiro, 24 combinações de geometria. Proposta para edição com snapshot, validação e locks; modo denso numerado e nome completo externo. Limite 200 mantido. Não renderizado UI/canvas nem feita escrita/integração Cloud. Risco de lançar no mutate antes de finally documentado. Evidência JSON e reprodutor anexos.
+- Todos 80 itens abertos, F0 4/10. Backup, versão, integração e teste físico pendentes; nenhum merge funcional, publicação, alteração de dados ou acesso ao Vanzeiro/roleta antiga.
