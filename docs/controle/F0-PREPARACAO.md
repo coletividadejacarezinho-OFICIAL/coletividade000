@@ -78,3 +78,7 @@ F0.1–F0.4 confirmados; F0.5–F0.10 pendentes. A versão instalada, backup, la
 ## Avanço R-0012
 
 - LAB-R03: candidata e0c90caafd8c40e93a6c77fdb67ec4388bc61024 inalterada, gravação nativa 60s com áudio sintético, 15/15 decisões; 3 arquivos decodificados com avisos DTS e 9/9 marcadores. F0 4/10; backup, versão, suite integral e teste físico/Astra pendentes. Nenhum item oficialmente encerrado.
+
+## Avanço R-0013
+
+- Pacote de regressão e minuta Astra preparados, identidade de blobs verificada. Candidata e0c90caafd8c40e93a6c77fdb67ec4388bc61024 inalterada. F0 4/10; sem backup verificável, versão instalada, suíte integral ou ensaio físico. Astra não acionada; proprietário deve ser avisado antes de encaminhar. Nenhum item fechado.

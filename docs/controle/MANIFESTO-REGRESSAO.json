@@ -1,0 +1,784 @@
+{
+  "repo": "coletividadejacarezinho-OFICIAL/coletividade000",
+  "repoId": 1491315674,
+  "original": "1726c73c33ace63a593501547c0dec811513e791",
+  "mainAtVerification": "4b2b3c45cfb3223af2d69ec36232acc315cda5c8",
+  "candidate": "e0c90caafd8c40e93a6c77fdb67ec4388bc61024",
+  "branch": "correcao-urgente-20261210",
+  "treesTruncated": false,
+  "mainNonDocumentaryChanges": [],
+  "candidateNonDocumentaryChanges": [
+    {
+      "path": "src/components/app/VideoLibrary.tsx",
+      "old": "240171d4f6540d678a7958e62b4f98cb36a91c11",
+      "new": "c8c998c0e80c9ed7577191fe935ca61f4b2f619e"
+    },
+    {
+      "path": "src/components/roleta/VideoReadySheet.tsx",
+      "old": "ce8b05185aa29fc47ac4740b71b41b610b6f5c5f",
+      "new": "6dafa885c11b18a7ed07dca0d76af020e3f5913a"
+    },
+    {
+      "path": "src/components/roleta/Wheel.tsx",
+      "old": "5ce8ef2b74a6ffdb6809cdd36b9d208af7dcd74f",
+      "new": "4c93375fb23f0d5762fe37873b443b67cca3e558"
+    },
+    {
+      "path": "src/lib/cloud-videos.ts",
+      "old": "6728b26ac0de2a0cf4f29aa02b88ab2e61f27118",
+      "new": "7397947d164c2a71251638a545ce57a051a7e6bd"
+    },
+    {
+      "path": "src/lib/recorder.test.ts",
+      "old": "02fb64a62e5d6de8707222de1ebecb6bf7a7318b",
+      "new": "457d613ea9d09423e7af5c8cee544662696a8986"
+    },
+    {
+      "path": "src/lib/recorder.ts",
+      "old": "5711c5089f8a5b36d8cfce9489dc36349adde288",
+      "new": "b23c737e5e779cb792f73e11d1091560cab145af"
+    },
+    {
+      "path": "src/lib/roleta.ts",
+      "old": "841b1bf005acf2a565576e587aec02550a17276d",
+      "new": "59557f2f93ce5b37d8f2223200cd4b9a023bf1dd"
+    },
+    {
+      "path": "src/lib/store.tsx",
+      "old": "9d11005b40952b1055697d9778948851cdcb8d64",
+      "new": "0dd0905c84e00d236b99eb0519b1fedfbf78be17"
+    },
+    {
+      "path": "src/lib/video-queue.ts",
+      "old": "f7af0e441252ba487ac02b6ef03f0110df8cb8d6",
+      "new": "a2c8b8dcc1f6c9fa0a1c034c44c5cc34a998f101"
+    },
+    {
+      "path": "src/lib/video-store.tsx",
+      "old": "578c398b35a07424ef94b103146fa7a7be646deb",
+      "new": "84dc96fa7bb73645c3a3305bac4520e716bed64c"
+    },
+    {
+      "path": "src/lib/video-upload.ts",
+      "old": "88e85aba607d3a0d0bd7a1c84b22539ab13797de",
+      "new": "09940910e2aafef94c4f87915a25d8fa12ed5127"
+    },
+    {
+      "path": "src/routes/index.tsx",
+      "old": "4e22a5d7f4277e9729164a2beb9ece702c72b047",
+      "new": "96e53ba9831c09818d0cc63cc0fd1b4888febf12"
+    },
+    {
+      "path": "src/routes/nomes.tsx",
+      "old": "c0cf35b25aab521d6d32cf8ddf93eb20f32f52ca",
+      "new": "6661e2915bdfeaee424dda265b80d843d0d3c195"
+    },
+    {
+      "path": "src/test/video-store.test.tsx",
+      "old": "8166fcb3256b2c7eed461d198fb6e7058d1c7bfc",
+      "new": "7cc9cd20466f74b81ed7b33117b863221132e40f"
+    },
+    {
+      "path": "src/lib/video-integrity.test.ts",
+      "old": null,
+      "new": "72c6bf215b3730a7cb0c9f6e7ccc6430f331543c"
+    },
+    {
+      "path": "src/lib/video-integrity.ts",
+      "old": null,
+      "new": "f9e3a8fe1bf21b80154d82b742001c2a481fda94"
+    },
+    {
+      "path": "src/lib/video-sync.ts",
+      "old": null,
+      "new": "e762bff15a25146bf17f2b69da831e61468ec350"
+    }
+  ],
+  "testFiles": [
+    "src/lib/app-update.test.ts",
+    "src/lib/backup.test.ts",
+    "src/lib/cloud-data.test.ts",
+    "src/lib/device-cache.test.ts",
+    "src/lib/fullscreen.test.ts",
+    "src/lib/lista.test.ts",
+    "src/lib/listao.test.ts",
+    "src/lib/pwa.test.ts",
+    "src/lib/recorder.test.ts",
+    "src/lib/roleta.test.ts",
+    "src/lib/video-integrity.test.ts",
+    "src/lib/video-library.test.ts",
+    "src/lib/video.test.ts",
+    "src/test/account-resilience.test.tsx",
+    "src/test/app-routing.test.tsx",
+    "src/test/cloud-permissions.test.ts",
+    "src/test/cloud-store.test.tsx",
+    "src/test/google-entry.test.tsx",
+    "src/test/record-mode.test.tsx",
+    "src/test/restore-backup.test.tsx",
+    "src/test/small-fixes.test.tsx",
+    "src/test/spin-interruption.test.tsx",
+    "src/test/video-cleanup.test.ts",
+    "src/test/video-queue.test.ts",
+    "src/test/video-store.test.tsx"
+  ],
+  "lockfiles": [
+    {
+      "path": "bun.lock",
+      "sha": "e967ef49cd750e90ec825e95a7246b37b51d766b"
+    },
+    {
+      "path": "package.json",
+      "sha": "e099afee29afc49ff98a9f82ab6b2b82e4517349"
+    }
+  ],
+  "counts": {
+    "Parcial": 38,
+    "Pendente": 32,
+    "Bloqueado": 8,
+    "Condicional": 2
+  },
+  "items": [
+    {
+      "id": "A01",
+      "title": "Reproduzir vídeo de 9 s",
+      "acceptance": "Comparar cronômetro, original salvo, prévia, arquivo compartilhado e recebido; documentar aparelho, versão, formato, tamanho e duração; se original não disponível, registrar limitação e usar gravação fictícia de 3–4 min.",
+      "state": "Parcial",
+      "evidence": "LAB-V02; LAB-R03",
+      "missing": "Comparar vídeo original/recebido ou repetir 3–4 min no aparelho; causa histórica não provada."
+    },
+    {
+      "id": "A02",
+      "title": "Corrigir finalização prematura",
+      "acceptance": "Liberar captura após flush/finalização normal; interrupção libera recursos sem declarar sucesso falso; testar onstop tardio, erro e cancelamento.",
+      "state": "Parcial",
+      "evidence": "LAB-V03; recorder.ts",
+      "missing": "Executar regressão com eventos e captura real; reconciliar regra de liberação AGENTS."
+    },
+    {
+      "id": "A03",
+      "title": "Coletar fragmentos completos",
+      "acceptance": "Aguardar último dataavailable e onstop; simular atraso superior a 2 s, eventos duplicados e exceções; sem truncar silenciosamente.",
+      "state": "Parcial",
+      "evidence": "LAB-V03",
+      "missing": "Testes integrais do recorder, atraso e flush real."
+    },
+    {
+      "id": "A04",
+      "title": "Validar duração real",
+      "acceptance": "Ler metadados ou análise de contêiner compatível; tratar duração infinita/indisponível como não validada, nunca inventar.",
+      "state": "Parcial",
+      "evidence": "LAB-V04; LAB-R02/R03",
+      "missing": "Testar layouts alternativos, Android e duração longa."
+    },
+    {
+      "id": "A05",
+      "title": "Comparar com cronômetro",
+      "acceptance": "Definir tolerância inicial proposta max(2 s, 2%); divergências sinalizadas e não aprovadas como completas; medir tempo efetivo.",
+      "state": "Parcial",
+      "evidence": "LAB-V04; LAB-R03",
+      "missing": "Comparar duração efetiva e cronômetro em aparelho; não mudar tolerância para aprovar."
+    },
+    {
+      "id": "A06",
+      "title": "Detectar corrupção/arquivo parcial",
+      "acceptance": "Reproduzir falhas, arquivo vazio, parcial e inválido; preservar cópia recuperável com aviso explícito.",
+      "state": "Parcial",
+      "evidence": "LAB-V04; LAB-R02/R03",
+      "missing": "Verificar recuperação, cortes em fronteira e corrupção interna."
+    },
+    {
+      "id": "A07",
+      "title": "Estado de finalização",
+      "acceptance": "UI mostra Finalizando vídeo, impede novo giro/gravação/compartilhamento incompatível enquanto pendente, com recuperação de falha.",
+      "state": "Parcial",
+      "evidence": "index.tsx",
+      "missing": "Testar locks, interrupção, finalização, atualização PWA e persistência."
+    },
+    {
+      "id": "A08",
+      "title": "Bloquear envio normal incompleto",
+      "acceptance": "Sem botão de compartilhamento normal antes de validação; exportação parcial separada e explicitamente sinalizada.",
+      "state": "Parcial",
+      "evidence": "VideoReadySheet; VideoLibrary",
+      "missing": "Testar todos caminhos de compartilhamento, legados, reabertura e download."
+    },
+    {
+      "id": "A09",
+      "title": "Áudio e sincronização",
+      "acceptance": "Verificar fala, jingle, áudio ausente por permissão, início/meio/fim e sincronização perceptível.",
+      "state": "Parcial",
+      "evidence": "LAB-R03",
+      "missing": "Áudio sintético presente; testar fala/jingle/câmera, sincronização e avisos DTS."
+    },
+    {
+      "id": "A10",
+      "title": "Testar duração contínua",
+      "acceptance": "Gravações 1, 3, 5 e 10 min com/sem câmera em aparelho real; comparar arquivo local e recebido; sem perda silenciosa.",
+      "state": "Parcial",
+      "evidence": "LAB-R03",
+      "missing": "1 min nativo em desktop; faltam 1/3/5/10 min no Android e recebimento."
+    },
+    {
+      "id": "B01",
+      "title": "Enviar vídeo integral",
+      "acceptance": "Recebido no WhatsApp contém começo/meio/fim e duração dentro da tolerância A05; não testar em grupo real.",
+      "state": "Bloqueado",
+      "evidence": "Sem WhatsApp real",
+      "missing": "Executar em conversa de teste após ambiente isolado confirmado."
+    },
+    {
+      "id": "B02",
+      "title": "Compatibilidade MP4/WebM",
+      "acceptance": "Testar contêiner/codec real, extensão e MIME; MP4 preferido quando disponível, fallback explícito; não apenas renomear WebM.",
+      "state": "Parcial",
+      "evidence": "LAB-R01/R02/R03",
+      "missing": "H.264/AAC e WebM real do aparelho, compatibilidade WhatsApp."
+    },
+    {
+      "id": "B03",
+      "title": "Alternativa documento",
+      "acceptance": "Documentar envio manual como documento se integração nativa não permitir escolher modo; confirmar sem truncamento.",
+      "state": "Pendente",
+      "evidence": "Alternativa manual proposta",
+      "missing": "Confirmar envio como documento e comparação do arquivo."
+    },
+    {
+      "id": "B04",
+      "title": "Mostrar duração e tamanho reais",
+      "acceptance": "Prévia e biblioteca usam metadados medidos, tamanho do blob; avisar quando duração não verificável.",
+      "state": "Parcial",
+      "evidence": "VideoReadySheet; VideoLibrary",
+      "missing": "Testar tempo registrado vs medido, tamanho e estado na biblioteca."
+    },
+    {
+      "id": "B05",
+      "title": "Investigar zero vídeos na nuvem",
+      "acceptance": "Comparar versão instalada, fila local, rede e resposta de reserva/upload/finalização em teste isolado; não apagar registros.",
+      "state": "Parcial",
+      "evidence": "R-0002; LAB-V05",
+      "missing": "Zero vídeos não reproduzido; conferir versão, conta e fila real isolada."
+    },
+    {
+      "id": "B06",
+      "title": "Validar integridade após upload",
+      "acceptance": "Comparar bytes e duração, e hash quando viável, do original e download; não marcar pronto apenas por existência.",
+      "state": "Parcial",
+      "evidence": "LAB-V05",
+      "missing": "Confirmar bytes/duração real download; medir tráfego e memória."
+    },
+    {
+      "id": "B07",
+      "title": "Retomar upload interrompido",
+      "acceptance": "Testar perda de conexão, retomada TUS, resposta perdida e ausência de duplicatas; preservar fila local.",
+      "state": "Parcial",
+      "evidence": "LAB-V05",
+      "missing": "TUS real, retomada, perda de resposta e concorrência."
+    },
+    {
+      "id": "B08",
+      "title": "Distinguir estado local/nuvem",
+      "acceptance": "Estados claros: finalizando, local, aguardando, enviando, salvo, falha; salvo só após confirmação real.",
+      "state": "Parcial",
+      "evidence": "video-store.tsx",
+      "missing": "Testar estados, falha IDB, persistência, reload e confirmação."
+    },
+    {
+      "id": "B09",
+      "title": "Nova tentativa manual",
+      "acceptance": "Botão tentar novamente com erro compreensível, progresso e proteção contra envios duplicados.",
+      "state": "Parcial",
+      "evidence": "VideoLibrary; VideoReadySheet",
+      "missing": "Testar retry real e impedir duplicação por múltiplas abas."
+    },
+    {
+      "id": "B10",
+      "title": "Acesso em outro aparelho",
+      "acceptance": "Mesma conta Google autorizada abre e compartilha vídeo completo; conta diferente não acessa; validação física.",
+      "state": "Bloqueado",
+      "evidence": "Sem dois aparelhos isolados",
+      "missing": "Contas fictícias, mesma conta e outra conta; RLS."
+    },
+    {
+      "id": "C01",
+      "title": "Remover ocultação indiscriminada",
+      "acceptance": "Substituir corte fontSize >= 6.5 por estratégia adaptativa sem excluir participantes.",
+      "state": "Parcial",
+      "evidence": "LAB-N01/N02; Wheel.tsx",
+      "missing": "Renderizar real; não omitir fatias."
+    },
+    {
+      "id": "C02",
+      "title": "Nitidez",
+      "acceptance": "Testar canvas/DPR, contraste e fontes em telas estreitas e vídeo 720x1280; sem texto sobreposto.",
+      "state": "Pendente",
+      "evidence": "Geometria apenas",
+      "missing": "Testar canvas/DPR, fontes, vídeo 720x1280 e colisão."
+    },
+    {
+      "id": "C03",
+      "title": "Modo lista grande",
+      "acceptance": "Definir comportamento para 50,100,150,200 e, condicionalmente,250; explicitar limites físicos de legibilidade.",
+      "state": "Parcial",
+      "evidence": "LAB-N01/N02",
+      "missing": "Testar 50/100/150/200 em telas reais."
+    },
+    {
+      "id": "C04",
+      "title": "Abreviação visual",
+      "acceptance": "Abreviar apenas rótulo visual; nome completo e identificação inalterados; testar homônimos.",
+      "state": "Parcial",
+      "evidence": "Wheel.tsx; LAB-N01/N02",
+      "missing": "Conferir abreviação visual e nomes completos/homônimos."
+    },
+    {
+      "id": "C05",
+      "title": "Nome sob o ponteiro",
+      "acceptance": "Destaque externo legível sincronizado ao índice; resultado final corresponde à fatia real.",
+      "state": "Parcial",
+      "evidence": "LAB-N01/N02; index.tsx",
+      "missing": "Verificar ponteiro real, idle, giro, parada, retirada."
+    },
+    {
+      "id": "C06",
+      "title": "Numeração",
+      "acceptance": "Número rastreável à lista usada no giro, inclusive após remoções; preservar histórico.",
+      "state": "Parcial",
+      "evidence": "LAB-N01/N02",
+      "missing": "Snapshot do giro, número e histórico após remoção."
+    },
+    {
+      "id": "C07",
+      "title": "Capacidade 250",
+      "acceptance": "Condicionado a D-02; revisar MAX_NAMES, reviveData, backup, UI e validações; nunca truncar dados existentes; testar limite e excesso.",
+      "state": "Condicional",
+      "evidence": "D-02 pendente",
+      "missing": "Não elevar limite 200 sem decisão expressa."
+    },
+    {
+      "id": "C08",
+      "title": "Animação fluida",
+      "acceptance": "Medir quadros/tempo e uso de memória em celular real durante captura, sem comprometer resultado.",
+      "state": "Pendente",
+      "evidence": "Sem FPS/memória física",
+      "missing": "Medir durante captura."
+    },
+    {
+      "id": "C09",
+      "title": "Contraste das fatias",
+      "acceptance": "Preservar identidade visual e distinguir fatias em modo denso; validar em aparelhos.",
+      "state": "Pendente",
+      "evidence": "Sem teste canvas físico",
+      "missing": "Conferir contraste e identidade."
+    },
+    {
+      "id": "C10",
+      "title": "Mesma apresentação no vídeo",
+      "acceptance": "Compositor data-rec captura nome indicado, numeração e ganhador; comparar tela e vídeo real.",
+      "state": "Pendente",
+      "evidence": "Sem gravação da UI completa",
+      "missing": "Comparar tela, ponteiro, ganhador e vídeo."
+    },
+    {
+      "id": "D01",
+      "title": "Botão Editar",
+      "acceptance": "Botão com texto e acessibilidade ao lado de cada nome antes do giro, inclusive em pesquisa.",
+      "state": "Parcial",
+      "evidence": "nomes.tsx",
+      "missing": "Testar acessibilidade e pesquisa."
+    },
+    {
+      "id": "D02",
+      "title": "Salvar/cancelar",
+      "acceptance": "Campo preenchido com nome atual; cancelar sem escrita; erro mantém texto, confirmação só após Cloud save.",
+      "state": "Parcial",
+      "evidence": "nomes.tsx; store.tsx",
+      "missing": "Testar cancelamento, falha de rede e confirmação CAS."
+    },
+    {
+      "id": "D03",
+      "title": "Preservar posição",
+      "acceptance": "Editar exatamente a entrada escolhida sem excluir/reinserir ou mudar quantidade/ordem.",
+      "state": "Parcial",
+      "evidence": "LAB-N01/N02; R-0007",
+      "missing": "Teste integrado preservando ordem/total."
+    },
+    {
+      "id": "D04",
+      "title": "Duplicidade",
+      "acceptance": "Reusar normalização e regra allowDuplicates; excluir a própria entrada da comparação; tratar homônimos.",
+      "state": "Parcial",
+      "evidence": "LAB-N01/N02; R-0007",
+      "missing": "Testar regra duplicidade em UI e Cloud isolada."
+    },
+    {
+      "id": "D05",
+      "title": "Pesquisa",
+      "acceptance": "Nome sem acentos/caixa e número correspondente; não confundir índice filtrado com original.",
+      "state": "Parcial",
+      "evidence": "LAB-N01/N02; nomes.tsx",
+      "missing": "Teste filtro/índice e pesquisa numérica."
+    },
+    {
+      "id": "D06",
+      "title": "Contador",
+      "acceptance": "Mostrar total e capacidade vigente, não confundir total com resultados filtrados.",
+      "state": "Pendente",
+      "evidence": "Sem regressão UI",
+      "missing": "Conferir total e capacidade."
+    },
+    {
+      "id": "D07",
+      "title": "Colagem",
+      "acceptance": "Testar listas 1/50/200, espaços, numeração, duplicatas e excesso; reportar rejeições sem silêncio.",
+      "state": "Pendente",
+      "evidence": "Sem regressão colagem",
+      "missing": "Testar listas e rejeições."
+    },
+    {
+      "id": "D08",
+      "title": "Desfazer exclusão",
+      "acceptance": "Undo seguro antes do giro; se revisão mudar, solicitar reconferência, sem restaurar indevidamente.",
+      "state": "Pendente",
+      "evidence": "Não implementado no pacote",
+      "missing": "Propor adiamento justificado; não presumir aprovação."
+    },
+    {
+      "id": "D09",
+      "title": "Aviso de limite",
+      "acceptance": "Capacidade atual 200; nova capacidade só após C07; exibir faltantes/excedentes.",
+      "state": "Pendente",
+      "evidence": "Limite 200 mantido",
+      "missing": "Conferir UI excedentes/limite."
+    },
+    {
+      "id": "D10",
+      "title": "Bloqueio durante giro",
+      "acceptance": "Impedir mutações conflitantes durante giro/registro; editar com checagem da revisão e identidade, inclusive em dois aparelhos.",
+      "state": "Parcial",
+      "evidence": "store.tsx; nomes.tsx",
+      "missing": "Locks, CAS e dois aparelhos."
+    },
+    {
+      "id": "E01",
+      "title": "Identificação de entradas",
+      "acceptance": "Planejar IDs estáveis e migração retrocompatível; preservar homônimos e posição.",
+      "state": "Pendente",
+      "evidence": "Snapshot não equivale a ID estável",
+      "missing": "Planejar/decidir migração separadamente."
+    },
+    {
+      "id": "E02",
+      "title": "Snapshot por giro",
+      "acceptance": "Registrar lista exata, regra de retirada e índice vencedor sem expor dados a terceiros.",
+      "state": "Pendente",
+      "evidence": "Risco lista durante giro",
+      "missing": "Testar snapshot e proposta de histórico sem PII."
+    },
+    {
+      "id": "E03",
+      "title": "Aleatoriedade",
+      "acceptance": "Preservar crypto com rejection sampling; testar limites e distribuição sem alegar prova por amostra.",
+      "state": "Parcial",
+      "evidence": "Matemática original preservada",
+      "missing": "Executar regressão crypto/limites; não alegar prova estatística."
+    },
+    {
+      "id": "E04",
+      "title": "Ponteiro/ganhador",
+      "acceptance": "Teste determinístico de todos os índices e tamanhos; confirmação visual real em modo denso.",
+      "state": "Parcial",
+      "evidence": "LAB-N01/N02",
+      "missing": "6.264 comparações matemáticas; conferir resultado visual."
+    },
+    {
+      "id": "E05",
+      "title": "Toque duplo",
+      "acceptance": "Testar giro/cancelamento/retry repetido; nenhuma gravação duplicada do mesmo comando.",
+      "state": "Pendente",
+      "evidence": "Sem regressão de toque duplo",
+      "missing": "Testar comandos repetidos/cancelamento."
+    },
+    {
+      "id": "E06",
+      "title": "Concorrência",
+      "acceptance": "Duas sessões da mesma conta disputando revisão: só operação confirmada vence; tratar conflitos sem retry cego.",
+      "state": "Parcial",
+      "evidence": "R-0007; store.tsx",
+      "missing": "Concorrência CAS real isolada."
+    },
+    {
+      "id": "E07",
+      "title": "Preservar resultados",
+      "acceptance": "Reabrir/recarregar após commit e interrupção; resultado e ordem intactos.",
+      "state": "Pendente",
+      "evidence": "Sem regressão de histórico",
+      "missing": "Reabrir e recarregar após commit/interrupção."
+    },
+    {
+      "id": "E08",
+      "title": "Auditoria de alterações",
+      "acceptance": "Registrar operações relevantes de edição/remoção com revisão e data, minimizar dados pessoais.",
+      "state": "Pendente",
+      "evidence": "Não implementado",
+      "missing": "Avaliar trilha sem PII, decisão de escopo."
+    },
+    {
+      "id": "E09",
+      "title": "Homônimos e retirada",
+      "acceptance": "Testar dois iguais permitidos, remover somente entrada vencedora e retomar pendência.",
+      "state": "Pendente",
+      "evidence": "Sem retirada de homônimo integrada",
+      "missing": "Testar remoção da entrada vencedora."
+    },
+    {
+      "id": "E10",
+      "title": "Ensaios separados",
+      "acceptance": "Dados fictícios e marca de ensaio; nenhum ensaio entra em histórico/listão oficial.",
+      "state": "Parcial",
+      "evidence": "Laboratórios locais fictícios",
+      "missing": "Comprovar isolamento da suíte integrada e marca de ensaio."
+    },
+    {
+      "id": "F01",
+      "title": "Reduzir polling",
+      "acceptance": "Medir baseline por sessão e depois; não aumentar atraso de sincronização de forma indevida.",
+      "state": "Pendente",
+      "evidence": "Polling identificado",
+      "missing": "Medir antes/depois."
+    },
+    {
+      "id": "F02",
+      "title": "Eventos de sincronização",
+      "acceptance": "Avaliar realtime/eventos e fallback; decisão fundamentada em custo e confiabilidade.",
+      "state": "Pendente",
+      "evidence": "Sem avaliação de eventos",
+      "missing": "Não mudar sincronização sem avaliação."
+    },
+    {
+      "id": "F03",
+      "title": "Isolamento de contas",
+      "acceptance": "Testes de leitura/escrita cruzada usando contas de teste, jamais bypass de RLS.",
+      "state": "Bloqueado",
+      "evidence": "RLS lida; sem contas fictícias isoladas",
+      "missing": "Testar leitura/escrita cruzada."
+    },
+    {
+      "id": "F04",
+      "title": "Privilégios de funções",
+      "acceptance": "Inventariar grants, RLS e SECURITY DEFINER; revisar menor privilégio via Lovable; sem DDL direta.",
+      "state": "Parcial",
+      "evidence": "Auditoria leitura; migrations",
+      "missing": "Inventário/revisão menor privilégio; não aplicar DDL."
+    },
+    {
+      "id": "F05",
+      "title": "Configuração no GitHub",
+      "acceptance": "Revisar .env sem revelar valores; registrar exposição real, propor privacidade/rotação se necessário.",
+      "state": "Pendente",
+      "evidence": "Repo público; .env presente",
+      "missing": "Revisar natureza das variáveis sem expor valores; privacidade/rotação só com autorização."
+    },
+    {
+      "id": "F06",
+      "title": "Políticas de arquivos",
+      "acceptance": "Verificar buckets privados e regras de propriedade, expiração e upload com contas fictícias.",
+      "state": "Parcial",
+      "evidence": "R-0002; migrations; LAB-V05",
+      "missing": "Teste Storage e expiração/contas fictícias."
+    },
+    {
+      "id": "F07",
+      "title": "Registros legados",
+      "acceptance": "Mapear referências e necessidade de retenção; nenhuma limpeza automática sem autorização.",
+      "state": "Pendente",
+      "evidence": "Legados sem marcador",
+      "missing": "Inventário e recuperação; não apagar."
+    },
+    {
+      "id": "F08",
+      "title": "Crescimento JSON",
+      "acceptance": "Medir tamanhos agregados e desempenho de payload/revisão; propor normalização somente se necessária.",
+      "state": "Pendente",
+      "evidence": "Sem medição payload",
+      "missing": "Medir tamanho agregado e desempenho."
+    },
+    {
+      "id": "F09",
+      "title": "Conflitos",
+      "acceptance": "Mensagens acionáveis e telemetria sem PII; checar alterações simultâneas e recuperações.",
+      "state": "Parcial",
+      "evidence": "store.tsx; LAB-V05",
+      "missing": "Testar conflito real, mensagem e recuperação."
+    },
+    {
+      "id": "F10",
+      "title": "Consumo",
+      "acceptance": "Comparar requisições, storage e tempo de banco em cenários equivalentes; não contratar sem autorização.",
+      "state": "Pendente",
+      "evidence": "Download adicional previsto",
+      "missing": "Medir custo/tráfego/memória sem contratação."
+    },
+    {
+      "id": "G01",
+      "title": "Backup com mídia",
+      "acceptance": "Propor exportação íntegra com manifesto, hashes, logos e gravações; avaliar tamanho e privacidade.",
+      "state": "Pendente",
+      "evidence": "Backup JSON não inclui blobs",
+      "missing": "Propor mídia/manifestações e verificar backup."
+    },
+    {
+      "id": "G02",
+      "title": "Data da última cópia",
+      "acceptance": "Registrar cópia concluída por conta; não confundir tentativa com sucesso.",
+      "state": "Bloqueado",
+      "evidence": "Sem backup verificável",
+      "missing": "Confirmar data, cobertura, cópias privadas."
+    },
+    {
+      "id": "G03",
+      "title": "Recuperação em outro aparelho",
+      "acceptance": "Restaurar backup fictício em ambiente isolado, comparar contagens e hashes.",
+      "state": "Bloqueado",
+      "evidence": "Sem restore fictício isolado",
+      "missing": "Testar restauração sem tocar produção."
+    },
+    {
+      "id": "G04",
+      "title": "Expiração de vídeo",
+      "acceptance": "Aviso claro antes do prazo; permitir baixar, validar limpeza sem apagar sorteios.",
+      "state": "Pendente",
+      "evidence": "Retenção 7 dias mantida",
+      "missing": "Testar avisos, download e limpeza."
+    },
+    {
+      "id": "G05",
+      "title": "Avaliar retenção >7 dias",
+      "acceptance": "Custo, política, privacidade, aprovação D03; não alterar prazo por padrão.",
+      "state": "Condicional",
+      "evidence": "D-03 pendente",
+      "missing": "Não mudar retenção sem aprovação."
+    },
+    {
+      "id": "G06",
+      "title": "Exclusão de sorteio",
+      "acceptance": "Confirmação clara, escopo e recuperação possível; não remover dados reais em teste.",
+      "state": "Pendente",
+      "evidence": "Sem regressão exclusão",
+      "missing": "Dados fictícios e recuperação."
+    },
+    {
+      "id": "G07",
+      "title": "Restauração de patrocinadores",
+      "acceptance": "Verificar logos/referências e histórico, falha sem perda do estado anterior.",
+      "state": "Pendente",
+      "evidence": "Sem restore de logos",
+      "missing": "Testar referências e rollback."
+    },
+    {
+      "id": "G08",
+      "title": "Pesquisa histórico",
+      "acceptance": "Filtrar por data, patrocinador, título; preservar dados e paginação.",
+      "state": "Pendente",
+      "evidence": "Não implementado",
+      "missing": "Avaliar adiamento e impacto."
+    },
+    {
+      "id": "G09",
+      "title": "Cortesias e entregas",
+      "acceptance": "Avaliar fluxo, situação e histórico; regras existentes preservadas até decisão.",
+      "state": "Pendente",
+      "evidence": "Não implementado",
+      "missing": "Avaliar fluxo, preservar regras."
+    },
+    {
+      "id": "G10",
+      "title": "Listão e artes",
+      "acceptance": "Verificar atualização, exportação e legibilidade; preservar identidade e parceiros.",
+      "state": "Pendente",
+      "evidence": "Sem regressão artes/listão",
+      "missing": "Testar exportação e identidade."
+    },
+    {
+      "id": "H01",
+      "title": "Android instalado",
+      "acceptance": "Teste físico com PWA e versão identificada, incluindo gravação e giro.",
+      "state": "Bloqueado",
+      "evidence": "Versão Android não conferida",
+      "missing": "PWA em aparelho físico."
+    },
+    {
+      "id": "H02",
+      "title": "Chrome",
+      "acceptance": "Teste navegador Android e desktop, permissões/compartilhamento/fallback.",
+      "state": "Parcial",
+      "evidence": "Chromium offline desktop",
+      "missing": "Testar navegador Android, permissões/share."
+    },
+    {
+      "id": "H03",
+      "title": "Chamada/notificação",
+      "acceptance": "Testar interrupção consentida; clip parcial sinalizado, resultado preservado.",
+      "state": "Pendente",
+      "evidence": "Interrupção simulada",
+      "missing": "Testar chamada/notificação e resultado."
+    },
+    {
+      "id": "H04",
+      "title": "Bloqueio de tela",
+      "acceptance": "Testar lock/wake lock/reabertura e retomada; nenhuma duração inventada.",
+      "state": "Pendente",
+      "evidence": "Sem bloqueio físico",
+      "missing": "Testar lock, wake lock e retomada."
+    },
+    {
+      "id": "H05",
+      "title": "Economia de bateria",
+      "acceptance": "Testar modo restritivo com gravação longa; documentar limitações do sistema.",
+      "state": "Pendente",
+      "evidence": "Sem economia de bateria",
+      "missing": "Testar restrições e captura longa."
+    },
+    {
+      "id": "H06",
+      "title": "Perda de internet",
+      "acceptance": "Teste desconexão/reconexão durante gravação e upload; preservação da fila e resultados.",
+      "state": "Parcial",
+      "evidence": "LAB-V05",
+      "missing": "Rede real isolada e reconexão, fila/resultados."
+    },
+    {
+      "id": "H07",
+      "title": "Atualização segura",
+      "acceptance": "Worker não ativa durante giro, gravação ou salvamento; nenhuma limpeza de sessão/dados.",
+      "state": "Pendente",
+      "evidence": "Sem regressão PWA integral",
+      "missing": "Verificar worker durante giro/gravação/salvamento."
+    },
+    {
+      "id": "H08",
+      "title": "Suíte automatizada",
+      "acceptance": "Executar scripts reais de testes, lint, tipos e build quando disponíveis; registrar comandos, totais e falhas.",
+      "state": "Bloqueado",
+      "evidence": "Typecheck parcial; DNS/Bun",
+      "missing": "Executar scripts reais, lint, tipos e build integral."
+    },
+    {
+      "id": "H09",
+      "title": "Atualização sem perda",
+      "acceptance": "Comparar backup e dados fictícios pré/pós release; validar PWA em celular, sem escrita de ensaio em produção.",
+      "state": "Bloqueado",
+      "evidence": "Backup/ambiente/versão pendentes",
+      "missing": "Comparação fictícia antes/depois."
+    },
+    {
+      "id": "H10",
+      "title": "Reversão",
+      "acceptance": "Plano de rollback de código e dados/migrações, sem force-push; versão anterior conhecida e autorização de publicação.",
+      "state": "Parcial",
+      "evidence": "F0-PREPARACAO; árvore original verificada",
+      "missing": "Confirmar build publicado e reversão ensaiada sem produção."
+    }
+  ],
+  "approved": 0,
+  "fullSuiteExecuted": false
+}
