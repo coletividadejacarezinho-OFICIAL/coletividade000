@@ -9,7 +9,7 @@ describe("EP-C parser local",()=>{
     expect(c.issues).toEqual([]);expect(c.messages.map(m=>[m.author,m.text,m.time])).toEqual([["Ana","B\ncontinuação","19:00"],["Bia","A","19:01:03"]]);
   });
   it("ignora sistema",()=>{const c=parseChat("10/12/2026 19:00 - Ana entrou no grupo\n"+msg("Ana","B"));expect(c.systemCount).toBe(1);expect(c.messages).toHaveLength(1);});
-  it("bloqueia data inválida e formato desconhecido",()=>{expect(parseChat("31/02/2026 19:00 - A: B").issues.length).toBeGreaterThan(0);expect(run(["qualquer texto"]).ready).toBe(false);});
+  it("bloqueia data inválida e formato desconhecido",()=>{expect(parseChat("31/02/2026 19:00 - A: B").issues.length).toBeGreaterThan(0);expect(analyze(parseChat("qualquer texto"),rules).ready).toBe(false);});
   it("detecta ordem inconsistente",()=>expect(run([msg("A","B","19:11"),msg("B","B","19:10")]).ready).toBe(false));
   it("limita tamanho",()=>expect(parseChat("x".repeat(MAX_CHAT_CHARS+1)).issues.length).toBeGreaterThan(0));
 });
