@@ -12,6 +12,13 @@ export function transferPlan(draw:Pick<Draw,"names"|"pendingRemoval">,result:Res
   const names=result.people.filter(p=>p.category==="correct").map(p=>p.label);
   if(!names.length)throw Error("Nenhum classificado.");
   if(new Set(names.map(nameKey)).size!==names.length||names.some(n=>!nameKey(n)))throw Error("Há nomes iguais ou inválidos. Confirme identificações distintas.");
+  // A new conference must not mix with an old or partially filled list.
+  if (draw.names.length) {
+    const existing = new Set(draw.names.map(nameKey));
+    if (draw.names.length === names.length && existing.size === names.length && names.every(n => existing.has(nameKey(n))))
+      return {names:[...draw.names],added:0,duplicates:names.length,existing:draw.names.length};
+    throw Error("A lista atual já contém nomes. Selecione um sorteio vazio para não misturar participantes.");
+  }
   const added=addNames(draw.names,names,false);
   if(added.overLimit || added.names.length>MAX_NAMES)throw Error("Limite da roleta excedido. Nenhum nome será importado.");
   if(added.added+added.duplicates!==names.length)throw Error("Não foi possível conferir todos os nomes.");
