@@ -1,5 +1,5 @@
 import { describe,it,expect } from "vitest";
-import { parseChat, analyze, identity, review, parseContactVcf, MAX_CHAT_CHARS, type Rules } from "./enigma-conference";
+import { parseChat, analyze, identity, review, parseContactVcf, readChatFile, MAX_CHAT_CHARS, type Rules } from "./enigma-conference";
 const rules:Rules={date:"2026-12-10",start:"19:00",end:"19:30",correct:"B",coverageConfirmed:true,identityConfirmed:true};
 const msg=(name:string,text:string,time="19:10")=>"10/12/2026 "+time+" - "+name+": "+text;
 const run=(lines:string[],extra:Partial<Rules>={})=>analyze(parseChat(["08/12/2026 18:00 - Organização: Boa noite",...lines,"11/12/2026 20:30 - Organização: Obrigado"].join("\n")),{...rules,...extra});
@@ -65,4 +65,32 @@ it("agenda VCF: telefone completo, acentos, DDD brasileiro, conflito e exclusão
  expect(r.counts).toMatchObject({correct:2,review:2});expect(r.people).toHaveLength(4);expect(r.people.some(p=>p.label==="Mônica Hazama")).toBe(false);
  expect(r.people.filter(p=>p.label==="Pessoa Á").map(p=>p.key)).toEqual(["phone:5543900000001","phone:5543900000004"]);
  expect(()=>parseContactVcf("BEGIN:VCARD\nFN:Incompleto")).toThrow();
+});
+
+it("horários naturais PT-BR, avisos, mensagens vazias e cobertura",()=>{
+ const lines=["10/12/2026 12:00 meia-noite - A: Boa noite","10/12/2026 12:00 meio-dia - A: Bom dia","10/12/2026 6:59 da noite - Monica Hazama: Boa noite","10/12/2026 7:03 da noite - Bia: B","10/12/2026 7:01 da noite - Pessoa entrou usando o link do grupo","10/12/2026 7:05 da noite - Caio: ","10/12/2026 7:30 da noite - Monica Hazama: Obrigado"];
+ const c=parseChat(lines.join("\n"));expect(c.issues).toEqual([]);expect(c.systemCount).toBe(1);expect(c.messages.map(m=>m.time)).toEqual(["00:00","12:00","18:59","19:03","19:05","19:30"]);expect(analyze(c,rules).counts.correct).toBe(1);expect(analyze(c,rules).ready).toBe(true);
+});
+it("inversão de mensagens em outro dia não impede rodada; inversão na rodada impede",()=>{
+ const c=parseChat(["09/12/2026 19:10 - A: B","09/12/2026 19:02 - C: B",msg("Bia","B","19:01"),msg("Organização","Obrigado","19:30")].join("\n"));expect(analyze(c,rules).ready).toBe(true);
+ expect(run([msg("A","B","19:11"),msg("B","B","19:10")]).ready).toBe(false);
+});
+function storedZip(data:Uint8Array,filename="conversa.txt"){
+ const name=new TextEncoder().encode(filename);let crc=0xffffffff;
+ for(const b of data){crc^=b;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}crc=(crc^0xffffffff)>>>0;
+ const start=30+name.length+data.length,end=start+46+name.length;
+ const zip=new Uint8Array(end+22),v=new DataView(zip.buffer);
+ const w16=(p:number,n:number)=>v.setUint16(p,n,true),w32=(p:number,n:number)=>v.setUint32(p,n,true);
+ w32(0,0x04034b50);w16(4,20);w32(14,crc);w32(18,data.length);w32(22,data.length);w16(26,name.length);zip.set(name,30);zip.set(data,30+name.length);
+ w32(start,0x02014b50);w16(start+4,20);w16(start+6,20);w32(start+16,crc);w32(start+20,data.length);w32(start+24,data.length);w16(start+28,name.length);zip.set(name,start+46);
+ w32(end,0x06054b50);w16(end+8,1);w16(end+10,1);w32(end+12,end-start);w32(end+16,start);return zip;
+}
+const testFile=(name:string,bytes:Uint8Array)=>Object.assign(new Blob([bytes.slice().buffer]),{name});
+it("importa TXT e ZIP armazenado, rejeita ZIP corrompido ou sem TXT",async()=>{
+ const content=msg("Pessoa Fictícia","B");const data=new TextEncoder().encode(content);
+ expect(await readChatFile(testFile("conversa.txt",data))).toBe(content);
+ const zip=storedZip(data);expect(await readChatFile(testFile("conversa.zip",zip))).toBe(content);
+ zip[42]^=1;await expect(readChatFile(testFile("conversa.zip",zip))).rejects.toThrow();
+ await expect(readChatFile(testFile("outro.zip",storedZip(data,"outro.png")))).rejects.toThrow();
+ await expect(readChatFile(testFile("invalido.zip",data))).rejects.toThrow();
 });
