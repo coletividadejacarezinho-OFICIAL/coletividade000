@@ -1,5 +1,5 @@
-# R-0023: regressão autorizada, hipótese Blob/JSDOM. Somente laboratório.
-name: Coletividade000 - regressao isolada R023
+# R-0025: regressão após formatação verificada, somente laboratório.
+name: Coletividade000 - regressao isolada R025
 on:
   push:
     branches: [laboratorio-regressao-20261210]
@@ -18,7 +18,7 @@ jobs:
           - alvo: original
             sha: '1726c73c33ace63a593501547c0dec811513e791'
           - alvo: candidata
-            sha: '4f9277a6128461dbdf4cb95588f06c261ce13dcd'
+            sha: 'ba880ebe4d54a1dbf3d89827561723d3642ff403'
     steps:
       - name: Preparar e testar SHA fixo
         shell: bash
@@ -28,7 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           case "$TARGET_SHA" in
-            1726c73c33ace63a593501547c0dec811513e791|4f9277a6128461dbdf4cb95588f06c261ce13dcd) ;;
+            1726c73c33ace63a593501547c0dec811513e791|ba880ebe4d54a1dbf3d89827561723d3642ff403) ;;
             *) exit 2 ;;
           esac
           work=$(mktemp -d)
@@ -70,7 +70,7 @@ jobs:
                 echo "RESULT $name EXIT=$code"
                 if [ "$code" -ne 0 ]; then failed=1; fi
               }
-              check blob-api node -e "const {JSDOM}=require(\"jsdom\"); const {Blob}=require(\"node:buffer\"); const d=new JSDOM(); console.log(\"BLOB_API jsdom=\"+typeof d.window.Blob.prototype.arrayBuffer+\" node=\"+typeof Blob.prototype.arrayBuffer); d.window.close();"
+              check blob-api node -e "const {JSDOM}=require(\"jsdom\"); const NodeBlob=require(\"node:buffer\").Blob; const d=new JSDOM(); console.log(\"BLOB_API jsdom=\"+typeof d.window.Blob.prototype.arrayBuffer+\" node=\"+typeof NodeBlob.prototype.arrayBuffer); d.window.close();"
               check vitest bun run test
               check types ./node_modules/.bin/tsc --noEmit
               check lint bun run lint
