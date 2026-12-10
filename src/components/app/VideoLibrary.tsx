@@ -8,7 +8,7 @@ import { daysRemaining, videoSpace, type SavedVideo } from "@/lib/video-library"
 import { uploadText, useVideos } from "@/lib/video-store";
 import { formatElapsed, shareMessage } from "@/lib/video";
 export function VideoLibrary({ drawId }: { drawId?: string }) {
-  const { videos, statuses, load, remove } = useVideos();
+  const { videos, statuses, load, remove, retry } = useVideos();
   const [ready, setReady] = useState<ReadyVideo | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [files, setFiles] = useState<Record<string, File>>({});
@@ -62,6 +62,9 @@ export function VideoLibrary({ drawId }: { drawId?: string }) {
           {video.winnerName && <p className="text-sm">Ganhador(a): {video.winnerName}</p>}
           {statuses[video.id] && (
             <p className="text-sm text-gold">{uploadText(statuses[video.id])}</p>
+          )}
+          {["waiting", "failed", "local-failed"].includes(statuses[video.id]?.state ?? "") && (
+            <Button variant="soft" size="touch" className="w-full" onClick={() => void retry(video)}>Tentar salvar na nuvem novamente</Button>
           )}
           <div className="grid grid-cols-2 gap-2">
             <Button

@@ -44,10 +44,16 @@ export async function reserveVideo(video: SavedVideo): Promise<void> {
       storage_path: video.storagePath,
     });
   if (error && error.code !== "23505") throw error;
+  if (error?.code === "23505") {
+    const { data: existing, error: readError } = await supabase.from("roleta_videos").select("*").eq("id", video.id).eq("user_id", video.userId).is("deleted_at", null).maybeSingle();
+    if (readError) throw readError;
+    if (!existing || existing.storage_path !== video.storagePath || existing.size_bytes !== video.size || existing.mime_type !== video.mimeType || existing.file_name !== video.fileName || existing.draw_id !== video.drawId || existing.draw_title !== video.drawTitle || existing.winner_name !== video.winnerName || existing.prize !== video.prize || Date.parse(existing.recorded_at) !== video.recordedAt || existing.duration_seconds !== video.duration || Date.parse(existing.expires_at) <= Date.now()) throw new Error("Conflicting video reservation");
+  }
 }
-export async function finishVideo(id: string): Promise<void> {
-  const { error } = await supabase.from("roleta_videos").update({ status: "ready" }).eq("id", id);
+export async function finishVideo(id: string, userId: string): Promise<void> {
+  const { data, error } = await supabase.from("roleta_videos").update({ status: "ready" }).eq("id", id).eq("user_id", userId).is("deleted_at", null).gt("expires_at", new Date().toISOString()).select("id,user_id,status").maybeSingle();
   if (error) throw error;
+  if (!data || data.id !== id || data.user_id !== userId || data.status !== "ready") throw new Error("Cloud confirmation missing");
 }
 export async function deleteCloudVideo(video: SavedVideo): Promise<void> {
   const { error } = await supabase

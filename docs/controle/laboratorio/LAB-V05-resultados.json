@@ -1,0 +1,198 @@
+{
+  "base": "7a069bdfe6fc05ff68e4be6a8c1ab897f3bdd25e",
+  "tests": [
+    {
+      "name": "novo upload íntegro",
+      "pass": true,
+      "error": false,
+      "localRetained": false,
+      "uploaded": 1,
+      "finished": 1,
+      "events": [
+        "reserve",
+        "read",
+        "upload",
+        "read",
+        "finish",
+        "remove"
+      ],
+      "reads": 2
+    },
+    {
+      "name": "resposta perdida: remoto já existe",
+      "pass": true,
+      "error": false,
+      "localRetained": false,
+      "uploaded": 0,
+      "finished": 1,
+      "events": [
+        "reserve",
+        "read",
+        "finish",
+        "remove"
+      ],
+      "reads": 1
+    },
+    {
+      "name": "mesmo tamanho conteúdo diferente",
+      "pass": true,
+      "error": true,
+      "localRetained": true,
+      "uploaded": 0,
+      "finished": 0,
+      "events": [
+        "reserve",
+        "read"
+      ],
+      "reads": 1
+    },
+    {
+      "name": "remoto menor",
+      "pass": true,
+      "error": true,
+      "localRetained": true,
+      "uploaded": 0,
+      "finished": 0,
+      "events": [
+        "reserve",
+        "read"
+      ],
+      "reads": 1
+    },
+    {
+      "name": "upload truncado",
+      "pass": true,
+      "error": true,
+      "localRetained": true,
+      "uploaded": 1,
+      "finished": 0,
+      "events": [
+        "reserve",
+        "read",
+        "upload",
+        "read"
+      ],
+      "reads": 2
+    },
+    {
+      "name": "reserva falha",
+      "pass": true,
+      "error": true,
+      "localRetained": true,
+      "uploaded": 0,
+      "finished": 0,
+      "events": [
+        "reserve"
+      ],
+      "reads": 0
+    },
+    {
+      "name": "upload falha",
+      "pass": true,
+      "error": true,
+      "localRetained": true,
+      "uploaded": 1,
+      "finished": 0,
+      "events": [
+        "reserve",
+        "read",
+        "upload"
+      ],
+      "reads": 1
+    },
+    {
+      "name": "download de conferência falha",
+      "pass": true,
+      "error": true,
+      "localRetained": true,
+      "uploaded": 1,
+      "finished": 0,
+      "events": [
+        "reserve",
+        "read",
+        "upload",
+        "read"
+      ],
+      "reads": 2
+    },
+    {
+      "name": "registro não confirmado",
+      "pass": true,
+      "error": true,
+      "localRetained": true,
+      "uploaded": 1,
+      "finished": 1,
+      "events": [
+        "reserve",
+        "read",
+        "upload",
+        "read",
+        "finish"
+      ],
+      "reads": 2
+    },
+    {
+      "name": "interrupção após upload",
+      "pass": true,
+      "error": true,
+      "localRetained": true,
+      "uploaded": 1,
+      "finished": 0,
+      "events": [
+        "reserve",
+        "read",
+        "upload"
+      ],
+      "reads": 1
+    },
+    {
+      "name": "interrupção após confirmação",
+      "pass": true,
+      "error": true,
+      "localRetained": true,
+      "uploaded": 1,
+      "finished": 1,
+      "events": [
+        "reserve",
+        "read",
+        "upload",
+        "read",
+        "finish"
+      ],
+      "reads": 2
+    },
+    {
+      "name": "fila local mudou",
+      "pass": true,
+      "error": true,
+      "localRetained": true,
+      "uploaded": 1,
+      "finished": 1,
+      "events": [
+        "reserve",
+        "read",
+        "upload",
+        "read",
+        "finish",
+        "remove"
+      ],
+      "reads": 2
+    },
+    {
+      "name": "metadados locais divergentes",
+      "pass": true,
+      "error": true,
+      "localRetained": true,
+      "uploaded": 0,
+      "finished": 0,
+      "events": [],
+      "reads": 0
+    },
+    {
+      "name": "comparação cruzando limite de 1 MiB",
+      "pass": true
+    }
+  ],
+  "passed": 14,
+  "total": 14
+}

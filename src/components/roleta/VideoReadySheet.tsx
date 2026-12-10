@@ -42,7 +42,7 @@ function download(url: string, fileName: string) {
 }
 
 export function VideoReadySheet({ video, onClose }: Props) {
-  const { statuses } = useVideos();
+  const { statuses, retry, videos } = useVideos();
   const url = useMemo(() => (video ? URL.createObjectURL(video.blob) : null), [video]);
   useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
 
@@ -136,6 +136,9 @@ export function VideoReadySheet({ video, onClose }: Props) {
           </p>
         </div>
         <DrawerFooter className="pb-safe gap-2">
+          {video?.id && ["failed", "waiting", "local-failed"].includes(statuses[video.id]?.state ?? "") && (
+            <Button variant="soft" size="touch" onClick={() => { const saved = videos.find(v => v.id === video.id); if (saved) void retry(saved); }}>Tentar salvar na nuvem novamente</Button>
+          )}
           <Button variant="gold" size="xl" className="w-full" disabled={!!video?.interrupted || result?.allowShare !== true} onClick={() => void share()}>
             <Share2 /> Mandar no WhatsApp
           </Button>

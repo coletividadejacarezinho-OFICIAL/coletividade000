@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   reserve: vi.fn(),
   finish: vi.fn(),
   upload: vi.fn(),
+  download: vi.fn(),
 }));
 vi.mock("@/lib/account", () => ({
   useAccount: () => ({ userId: "a", online: true, verified: true }),
@@ -17,14 +18,15 @@ vi.mock("@/lib/cloud-videos", () => ({
   reserveVideo: mocks.reserve,
   finishVideo: mocks.finish,
   deleteCloudVideo: vi.fn(),
-  downloadCloudVideo: vi.fn(),
+  downloadCloudVideo: mocks.download,
 }));
 vi.mock("@/lib/video-upload", () => ({ uploadVideo: mocks.upload }));
 vi.mock("@/lib/video-queue", () => ({
   listQueuedVideos: async () => mocks.queue,
   putQueuedVideo: async (v: QueuedVideo) => {
-    mocks.queue.push(v);
+    mocks.queue = [...mocks.queue.filter(row => row.video.id !== v.video.id), v];
   },
+  removeUploadedVideo: async (id: string) => { mocks.queue = mocks.queue.filter(v => v.video.id !== id); },
   removeQueuedVideo: async (id: string) => {
     mocks.queue = mocks.queue.filter((v) => v.video.id !== id);
   },
@@ -44,7 +46,7 @@ const video: SavedVideo = {
   prize: "Pizza",
   recordedAt: Date.now(),
   duration: 12,
-  size: 1000,
+  size: 5,
   mimeType: "video/mp4",
   fileName: "video.mp4",
   storagePath: "a/v.mp4",
@@ -54,7 +56,8 @@ beforeEach(() => {
   mocks.queue = [];
   mocks.cloud.mockResolvedValue([]);
   mocks.reserve.mockResolvedValue(undefined);
-  mocks.finish.mockRejectedValue(new Error("Missing"));
+  mocks.finish.mockResolvedValue(undefined);
+  mocks.download.mockRejectedValue(new Error("Missing"));
   mocks.upload.mockResolvedValue(undefined);
   Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
 });
@@ -68,7 +71,7 @@ it("keeps the offline blob and uploads automatically when internet returns", asy
   await act(async () => store?.enqueue(video, new Blob(["video"])));
   expect(mocks.queue).toHaveLength(1);
   expect(mocks.upload).not.toHaveBeenCalled();
-  mocks.finish.mockRejectedValueOnce(new Error("Missing")).mockResolvedValue(undefined);
+  mocks.download.mockRejectedValueOnce(new Error("Missing")).mockResolvedValue(new Blob(["video"]));
   Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
   await act(async () => window.dispatchEvent(new Event("online")));
   await screen.findByText("saved");
@@ -87,5 +90,17 @@ it("retains the pending video after a failed upload", async () => {
   await act(async () => window.dispatchEvent(new Event("online")));
   await waitFor(() => expect(mocks.upload).toHaveBeenCalled());
   expect(mocks.queue).toHaveLength(1);
-  expect(store?.statuses["v"]?.state).toBe("waiting");
+  await waitFor(() => expect(store?.statuses["v"]?.state).toBe("failed"));
+});
+
+it("retains the local queue when the remote file differs", async () => {
+  render(<VideoProvider><Probe /></VideoProvider>);
+  await act(async () => store?.enqueue(video, new Blob(["video"])));
+  mocks.download.mockResolvedValue(new Blob(["wrong"]));
+  Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
+  await act(async () => window.dispatchEvent(new Event("online")));
+  await screen.findByText("failed");
+  expect(mocks.queue).toHaveLength(1);
+  expect(mocks.finish).not.toHaveBeenCalled();
+  expect(mocks.upload).not.toHaveBeenCalled();
 });
