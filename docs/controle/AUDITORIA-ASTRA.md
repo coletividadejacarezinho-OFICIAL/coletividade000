@@ -4,7 +4,7 @@ Determinação do proprietário, 10/12/2026: "ao final de tudo a ia astra vai fa
 
 Status: **PENDENTE — BLOQUEIA MERGE FUNCIONAL E PUBLICAÇÃO**. Este documento não executa nem representa a aprovação da Astra. A revisão é independente do agente que escreveu o candidato. Escopo exclusivo do repositório coletividadejacarezinho-OFICIAL/coletividade000 (1491315674), projeto Lovable 01ff49d9-d33e-4009-a170-828bf0f0394b. Proibido acessar Vanzeiro e outra roleta, usar credenciais reais em testes ou restaurar produção.
 
-Candidato de referência atual: bb26bfeb132a1847224adaca345215245471544b (branch correcao-urgente-20261210); substituir pelo SHA final somente após revisão, registrar diff. Base funcional original: 1726c73c33ace63a593501547c0dec811513e791. O estado oficial em main é documental.
+Candidato de referência atual: f99b24e05a070f0f9e293330fe23a3b88b661523 (branch correcao-urgente-20261210); substituir pelo SHA final somente após revisão, registrar diff. Base funcional original: 1726c73c33ace63a593501547c0dec811513e791. O estado oficial em main é documental.
 
 ## Protocolo de entrega à Astra
 
@@ -20,4 +20,5 @@ Candidato de referência atual: bb26bfeb132a1847224adaca345215245471544b (branch
 
 ## Evidências atuais (não são aceite)
 - 10/10 gravador simulado; 12/12 mídia sintética anterior; 72/72 nomes/geometria; 9/9 edição candidata; 17/17 classificação/marcadores nesta revisão. 14/14 orquestração da fila e bytes em mocks (R-0009). Total acumulado 134 verificações heterogêneas, não uma suíte de integração.
-- Pendências: versão/backup, laboratório integral, build/typecheck/lint/Vitest, dispositivo/WhatsApp, fila Cloud real/TUS, concorrência e custo de download de conferência, revisão Astra, autorização de merge/publicação. 
+- R-0010: TS2379 reproduzido e corrigido; typecheck parcial de 3 módulos passou. MediaRecorder real Chromium offline curto: MP4 passou, WebM válido bloqueado (1/2); compatibilidade reprovada, não somar como suíte aprovada. Causa de 9s não demonstrada. LAB-R01 na candidata.
+- Pendências: correção WebM nativa, versão/backup, laboratório integral, build/typecheck/lint/Vitest, dispositivo/WhatsApp, fila Cloud real/TUS, concorrência e custo de download de conferência, revisão Astra, autorização de merge/publicação. 

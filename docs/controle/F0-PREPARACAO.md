@@ -66,3 +66,7 @@ F0.1–F0.4 confirmados; F0.5–F0.10 pendentes. A versão instalada, backup, la
 ## Avanço R-0009
 
 - Candidato bb26bfeb132a1847224adaca345215245471544b incorpora confirmação de armazenamento e retry. 14/14 mocks de orquestração/bytes; sem backend ou IndexedDB real. F0 permanece 4/10; backup, versão instalada, suíte integral, aparelho e auditoria Astra pendentes. Nenhum item fechado.
+
+## Avanço R-0010
+
+- Candidata f99b24e05a070f0f9e293330fe23a3b88b661523: typecheck parcial de 3 módulos aprovado após correção TS2379; gravação nativa curta Chromium 1/2 formatos, WebM bloqueado. DNS/dependências impedem suíte integral. F0 permanece 4/10; backup, versão, compatibilidade, integração e auditoria Astra pendentes.
