@@ -1,0 +1,154 @@
+# Etapa 3/4 — pacote de ensaio físico, sem deploy e sem banco.
+name: Coletividade000 - pacote Android isolado
+on:
+  push:
+    branches: [laboratorio-regressao-20261210]
+    paths: ['.github/workflows/pacote-android-isolado.yml']
+permissions:
+  contents: read
+jobs:
+  regressao:
+    if: github.repository == 'coletividadejacarezinho-OFICIAL/coletividade000' && github.ref == 'refs/heads/laboratorio-regressao-20261210'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - alvo: candidata
+            sha: 'ba880ebe4d54a1dbf3d89827561723d3642ff403'
+    steps:
+      - name: Construir pacote isolado do SHA fixo
+        shell: bash
+        env:
+          TARGET_SHA: ${{ matrix.sha }}
+          TARGET_NAME: ${{ matrix.alvo }}
+        run: |
+          set -euo pipefail
+          case "$TARGET_SHA" in
+            1726c73c33ace63a593501547c0dec811513e791|ba880ebe4d54a1dbf3d89827561723d3642ff403) ;;
+            *) exit 2 ;;
+          esac
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          mkdir -p "$work/src" "$work/image" "$work/tools"
+          git clone --no-checkout https://github.com/coletividadejacarezinho-OFICIAL/coletividade000.git "$work/git"
+          test "$(git -C "$work/git" rev-parse "$TARGET_SHA^{commit}")" = "$TARGET_SHA"
+          git -C "$work/git" archive "$TARGET_SHA" | tar --exclude='.env*' --exclude='*/.env*' -xf - -C "$work/src"
+          test -z "$(find "$work/src" -name '.env*' -print -quit)"
+          test -z "$(find "$work/src" -type l -print -quit)"
+          cd "$work/src"
+          sha256sum package.json bun.lock > "$work/locks.sha256"
+          echo "ALVO=$TARGET_NAME SHA=$TARGET_SHA"
+          cat > "$work/image/Dockerfile" <<'DOCKER'
+          FROM oven/bun:1.4.5 AS bun
+          FROM mcr.microsoft.com/playwright:v1.56.1-noble
+          COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+          DOCKER
+          docker build --network none -t coletividade000-pratico "$work/image"
+          docker image inspect --format '{{.Id}}' coletividade000-pratico
+          common=(--rm --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp -e CI=true -v "$work/src:/app:rw" -w /app)
+          docker run "${common[@]}" --network none coletividade000-pratico bash -ec 'node --version; bun --version; test "$(bun --version)" = 1.4.5'
+          # Apenas a instalação de dependências usa rede; nenhum script de pacote é autorizado.
+          docker run "${common[@]}" --network bridge coletividade000-pratico bun install --frozen-lockfile --ignore-scripts
+          sha256sum -c "$work/locks.sha256"
+          cat > "$work/src/.lab-vite.mjs" <<'JS'
+          import { defineConfig } from "vite";
+          import react from "@vitejs/plugin-react";
+          import { fileURLToPath } from "node:url";
+          export default defineConfig({plugins:[react()],resolve:{alias:{"@":fileURLToPath(new URL("./src",import.meta.url))}},build:{outDir:".lab-dist",rollupOptions:{input:fileURLToPath(new URL("./laboratorio.html",import.meta.url))}}});
+          JS
+          cat > "$work/src/laboratorio.html" <<'HTML'
+          <!doctype html><html><head><meta charset="utf-8"><style>
+          body{margin:0;background:#111;color:#fff;font:16px sans-serif}
+          #stage{width:360px;height:640px;position:relative;--stage-glow:#333;--stage-glow-clear:transparent;--stage-halo:#444;--stage-halo-clear:transparent;--stage-top:#222;--stage-bottom:#111;--gold:#da4;--gold-bright:#ffc;--gold-deep:#963;--night:#111;--cream:#fff;--rec-shadow:#333;--slice-ink-dark:#111;--slice-ink-light:#fff;--slice-1:#abc;--slice-2:#cba;--slice-3:#9da;--slice-4:#d9a;--slice-5:#cd9;--slice-6:#9dc;--slice-7:#dac}
+          #wheel>div{position:relative;width:320px;height:320px}#wheel canvas{position:absolute;inset:0;width:100%;height:100%}[data-rec=pointer]{position:absolute;top:0;left:50%;width:11%}
+          </style></head><body><div id="root"></div><p>LABORATÓRIO — 200 nomes fictícios — sem banco. Autorize câmera e microfone. Fale antes e depois do giro e mantenha a tela aberta por três minutos.</p><button id="go">Iniciar teste de 3 minutos</button><button id="share" disabled>Compartilhar vídeo</button><button id="download" disabled>Salvar vídeo</button><pre id="status" style="white-space:pre-wrap">Aguardando início</pre><script type="module" src="/.lab-entry.tsx"></script></body></html>
+          HTML
+          cat > "$work/src/.lab-entry.tsx" <<'TS'
+          import React,{createRef} from "react";
+          import {createRoot} from "react-dom/client";
+          import {flushSync} from "react-dom";
+          import {Wheel,type WheelHandle} from "./src/components/roleta/Wheel";
+          import {createDraw,DEFAULT_SETTINGS,planParticipantEdit,MAX_NAMES,type AppData} from "./src/lib/roleta";
+          import {startStageRecording} from "./src/lib/recorder";
+          import {inspectVideo} from "./src/lib/video-integrity";
+          import {unlockAudio,playTick,playFanfare} from "./src/lib/sound";
+          const wait=(ms:number)=>new Promise(r=>setTimeout(r,ms));
+          const checks:Record<string,unknown>={};
+          const check=(k:string,v:boolean)=>{checks[k]=v;if(!v)throw Error(k)};
+          const startButton=document.getElementById("go") as HTMLButtonElement;
+          const shareButton=document.getElementById("share") as HTMLButtonElement;
+          const downloadButton=document.getElementById("download") as HTMLButtonElement;
+          const status=document.getElementById("status")!;
+          let readyFile:File|undefined;
+          shareButton.onclick=async()=>{if(!readyFile)return;try{if(!navigator.canShare?.({files:[readyFile]}))throw Error("Este navegador não permite compartilhar arquivos nesta origem. Use Salvar vídeo e envie manualmente em conversa de teste.");await navigator.share({files:[readyFile],title:"Teste isolado da roleta"});status.textContent+="\nCompartilhamento solicitado. Confira a reprodução no WhatsApp; abrir o seletor não comprova envio."}catch(e){status.textContent+="\n"+String(e)}};
+          downloadButton.onclick=()=>{if(!readyFile)return;const url=URL.createObjectURL(readyFile);const a=document.createElement("a");a.href=url;a.download=readyFile.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)};
+          startButton.onclick=async()=>{
+            startButton.disabled=true;status.textContent="Teste em andamento. Fale durante a gravação. Mantenha o aplicativo aberto.";
+            let rec:Awaited<ReturnType<typeof startStageRecording>>|undefined;
+            let timer:ReturnType<typeof setInterval>|undefined;
+            let cam:MediaStream|undefined;
+            try{
+              unlockAudio(.5);
+              const original=Array.from({length:200},(_,i)=>"Nome ficticio "+(i+1));
+              const draw=createDraw({names:original});
+              const data:AppData={version:1,draws:[draw],currentDrawId:draw.id,settings:{...DEFAULT_SETTINGS},merchants:[]};
+              const edit={draw,index:137,allowDuplicates:false};
+              const changed=planParticipantEdit(data,edit,"Nome corrigido");
+              if(!("names" in changed))throw Error("edit rejected");
+              const names=changed.names;
+              check("edit",MAX_NAMES===200&&names.length===200&&names.every((n,i)=>i===137?n==="Nome corrigido":n===original[i]));
+              check("duplicate","error" in planParticipantEdit(data,edit,original[0]!));
+              check("stale","error" in planParticipantEdit({...data,draws:[{...draw,names}]},edit,"Outro"));
+              const ref=createRef<WheelHandle>();let idx=-1,nm="";
+              flushSync(()=>createRoot(document.getElementById("root")!).render(<div id="stage"><h2 data-rec="text">Ensaio ficticio</h2><video id="cam" data-rec="camera" style={{width:80,height:80}} muted autoPlay playsInline/><div id="wheel"><Wheel names={names} ref={ref} idle={false} celebrating={false} logoSrc="data:image/gif;base64,R0lGODlhAQABAAAAACw=" onTick={(n,i)=>{idx=i;nm=n;document.getElementById("live")!.textContent=n;playTick()}}/></div><p id="live" data-rec="text">200 nomes</p><p id="clock" data-rec="text">0</p></div>));
+              cam=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+              const el=document.getElementById("cam") as HTMLVideoElement;el.srcObject=cam;await el.play();await wait(500);
+              check("camera",el.videoWidth>0);
+              rec=await startStageRecording({stage:document.getElementById("stage")!,confetti:null});
+              check("mic",!rec.micDenied);
+              const t=performance.now();
+              timer=setInterval(()=>document.getElementById("clock")!.textContent=String(Math.floor((performance.now()-t)/1000)),250);
+              await wait(1000);await ref.current!.spin(names,137,7000,5);
+              check("wheel",idx===137&&nm===names[137]);playFanfare();
+              await wait(Math.max(0,180000-(performance.now()-t)));
+              const result=await rec.stop();
+              const integrity=await inspectVideo(result.blob,result.expectedDuration,result.blob.size,result.interrupted?"interrupted":"normal",result.expectedAudio);
+              Object.assign(checks,{duration:result.expectedDuration,bytes:result.blob.size,mime:result.mimeType,integrity});
+              check("duration",result.expectedDuration>=179&&result.expectedDuration<195&&integrity.observed!==null&&Math.abs(integrity.observed-result.expectedDuration)<4);
+              check("eligible",!result.interrupted&&result.expectedAudio==="required"&&integrity.allowShare);
+              readyFile=new File([result.blob],"teste-roleta."+ (result.blob.type.includes("mp4")?"mp4":"webm"),{type:result.blob.type});shareButton.disabled=false;downloadButton.disabled=false;status.textContent="Teste de laboratório no aparelho: "+JSON.stringify(checks,null,2);
+            }catch(e){status.textContent="Falha ou permissão indisponível: "+String(e)+"\n"+JSON.stringify(checks,null,2)+"\nSe a origem local bloquear câmera/microfone, abra o pacote em localhost seguro.";startButton.disabled=false}
+            finally{clearInterval(timer);rec?.cancel();cam?.getTracks().forEach(t=>t.stop())}
+          };
+          TS
+          docker run "${common[@]}" --network none coletividade000-pratico bash -ec './node_modules/.bin/vite build --config .lab-vite.mjs'
+          sha256sum -c "$work/locks.sha256"
+          mkdir -p "$GITHUB_WORKSPACE/pacote-android"
+          export LAB_DIST="$work/src/.lab-dist"
+          python3 - <<'PY'
+          import os, pathlib, re, hashlib
+          root=pathlib.Path(os.environ["LAB_DIST"])
+          output=pathlib.Path(os.environ["GITHUB_WORKSPACE"])/"pacote-android"
+          html=(root/"laboratorio.html").read_text()
+          scripts=list(root.rglob("*.js"))
+          assert len(scripts)==1, "O pacote deve ter somente um JS"
+          assert not list(root.rglob("*.css")), "CSS inesperado; não exportar"
+          js=scripts[0].read_text()
+          pattern=r'<script\b[^>]*src="[^"]+\.js"[^>]*>\s*</script>'
+          html,n=re.subn(pattern,lambda m:'<script type="module">'+js.replace('</script','<\\/script')+'</script>',html)
+          assert n==1
+          html=html.replace("<head>","<head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: data:; connect-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'\">",1)
+          assert "connect-src 'none'" in html
+          (output/"teste-roleta.html").write_text(html)
+          (output/"LEIA-ME.txt").write_text("Coletividade000 - teste de componentes reais do SHA ba880ebe4d54a1dbf3d89827561723d3642ff403. Sem banco, sem dados reais, sem deploy. Descompacte e abra teste-roleta.html em navegador que permita camera e microfone em origem segura. Arquivo local no Android pode não permitir captura ou compartilhamento; nesse caso, use localhost seguro via computador/USB (adb reverse tcp:8787 tcp:8787 e python -m http.server 8787 dentro da pasta; abra http://localhost:8787/teste-roleta.html no Chrome do Android). Durante o teste fale em voz alta, mantenha a tela aberta por 3 minutos e confira o vídeo recebido em conversa de teste. Não compartilhe com o grupo. Não é a aplicação completa; não valida Cloud, PWA, atualização ou persistência real. O alvo do giro é determinístico, não usar para sorteio real.")
+          print("PACOTE_SHA256",hashlib.sha256((output/"teste-roleta.html").read_bytes()).hexdigest())
+          PY
+      - name: Guardar pacote de teste (sem deploy)
+        uses: actions/upload-artifact@v4
+        with:
+          name: teste-roleta-android-ba880ebe
+          path: pacote-android/
+          if-no-files-found: error
+          retention-days: 3
