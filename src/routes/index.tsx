@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import logo from "@/assets/logo.png";
+import { measureCircularLogoZoom } from "@/lib/circular-logo";
 import { Wheel, type WheelHandle } from "@/components/roleta/Wheel";
 import { CameraBubble } from "@/components/roleta/CameraBubble";
 import { QuickPrizeSheet } from "@/components/roleta/QuickPrizeSheet";
@@ -103,6 +104,7 @@ function RoletaPage() {
   const settings = data.settings;
   const merchant = findMerchant(data, current.merchantId);
   const [failedMerchantLogo, setFailedMerchantLogo] = useState<string | undefined>();
+  const [merchantLogoZoom, setMerchantLogoZoom] = useState<{src:string;zoom:number}>();
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
@@ -577,13 +579,18 @@ function RoletaPage() {
                     data-rec="box"
                     className="h-[8.5cqh] w-[8.5cqh] shrink-0 rounded-full bg-gold p-[0.45cqh]"
                   >
-                    <img
-                      data-rec="logo"
-                      src={merchant.logo}
-                      onError={() => setFailedMerchantLogo(merchant.logo)}
-                      alt={`Logo de ${merchant.name}`}
-                      className="block h-full w-full rounded-full bg-cream object-cover object-center"
-                    />
+                    <span data-logo-frame className="block h-full w-full overflow-hidden rounded-full bg-cream">
+                      <img
+                        key={merchant.logo}
+                        data-rec="logo"
+                        src={merchant.logo}
+                        onLoad={(e) => setMerchantLogoZoom({src:merchant.logo!,zoom:measureCircularLogoZoom(e.currentTarget)})}
+                        onError={() => setFailedMerchantLogo(merchant.logo)}
+                        alt={`Logo de ${merchant.name}`}
+                        className="block h-full w-full object-cover object-center"
+                        style={{transform:`scale(${merchantLogoZoom?.src===merchant.logo?merchantLogoZoom.zoom:1})`}}
+                      />
+                    </span>
                   </span>
                 ) : (
                   <span
