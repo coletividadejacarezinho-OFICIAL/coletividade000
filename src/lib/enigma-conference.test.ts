@@ -1,5 +1,5 @@
 import { describe,it,expect } from "vitest";
-import { parseChat, analyze, identity, review, MAX_CHAT_CHARS, type Rules } from "./enigma-conference";
+import { parseChat, analyze, identity, review, parseContactVcf, MAX_CHAT_CHARS, type Rules } from "./enigma-conference";
 const rules:Rules={date:"2026-12-10",start:"19:00",end:"19:30",correct:"B",coverageConfirmed:true,identityConfirmed:true};
 const msg=(name:string,text:string,time="19:10")=>"10/12/2026 "+time+" - "+name+": "+text;
 const run=(lines:string[],extra:Partial<Rules>={})=>analyze(parseChat(["08/12/2026 18:00 - Organização: Boa noite",...lines,"11/12/2026 20:30 - Organização: Obrigado"].join("\n")),{...rules,...extra});
@@ -55,4 +55,14 @@ describe("EP-C regras",()=>{
 it("administradora não participa nem entra nas contagens, mesmo com resposta certa ou alias",()=>{
  const r=run([msg("Monica Hazama","B"),msg("~ MÔNICA HAZAMA","A"),msg("Mônica Hazama","Mensagem apagada"),msg("Mônica Hazama Silva","B"),msg("Outra Pessoa","B"),msg("+55 00 90000-0010","B")],{confirmedAliases:{"phone:5500900000010":"Mônica Hazama","name:Monica Hazama":"Apresentadora"}});
  expect(r.people.map(p=>p.label)).toEqual(["Mônica Hazama Silva","Outra Pessoa"]);expect(r.counts.correct).toBe(2);expect(r.ready).toBe(true);
+});
+
+it("agenda VCF: telefone completo, acentos, DDD brasileiro, conflito e exclusão da administradora",()=>{
+ const card=(name:string,tel:string)=>"BEGIN:VCARD\r\nVERSION:3.0\r\nFN:"+name+"\r\nTEL;TYPE=CELL:"+tel+"\r\nEND:VCARD";
+ const c=parseContactVcf([card("Pessoa Á","(43) 90000-0001"),card("Mônica Hazama","+55 43 90000-0002"),card("Pessoa B","+55 43 90000-0003"),card("Pessoa C","+55 43 90000-0003"),card("Pessoa Á","+55 43 90000-0004")].join("\r\n"));
+ expect(c.conflicts).toBe(1);expect(c.names["phone:5543900000001"]).toBe("Pessoa Á");
+ const r=run([msg("+55 43 90000-0001","B"),msg("+55 43 90000-0002","B"),msg("+55 43 90000-0003","B"),msg("+55 43 90000-0004","B"),msg("+55 43 90000-0005","B")],{contactNames:c.names});
+ expect(r.counts).toMatchObject({correct:2,review:2});expect(r.people).toHaveLength(4);expect(r.people.some(p=>p.label==="Mônica Hazama")).toBe(false);
+ expect(r.people.filter(p=>p.label==="Pessoa Á").map(p=>p.key)).toEqual(["phone:5543900000001","phone:5543900000004"]);
+ expect(()=>parseContactVcf("BEGIN:VCARD\nFN:Incompleto")).toThrow();
 });
