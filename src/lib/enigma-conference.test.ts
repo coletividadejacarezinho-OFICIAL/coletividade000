@@ -2,7 +2,7 @@ import { describe,it,expect } from "vitest";
 import { parseChat, analyze, identity, review, MAX_CHAT_CHARS, type Rules } from "./enigma-conference";
 const rules:Rules={date:"2026-12-10",start:"19:00",end:"19:30",correct:"B",coverageConfirmed:true,identityConfirmed:true};
 const msg=(name:string,text:string,time="19:10")=>"10/12/2026 "+time+" - "+name+": "+text;
-const run=(lines:string[],extra:Partial<Rules>={})=>analyze(parseChat(lines.join("\n")),{...rules,...extra});
+const run=(lines:string[],extra:Partial<Rules>={})=>analyze(parseChat(["08/12/2026 18:00 - Organização: Boa noite",...lines,"11/12/2026 20:30 - Organização: Obrigado"].join("\n")),{...rules,...extra});
 describe("EP-C parser local",()=>{
   it("Android pt-BR, BOM, multiline, iOS e AM/PM",()=>{
     const c=parseChat("\ufeff10/12/2026 19:00 - Ana: B\r\ncontinuação\r\n[10/12/26, 7:01:03 PM] Bia: A");
@@ -16,7 +16,7 @@ describe("EP-C parser local",()=>{
 describe("EP-C regras",()=>{
   it("acerto, erro, repetição idêntica, erro seguido de acerto, acerto seguido de erro",()=>{
     const r=run([msg("A","b"),msg("B","A"),msg("C","B"),msg("C","B"),msg("D","A"),msg("D","B"),msg("E","B"),msg("E","A")]);
-    expect(r.counts).toEqual({correct:1,wrong:1,repeat:3,violation:0,outside:0,review:0});expect(r.ready).toBe(true);
+    expect(r.counts).toEqual({correct:1,wrong:1,repeat:3,violation:0,unverifiable:0,outside:0,review:0});expect(r.ready).toBe(true);
   });
   it("número exato, não substring",()=>expect(run([msg("A","4"),msg("B","14")],{correct:"4"}).counts).toMatchObject({correct:1,wrong:1}));
   it("palavra com acento, alternativa explícita e alias",()=>expect(run([msg("A","cafe"),msg("B","chá"),msg("C","café preto")],{correct:"Café",alternatives:["chá"],acceptedAliases:["café preto"]}).counts).toMatchObject({correct:2,wrong:1}));
@@ -31,14 +31,14 @@ describe("EP-C regras",()=>{
   it("telefone normalizado, não exposto; nomes semelhantes não unidos",()=>{
     expect(identity("+55 (43) 99999-1234").key).toBe(identity("+55 43 999991234").key);
     expect(identity("+55 43 999991234").label).toBe("Número final 1234");
-    expect(run([msg("Ana","B"),msg("Âna","B")]).counts.correct).toBe(2);
+    expect(run([msg("Ana","B"),msg("Âna","B")]).counts.review).toBe(2);
     expect(run([msg("+55 (43) 99999-1234","B"),msg("+55 43 999991234","B")]).counts.repeat).toBe(1);
   });
   it("homônimo sinalizado não é acusado; alias confirmado agrega",()=>{
     expect(run([msg("Ana","B"),msg("Ana","B")],{ambiguousAuthors:["Ana"]}).counts.review).toBe(1);
     expect(run([msg("Ana","B"),msg("+55 43 999991234","B")],{confirmedAliases:{"name:Ana":"Ana identificada","phone:5543999991234":"Ana identificada"}}).counts.repeat).toBe(1);
   });
-  it("cobertura e identidade exigem conferência",()=>expect(run([msg("A","B")],{coverageConfirmed:false,identityConfirmed:false}).issues).toHaveLength(2));
+  it("cobertura não pode ser liberada por caixa de confirmação; ausência de confirmação global não bloqueia cobertura observável",()=>{expect(analyze(parseChat(msg("A","B")),rules).ready).toBe(false);expect(run([msg("A","B")],{coverageConfirmed:false,identityConfirmed:false}).ready).toBe(true);});
   it("200 permitidos e 201 bloqueados, análise idempotente",()=>{
     const lines=Array.from({length:201},(_,i)=>msg("Pessoa "+i,"B"));
     expect(run(lines.slice(0,200)).ready).toBe(true);
