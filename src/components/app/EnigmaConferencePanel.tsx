@@ -73,6 +73,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose}:{scope?:stri
     setFilter("review");setLimit(30);
   };
   const setAlias=(key:string,name:string)=>{
+    if(Object.entries(aliases).some(([k,v])=>k!==key&&v===name)&&!window.confirm("Este nome já identifica outra origem. Você confirma que são a mesma pessoa?"))return;
     const next={...aliases,[key]:name};
     setAliases(next);invalidate();setIdentities(false);
     setError(storeAliases(scope,next)?"Identificação salva. Analise novamente.":"Identificação disponível apenas nesta sessão.");
@@ -88,7 +89,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose}:{scope?:stri
         <li>Analise, confira pendências, identidades e respostas repetidas. Edite decisões somente com motivo verificável.</li>
         <li>Mensagens apagadas ou editadas sem vestígio não são detectáveis. Confira diretamente no grupo.</li>
       </ol>
-      <p className="mt-2 text-xs">O TXT fica em memória, não vai à nuvem. Fechar a tela descarta a análise. Somente identificações confirmadas podem ficar neste aparelho.</p>
+      <p className="mt-2 text-xs">O TXT fica em memória, não vai à nuvem. Fechar a tela descarta a análise. Somente identificações confirmadas podem ficar neste aparelho, até sair da conta.</p>
     </details>
     <div className="space-y-2 rounded-2xl border border-border p-3">
       <label className="block font-bold">1. Importar conversa (.txt)
@@ -96,7 +97,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose}:{scope?:stri
           const file=e.target.files?.[0];e.target.value="";if(!file)return;
           const id=++loadId.current;setBusy(true);invalidate();setRaw("");setFileName("");setCoverage(false);setIdentities(false);
           try{if(!/\.txt$/i.test(file.name)||file.size>12_000_000)throw Error("Selecione um TXT de até 12 MB.");
-            const text=await file.text();if(id!==loadId.current)return;setRaw(text);setFileName(file.name);
+            const text=await file.text();if(id!==loadId.current)return;if(text.length>8000000)throw Error("O texto excede o limite de 8 milhões de caracteres.");setRaw(text);setFileName(file.name);
           }catch(err){if(id===loadId.current)setError(err instanceof Error?err.message:"Não foi possível ler o arquivo.");}
           finally{if(id===loadId.current)setBusy(false);}
         }}/>
