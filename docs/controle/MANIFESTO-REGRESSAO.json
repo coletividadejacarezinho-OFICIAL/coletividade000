@@ -914,7 +914,7 @@
     "completedStages": 0,
     "statuses": [
       "worker da produção anterior confirmado no Android; compatibilidade da candidata e demais gates pendentes",
-      "parecer interno preliminar consolidado — independência pendente",
+      "revisão interna substitui Astra por D-12; parecer final condicionado às evidências",
       "backup local confirmado — ensaios sintético e integrado de laboratório aprovados; prova física pendente",
       "pendente"
     ],
@@ -945,12 +945,15 @@
       "testFiles": 25,
       "targetedSourceFiles": 8,
       "fullReviewCompleted": false,
-      "independenceWaived": false,
+      "independenceWaived": true,
       "releaseAuthorized": false,
       "preliminaryReport": "docs/controle/PARECER-INTERNO-ENCERRAMENTO.md",
       "preliminaryReportCompleted": true,
       "releaseVerdict": "blocked",
-      "newTestsExecuted": 0
+      "newTestsExecuted": 0,
+      "substitutionDecision": "D-12",
+      "substitutionAuthorizedByOwner": true,
+      "substitutionDate": "2026-12-10"
     },
     "backupPreparation": {
       "instructionsReady": true,
