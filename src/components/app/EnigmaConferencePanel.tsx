@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { reportText, type ConferenceReport } from "@/lib/enigma-report";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -47,11 +48,12 @@ function PersonReview({person,onReview,onAlias}:{person:Person;onReview:(categor
     </div>
   </details>;
 }
-export function EnigmaConferencePanel({scope="laboratorio",onClose}:{scope?:string;onClose:()=>void}){
+export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTransfer}:{scope?:string;onClose:()=>void;onReport?:(r:ConferenceReport)=>void;onTransfer?:(r:ConferenceReport)=>void}){
   const [date,setDate]=useState(today);
   const [start,setStart]=useState("19:00"),[end,setEnd]=useState("19:30");
   const [correct,setCorrect]=useState("");
   const [raw,setRaw]=useState("");
+  const [isDemo,setIsDemo]=useState(false);
   const [fileName,setFileName]=useState("");
   const [alternatives,setAlternatives]=useState(""),[accepted,setAccepted]=useState("");
   const [endMinute,setEndMinute]=useState<NonNullable<Rules["endMinute"]>>("review");
@@ -66,7 +68,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose}:{scope?:stri
   const [busy,setBusy]=useState(false);
   const loadId=useRef(0);
   const invalidate=()=>{setResult(null);setError("");};
-  const changeRaw=(value:string)=>{loadId.current++;setBusy(false);setRaw(value);setCoverage(false);setIdentities(false);invalidate();};
+  const changeRaw=(value:string)=>{setIsDemo(false);loadId.current++;setBusy(false);setRaw(value);setCoverage(false);setIdentities(false);invalidate();};
   const run=()=>{
     const chat=parseChat(raw);
     setResult(analyze(chat,{date,start,end,correct,alternatives:split(alternatives),acceptedAliases:split(accepted),endMinute,contextMinutes:context,coverageConfirmed:coverage,identityConfirmed:identities,ambiguousAuthors:split(ambiguous),confirmedAliases:aliases}));
@@ -78,6 +80,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose}:{scope?:stri
     setAliases(next);invalidate();setIdentities(false);
     setError(storeAliases(scope,next)?"Identificação salva. Analise novamente.":"Identificação disponível apenas nesta sessão.");
   };
+  const report=result?.ready ? {date,start,end,correct,result}:null;
   const shown=result?.people.filter(p=>filter==="all"||p.category===filter)??[];
   return <section className="space-y-4 pb-4" aria-label="Conferência inteligente">
     <details className="rounded-2xl border border-border p-3">
@@ -95,7 +98,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose}:{scope?:stri
       <label className="block font-bold">1. Importar conversa (.txt)
         <input className="mt-2 block w-full text-sm" type="file" accept=".txt,text/plain" aria-label="Arquivo TXT do WhatsApp" onChange={async e=>{
           const file=e.target.files?.[0];e.target.value="";if(!file)return;
-          const id=++loadId.current;setBusy(true);invalidate();setRaw("");setFileName("");setCoverage(false);setIdentities(false);
+          const id=++loadId.current;setBusy(true);setIsDemo(false);invalidate();setRaw("");setFileName("");setCoverage(false);setIdentities(false);
           try{if(!/\.txt$/i.test(file.name)||file.size>12_000_000)throw Error("Selecione um TXT de até 12 MB.");
             const text=await file.text();if(id!==loadId.current)return;if(text.length>8000000)throw Error("O texto excede o limite de 8 milhões de caracteres.");setRaw(text);setFileName(file.name);
           }catch(err){if(id===loadId.current)setError(err instanceof Error?err.message:"Não foi possível ler o arquivo.");}
@@ -106,7 +109,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose}:{scope?:stri
       <details><summary className="cursor-pointer">Colar conversa manualmente</summary>
         <Textarea aria-label="Texto da conversa" value={raw} onChange={e=>{setFileName("");changeRaw(e.target.value);}} className="mt-2 h-28" maxLength={8000000}/>
       </details>
-      <Button variant="soft" size="touch" className="w-full" onClick={()=>{changeRaw(demo(date));setFileName("Exemplo fictício");setCorrect("B");setStart("19:00");setEnd("19:30");}}>Experimentar com exemplo fictício</Button>
+      <Button variant="soft" size="touch" className="w-full" onClick={()=>{changeRaw(demo(date));setIsDemo(true);setFileName("Exemplo fictício");setCorrect("B");setStart("19:00");setEnd("19:30");}}>Experimentar com exemplo fictício</Button>
     </div>
     <div className="space-y-2 rounded-2xl border border-border p-3">
       <h3 className="font-bold text-gold">2. Resposta e período</h3>
@@ -138,7 +141,14 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose}:{scope?:stri
       <label className="block text-sm">Exibir<select className={selectClass} value={filter} onChange={e=>{setFilter(e.target.value as Category|"all");setLimit(30);}}><option value="all">Todos</option>{categories.map(c=><option key={c} value={c}>{labels[c]}</option>)}</select></label>
       {shown.slice(0,limit).map(p=><PersonReview key={p.key} person={p} onReview={(c,r)=>setResult(prev=>prev?review(prev,p.key,c,r):prev)} onAlias={setAlias}/>)}
       {shown.length>limit&&<Button variant="soft" onClick={()=>setLimit(x=>x+30)}>Mostrar mais</Button>}
-      <p className="text-sm">{result.ready?"Revisão local pronta. Transferência e relatório serão integrados na etapa 3.":"Resultado preliminar — revise as pendências."}</p>
+      <p className="text-sm">{result.ready?"Revisão local pronta. Confira antes de compartilhar ou importar.":"Resultado preliminar — revise as pendências."}</p>
+      {report && <div className="space-y-2">
+        {isDemo && <p className="text-sm text-gold">Simulação fictícia: não pode ser transferida ao sorteio.</p>}
+        <Button variant="soft" className="w-full" onClick={async()=>{try{await navigator.clipboard.writeText((isDemo?"SIMULAÇÃO FICTÍCIA\n":"")+reportText(report));setError("Resumo copiado.");}catch{setError("Não foi possível copiar. Use a prévia de texto.");}}}>Copiar resumo</Button>
+        <details><summary>Prévia do relatório em texto</summary><pre className="whitespace-pre-wrap break-words text-sm">{isDemo?"SIMULAÇÃO FICTÍCIA\n":""}{reportText(report)}</pre></details>
+        {onReport && <Button variant="gold" className="w-full" disabled={isDemo} onClick={()=>onReport(report)}>Compartilhar resumo</Button>}
+        {onTransfer && <Button variant="gold" className="w-full" disabled={isDemo||!result.counts.correct} onClick={()=>onTransfer(report)}>Importar classificados para a roleta</Button>}
+      </div>}
     </div>}
     <details className="rounded-xl border border-border p-3"><summary className="cursor-pointer text-gold">Identificações salvas neste aparelho ({Object.keys(aliases).length})</summary>
       {Object.entries(aliases).map(([key,name])=><div key={key} className="mt-2 flex flex-wrap items-center justify-between gap-2"><span className="break-words text-sm">{name} · {key.startsWith("phone:")?"final "+key.slice(-4):key.slice(5)}</span><Button variant="soft" onClick={()=>{const next={...aliases};delete next[key];setAliases(next);storeAliases(scope,next);setIdentities(false);invalidate();}}>Excluir</Button></div>)}
