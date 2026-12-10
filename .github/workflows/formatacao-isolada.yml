@@ -1,0 +1,87 @@
+# R-0024: prévia de formatação, sem alterar o código Git ou publicar.
+name: Coletividade000 - formatacao isolada R024
+on:
+  push:
+    branches: [laboratorio-regressao-20261210]
+    paths: ['.github/workflows/formatacao-isolada.yml']
+permissions:
+  contents: read
+jobs:
+  regressao:
+    if: github.repository == 'coletividadejacarezinho-OFICIAL/coletividade000' && github.ref == 'refs/heads/laboratorio-regressao-20261210'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - alvo: candidata
+            sha: '4f9277a6128461dbdf4cb95588f06c261ce13dcd'
+    steps:
+      - name: Preparar e testar SHA fixo
+        shell: bash
+        env:
+          TARGET_SHA: ${{ matrix.sha }}
+          TARGET_NAME: ${{ matrix.alvo }}
+        run: |
+          set -euo pipefail
+          case "$TARGET_SHA" in
+            1726c73c33ace63a593501547c0dec811513e791|4f9277a6128461dbdf4cb95588f06c261ce13dcd) ;;
+            *) exit 2 ;;
+          esac
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          mkdir -p "$work/src" "$work/image"
+          git clone --no-checkout https://github.com/coletividadejacarezinho-OFICIAL/coletividade000.git "$work/git"
+          test "$(git -C "$work/git" rev-parse "$TARGET_SHA^{commit}")" = "$TARGET_SHA"
+          git -C "$work/git" archive "$TARGET_SHA" | tar --exclude='.env*' --exclude='*/.env*' -xf - -C "$work/src"
+          test -z "$(find "$work/src" -name '.env*' -print -quit)"
+          test -z "$(find "$work/src" -type l -print -quit)"
+          cd "$work/src"
+          sha256sum package.json bun.lock > "$work/locks.sha256"
+          echo "ALVO=$TARGET_NAME SHA=$TARGET_SHA"
+          cat > "$work/image/Dockerfile" <<'DOCKER'
+          FROM oven/bun:1.4.5 AS bun
+          FROM node:22.16.0-bookworm
+          COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+          DOCKER
+          docker build --network none -t coletividade000-r020 "$work/image"
+          docker image inspect --format '{{.Id}}' coletividade000-r020
+          common=(--rm --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp -e CI=true -v "$work/src:/app:rw" -w /app)
+          docker run "${common[@]}" --network none coletividade000-r020 bash -ec 'node --version; bun --version; test "$(bun --version)" = 1.4.5'
+          # Apenas a instalação de dependências usa rede; nenhum script de pacote é autorizado.
+          docker run "${common[@]}" --network bridge coletividade000-r020 bun install --frozen-lockfile --ignore-scripts
+          sha256sum -c "$work/locks.sha256"
+          # Formatar exclusivamente arquivos já alterados na candidata. Não alterar integrações geradas.
+          cat > "$work/src/.r024-format-paths" <<'FILES'
+          src/components/app/VideoLibrary.tsx
+          src/components/roleta/VideoReadySheet.tsx
+          src/components/roleta/Wheel.tsx
+          src/lib/cloud-videos.ts
+          src/lib/recorder.test.ts
+          src/lib/recorder.ts
+          src/lib/roleta.ts
+          src/lib/sound.ts
+          src/lib/store.tsx
+          src/lib/video-queue.ts
+          src/lib/video-store.tsx
+          src/lib/video-upload.ts
+          src/routes/index.tsx
+          src/routes/nomes.tsx
+          src/test/record-mode.test.tsx
+          src/test/video-store.test.tsx
+          src/lib/capture-audio-health.ts
+          src/lib/mp4-audio-integrity.ts
+          src/lib/video-integrity.test.ts
+          src/lib/video-integrity.ts
+          src/lib/video-sync.ts
+          src/lib/webm-audio-integrity.ts
+          FILES
+          docker run "${common[@]}" --network none coletividade000-r020 bash -ec '
+            node -e "const {JSDOM}=require(\"jsdom\"); const NodeBlob=require(\"node:buffer\").Blob; const d=new JSDOM(); console.log(\"BLOB_API jsdom=\"+typeof d.window.Blob.prototype.arrayBuffer+\" node=\"+typeof NodeBlob.prototype.arrayBuffer); d.window.close();"
+            mapfile -t files < .r024-format-paths
+            ./node_modules/.bin/prettier --write "${files[@]}"
+            ./node_modules/.bin/prettier --check "${files[@]}"
+            node --input-type=module -e "import fs from \"node:fs\";import crypto from \"node:crypto\";const paths=fs.readFileSync(\".r024-format-paths\",\"utf8\").trim().split(\"\\n\").map(x=>x.trim()); for (const p of paths) {const b=fs.readFileSync(p); const s=b.toString(\"base64\"); const sha=crypto.createHash(\"sha1\").update(\"blob \"+b.length+\"\\0\").update(b).digest(\"hex\"); for(let i=0;i<s.length;i+=2000) console.log(\"R024_DATA \"+JSON.stringify({p,sha,i:i/2000,n:Math.ceil(s.length/2000),s:s.slice(i,i+2000)}));}"
+          '
+          sha256sum -c "$work/locks.sha256"
