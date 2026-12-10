@@ -90,7 +90,12 @@ it("importa TXT e ZIP armazenado, rejeita ZIP corrompido ou sem TXT",async()=>{
  const content=msg("Pessoa Fictícia","B");const data=new TextEncoder().encode(content);
  expect(await readChatFile(testFile("conversa.txt",data))).toBe(content);
  const zip=storedZip(data);expect(await readChatFile(testFile("conversa.zip",zip))).toBe(content);
- zip[42]^=1;await expect(readChatFile(testFile("conversa.zip",zip))).rejects.toThrow();
+ zip[42]=zip[42]!^1;await expect(readChatFile(testFile("conversa.zip",zip))).rejects.toThrow();
  await expect(readChatFile(testFile("outro.zip",storedZip(data,"outro.png")))).rejects.toThrow();
  await expect(readChatFile(testFile("invalido.zip",data))).rejects.toThrow();
+});
+
+it("descompacta ZIP DEFLATE com nome de arquivo UTF-8",async()=>{
+ const zip=new Uint8Array(Buffer.from("UEsDBBQAAAgIABGnil2eSxZUMAAAAC4AAAAWAAAAQ29udmVyc2EgZmljdMOtY2lhLnR4dDM00Dc00jcyMDJTMLcyMFRISVTIy88sSVXQVQhILS7OT1Rwy0wuObw2OTPRSsEJAFBLAQIUAxQAAAgIABGnil2eSxZUMAAAAC4AAAAWAAAAAAAAAAAAAACAAQAAAABDb252ZXJzYSBmaWN0w61jaWEudHh0UEsFBgAAAAABAAEARAAAAGQAAAAAAA==","base64"));
+ expect(await readChatFile(testFile("conversa.zip",zip))).toBe("10/12/2026 7:01 da noite - Pessoa Fictícia: B");
 });
