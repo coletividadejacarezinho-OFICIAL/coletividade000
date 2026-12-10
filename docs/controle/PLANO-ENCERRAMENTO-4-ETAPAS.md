@@ -8,7 +8,7 @@ Decisão D-10, 10/12/2026, por solicitação expressa do proprietário: limitar 
 |---|---|---|
 | 1/4 | Fechamento técnico | BLOQUEADA — confirmação de hosting |
 | 2/4 | Revisão técnica / auditoria | PARECER INTERNO PRELIMINAR CONSOLIDADO — independência pendente |
-| 3/4 | Backup e teste prático | BACKUP LOCAL CONFIRMADO — ensaio sintético longo aprovado; integrado/físico pendente |
+| 3/4 | Backup e teste prático | BACKUP LOCAL CONFIRMADO — ensaios sintético e integrado de laboratório aprovados; prova física pendente |
 | 4/4 | Integração, publicação e conferência | PENDENTE |
 
 Progresso inicial 0/4 concluídas, etapa 1/4 em andamento. Os 80 critérios históricos são critérios de aceite, não 80 etapas adicionais. Nenhum está oficialmente encerrado na partida (38 parciais, 32 pendentes, 8 bloqueados, 2 condicionais). F0 4/10. Os 166/166 testes no SHA de partida e 223 verificações experimentais anteriores não são aceite integral.
@@ -74,3 +74,7 @@ Revisão técnica interna consolidada (D-11): parecer BLOQUEADO PARA PUBLICAÇÃ
 ## Ensaio local de três minutos
 
 Etapa 3/4 — ensaio local de captura contínua, alternativa ao GitHub Actions bloqueado. update_ref do laboratório recusado novamente; branch inalterada, ensaio integrado de 200 nomes preparado no commit 7f63c16678951038b9baed6af6ed5f23f583ddb3 NÃO executado. Em Chromium 144.0.7559.96, rede desabilitada, módulos de gravação/validação/sync verificados pelos hashes Git do candidato anterior 093f83f146df072d2715291497cd461ec81217c7, compositor e grafo sonoro simulados (canvas e tom de 440 Hz; sem câmera/mic reais), duração esperada 180.0015s, medida 180.019833s, MP4 H264/Opus, 9278028 bytes, allowShare=true, sem interrupção, sync em memória confirmou bytes antes de remoção e rejeitou arquivo distinto de mesmo tamanho. FFmpeg decodificação exit 0, com avisos DTS repetidos na saída de vídeo; áudio 179.908562s, maior lacuna 175.375ms (limite de ensaio 250ms), tom confirmado aos 5/90/175s. SHA256 db82a88abd72dcd527d33724502c31205598458d01947b4721dc6c87db7c5ac3. Ensaio aprovado no escopo sintético; não valida UI, Cloud, Android, WhatsApp ou SHA atual completo. Candidata atual preservada com CI 166/166. Backup JSON declarado salvo. Etapa 1 hosting pendente; 2 revisão interna preliminar consolidada, independência pendente; 3 teste sintético longo aprovado, prova integrada/física pendente; 4 sem autorização. Sem novo recurso, custo, acesso a Vanzeiro ou publicação.
+
+## Ensaio integrado de laboratório — 10/12/2026
+
+GitHub Actions [48602837034](https://github.com/coletividadejacarezinho-OFICIAL/coletividade000/actions/runs/48602837034), job 149353692587, instrumento 7f63c16678951038b9baed6af6ed5f23f583ddb3, candidata ba880ebe4d54a1dbf3d89827561723d3642ff403: conclusão success, PRACTICAL_RESULT ok=true; edit, duplicate, stale, camera, mic, wheel, duration, eligible=true; MP4 VP9/Opus 39933084 bytes, duração observada 179.960458s, decoded=true, allowShare=true. Dependências preservadas (package.json e bun.lock OK). Execução isolada em Docker sem rede, Chromium 141, mídia simulada, componentes reais; não valida Android, WhatsApp efetivo, UI completa, Cloud ou hosting. Supera o registro anterior de ensaio integrado não executado. Não repetir esse teste; prova física e gates das etapas 1/2 permanecem pendentes, publicação não autorizada. Nenhuma alteração funcional.
