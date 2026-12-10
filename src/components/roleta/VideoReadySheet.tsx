@@ -12,7 +12,7 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { isMp4, formatElapsed } from "@/lib/video";
-import { inspectVideo, finalizationFromFileName, type Probe, type IntegrityResult } from "@/lib/video-integrity";
+import { inspectVideo, finalizationFromFileName, audioExpectationFromFileName, type Probe, type IntegrityResult } from "@/lib/video-integrity";
 import { uploadText, useVideos } from "@/lib/video-store";
 
 export interface ReadyVideo {
@@ -51,7 +51,7 @@ export function VideoReadySheet({ video, onClose }: Props) {
   useEffect(() => {
     if (!video) return;
     let active = true;
-    void inspectVideo(video.blob, video.expectedDuration ?? null, video.expectedBytes, video.interrupted ? "interrupted" : finalizationFromFileName(video.fileName)).then(value => {
+    void inspectVideo(video.blob, video.expectedDuration ?? null, video.expectedBytes, video.interrupted ? "interrupted" : finalizationFromFileName(video.fileName), audioExpectationFromFileName(video.fileName)).then(value => {
       if (active) setChecked({ video, result: value });
     });
     return () => { active = false; };
@@ -106,7 +106,7 @@ export function VideoReadySheet({ video, onClose }: Props) {
           )}
           {video && (
             <p role="status" className="mb-2 text-center text-sm font-bold text-gold">
-              {!result ? "Verificando duração e estrutura do arquivo…" : result.allowShare ? "Conferência básica aprovada. Confira a reprodução antes de enviar." : "Não foi possível confirmar o vídeo completo. Salve o arquivo para recuperação; o envio automático está bloqueado."}
+              {!result ? "Verificando duração, estrutura e trilha de áudio…" : result.allowShare ? "Conferência básica de vídeo e áudio aprovada. Confira a reprodução antes de enviar." : "Não foi possível confirmar vídeo e áudio completos. Salve o arquivo para recuperação; o envio automático está bloqueado."}
               {result?.observed != null && <> · duração medida: {formatElapsed(result.observed)}</>}
               {video.expectedDuration != null && <> · esperada: {formatElapsed(video.expectedDuration)}</>}
               {<> · {(video.blob.size / 1048576).toFixed(1)} MB</>}

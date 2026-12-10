@@ -11,6 +11,7 @@ export interface RecordingResult {
   mimeType: string;
   interrupted?: boolean;
   expectedDuration: number;
+  expectedAudio: "required" | "not-required";
 }
 export interface StageRecording {
   micDenied: boolean;
@@ -125,6 +126,7 @@ export async function startStageRecording(opts: {
       ...videoStream.getVideoTracks(),
       ...(recDest?.stream.getAudioTracks() ?? mic?.getAudioTracks() ?? []),
     ]);
+    const expectedAudio = stream.getAudioTracks().length > 0 ? "required" : "not-required";
     const recorder = new MediaRecorder(stream, {
       mimeType: mime,
       videoBitsPerSecond: 2_500_000,
@@ -154,7 +156,7 @@ export async function startStageRecording(opts: {
       cleanup();
       const mimeType = recorder.mimeType || mime;
       const blob = new Blob(chunks, { type: mimeType.split(";")[0] ?? "video/webm" });
-      if (blob.size) resolveResult({ blob, mimeType, interrupted, expectedDuration: Math.max(0, ((captureStoppedAt ?? performance.now()) - captureStartedAt) / 1000) });
+      if (blob.size) resolveResult({ blob, mimeType, interrupted, expectedAudio, expectedDuration: Math.max(0, ((captureStoppedAt ?? performance.now()) - captureStartedAt) / 1000) });
       else rejectResult(new Error("empty"));
     };
     const markInterrupted = () => {

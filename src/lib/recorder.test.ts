@@ -86,6 +86,7 @@ it("Parar waits for completion before releasing capture tracks", async () => {
   expect(mic.tracks[0]?.stop).toHaveBeenCalled();
   expect(canvas.tracks[0]?.stop).toHaveBeenCalled();
   expect((await result).blob.size).toBeGreaterThan(0);
+  expect((await result).expectedAudio).toBe("required");
   expect(await rec.stop()).toBe(await result);
 });
 it("constructor/start failure leaves no microphone or canvas", async () => {
@@ -149,4 +150,10 @@ it("unexpected native stop preserves collected chunks and closes camera", async 
   expect(interrupted).toHaveBeenCalledOnce();
   expect(mic.tracks[0]?.stop).toHaveBeenCalled();
   expect((await rec.done).interrupted).toBe(true);
+});
+
+it("records that no audio track was selected when microphone is unavailable", async () => {
+  Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: vi.fn().mockRejectedValue(new Error("denied")) } });
+  const rec = await start();
+  expect((await rec.stop()).expectedAudio).toBe("not-required");
 });

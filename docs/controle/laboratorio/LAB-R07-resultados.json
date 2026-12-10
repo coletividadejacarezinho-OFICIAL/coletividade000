@@ -1,0 +1,95 @@
+{
+  "base": "fcf8d61632adef71ab4e9753ae73802d468e0a78",
+  "blob": "39c1b9da1dabbb03fea72306dfb1f6e7aaa72700",
+  "cases": [
+    {
+      "name": "webm completo",
+      "observed": 59.993,
+      "status": "eligible",
+      "pass": true
+    },
+    {
+      "name": "webm lacuna",
+      "observed": 60.058,
+      "status": "partial",
+      "pass": true
+    },
+    {
+      "name": "webm ausência",
+      "observed": 60.058,
+      "status": "partial",
+      "pass": true
+    },
+    {
+      "name": "webm sem áudio previsto",
+      "observed": 60.058,
+      "status": "eligible",
+      "pass": true
+    },
+    {
+      "name": "webm silêncio",
+      "observed": 60.058,
+      "status": "eligible",
+      "pass": true
+    },
+    {
+      "name": "webm timestamps repetidos",
+      "observed": 59.993,
+      "status": "partial",
+      "pass": true
+    },
+    {
+      "name": "mp4 nativo",
+      "observed": 60.0261,
+      "status": "eligible",
+      "pass": true
+    },
+    {
+      "name": "mp4 lacuna opus",
+      "observed": 60.058733,
+      "status": "partial",
+      "pass": true
+    },
+    {
+      "name": "mp4 lacuna aac",
+      "observed": 60.087311,
+      "status": "partial",
+      "pass": true
+    },
+    {
+      "name": "mp4 aac",
+      "observed": 60.065934,
+      "status": "eligible",
+      "pass": true
+    },
+    {
+      "name": "mp4 sem áudio requerido",
+      "observed": 60.058733,
+      "status": "partial",
+      "pass": true
+    },
+    {
+      "name": "mp4 sem áudio previsto",
+      "observed": 60.058733,
+      "status": "eligible",
+      "pass": true
+    },
+    {
+      "name": "mp4 plano",
+      "observed": 60.065934,
+      "status": "unverified",
+      "pass": true
+    },
+    {
+      "name": "legado sem expectativa",
+      "observed": 59.993,
+      "status": "unverified",
+      "pass": true
+    }
+  ],
+  "markersPassed": 6,
+  "markersTotal": 6,
+  "passed": 20,
+  "total": 20,
+  "scope": "Chromium offline, módulos integrados; não UI ou suíte integral"
+}

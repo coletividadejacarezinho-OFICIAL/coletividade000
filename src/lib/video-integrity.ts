@@ -1,3 +1,5 @@
+import { inspectWebmAudio, type AudioExpectation } from "./webm-audio-integrity";
+import { inspectMp4Audio } from "./mp4-audio-integrity";
 // Conservative checks: no network, database or sharing side effects.
 export type Finalization = "normal" | "interrupted" | "unknown";
 export type IntegrityStatus = "eligible" | "partial" | "invalid" | "unverified";
@@ -10,12 +12,19 @@ export interface IntegrityInput extends Probe {
   structure: boolean | null;
 }
 export interface IntegrityResult { status: IntegrityStatus; reason: string; allowShare: boolean }
-export function recordedFileName(fileName: string, interrupted: boolean): string {
-  return (interrupted ? "recuperacao-v1-" : "gravacao-v1-") + fileName;
+export function recordedFileName(fileName: string, interrupted: boolean, audio: AudioExpectation = "unknown"): string {
+  const kind = interrupted ? "recuperacao" : "gravacao";
+  if (audio === "unknown") return `${kind}-v1-${fileName}`;
+  return `${kind}-v2-${audio === "required" ? "audio" : "sem-audio"}-${fileName}`;
+}
+export function audioExpectationFromFileName(fileName: string): AudioExpectation {
+  if (/^(gravacao|recuperacao)-v2-audio-/.test(fileName)) return "required";
+  if (/^(gravacao|recuperacao)-v2-sem-audio-/.test(fileName)) return "not-required";
+  return "unknown";
 }
 export function finalizationFromFileName(fileName: string): Finalization {
-  if (fileName.startsWith("recuperacao-v1-")) return "interrupted";
-  if (fileName.startsWith("gravacao-v1-")) return "normal";
+  if (fileName.startsWith("recuperacao-v1-") || /^recuperacao-v2-(audio|sem-audio)-/.test(fileName)) return "interrupted";
+  if (fileName.startsWith("gravacao-v1-") || /^gravacao-v2-(audio|sem-audio)-/.test(fileName)) return "normal";
   return "unknown";
 }
 export function classifyVideo({ expected, observed, bytes, expectedBytes, finalization, decoded, structure }: IntegrityInput): IntegrityResult {
@@ -141,10 +150,19 @@ export async function checkContainer(blob: Blob): Promise<boolean | null> {
   return null;
 }
 
-export async function inspectVideo(blob: Blob, expected: number | null, expectedBytes: number | undefined, finalization: Finalization): Promise<Probe & IntegrityResult> {
+export async function inspectVideo(blob: Blob, expected: number | null, expectedBytes: number | undefined, finalization: Finalization, audio: AudioExpectation = "unknown"): Promise<Probe & IntegrityResult> {
   try {
     const [probe, structure] = await Promise.all([probeVideo(blob), checkContainer(blob)]);
-    return { ...probe, ...classifyVideo({ ...probe, structure, bytes: blob.size, expected, expectedBytes, finalization }) };
+    const visual = classifyVideo({ ...probe, structure, bytes: blob.size, expected, expectedBytes, finalization });
+    if (!visual.allowShare || probe.observed === null) return { ...probe, ...visual };
+    const format = blob.type.split(";")[0];
+    const inspect = format === "video/webm" ? inspectWebmAudio : format === "video/mp4" ? inspectMp4Audio : null;
+    if (!inspect || audio === "unknown") return { ...probe, status: "unverified", reason: "audio-expectation-or-format", allowShare: false };
+    const track = await inspect(blob, audio, probe.observed);
+    if (track.status === "verified" || (audio === "not-required" && track.status === "not-required")) {
+      return { ...probe, ...visual, reason: "duration-frame-and-audio-checks" };
+    }
+    return { ...probe, status: track.status === "missing" || track.status === "discontinuous" ? "partial" : "unverified", reason: `audio-${track.status}`, allowShare: false };
   } catch {
     return { observed: null, decoded: false, status: "unverified", reason: "inspection-failed", allowShare: false };
   }

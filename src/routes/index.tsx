@@ -349,7 +349,7 @@ function RoletaPage() {
     };
     const id = crypto.randomUUID();
     const recordedAt = Date.now();
-    const fileName = recordedFileName(videoFileName(metadata.title, new Date(recordedAt), result.mimeType), !!result.interrupted);
+    const fileName = recordedFileName(videoFileName(metadata.title, new Date(recordedAt), result.mimeType), !!result.interrupted, result.expectedAudio);
     const mimeType = result.mimeType.split(";")[0] ?? "video/webm";
     const video: SavedVideo = {
       id,
