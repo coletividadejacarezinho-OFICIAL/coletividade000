@@ -859,6 +859,15 @@
         "assets": 36
       },
       "hostingCompatibilityVerified": false
+    },
+    "hostingProbe": {
+      "id": 48595795404,
+      "workflowCommit": "eb8b1069f30d4da337ca4609c38df564623c99dd",
+      "jobId": 149327939244,
+      "status": "completed",
+      "conclusion": "success",
+      "http": 403,
+      "hostingCompatibilityVerified": false
     }
   },
   "previousCiRun": {
@@ -904,12 +913,19 @@
     "currentStage": 1,
     "completedStages": 0,
     "statuses": [
-      "em andamento",
+      "bloqueada — confirmação de hosting",
       "pendente",
       "pendente",
       "pendente"
     ],
     "releaseAuthorized": false,
-    "waiversAuthorized": false
+    "waiversAuthorized": false,
+    "blocker": "HTTP 403 na leitura pública do worker; não foi possível confirmar hosting Lovable",
+    "waiversProposed": {
+      "generatedFormatting": 277,
+      "testFormatting": 15,
+      "backupRegexEscapes": 2,
+      "approved": false
+    }
   }
 }

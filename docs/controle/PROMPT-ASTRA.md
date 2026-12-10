@@ -19,3 +19,5 @@ R-0025: confirmação da limitação Blob do JSDOM, formatação verificada por 
 R-0026: SHA atual 166/166 testes, tipos/build aprovados; lint global reprovado com 294 erros preexistentes, sem regressão por arquivo/regra/contagem. Investigar experimento PWA e não aceitar dispensa implícita.
 
 D-10: auditar conforme [plano de encerramento de quatro etapas](PLANO-ENCERRAMENTO-4-ETAPAS.md), etapa 2/4; consolidar achados impeditivos e condições da etapa 3/4. Não ampliar escopo nem dispensar gates. Experimento PWA CI 48593213766 passou em cópia descartável, 36/36 recursos referenciados; compatibilidade hosting pendente. Exigir SHA final.
+
+Fechamento 1/4: consulta pública CI 48595795404 retornou HTTP 403 em /sw.js. Compatibilidade Lovable não confirmada. Avaliar evidência de hosting e riscos residuais, inclusive hooks; proposta de adiamento de lint não aprovada. Não considerar CI success como validação PWA.
