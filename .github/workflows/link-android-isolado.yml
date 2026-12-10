@@ -1,0 +1,66 @@
+name: Coletividade000 - link HTTPS do ensaio isolado
+on:
+  push:
+    branches: [laboratorio-regressao-20261210]
+    paths: ['.github/workflows/link-android-isolado.yml']
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+jobs:
+  preparar:
+    if: github.repository == 'coletividadejacarezinho-OFICIAL/coletividade000' && github.ref == 'refs/heads/laboratorio-regressao-20261210'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Confirmar que nao existe site Pages anterior
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          code=$(curl --silent --show-error --output "$RUNNER_TEMP/pages.json" --write-out '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/pages")
+          echo "PAGES_STATUS=$code"
+          if [ "$code" = 200 ]; then
+            echo 'Ja existe configuracao Pages; nao sobrescrever ou alterar.'
+            exit 1
+          fi
+          test "$code" = 404
+      - name: Baixar pacote ja aprovado na compilacao
+        uses: actions/download-artifact@v4
+        with:
+          name: teste-roleta-android-ba880ebe
+          run-id: 48611554864
+          github-token: ${{ github.token }}
+          path: site
+      - name: Conferir e restringir os arquivos
+        run: |
+          set -euo pipefail
+          test -f site/teste-roleta.html
+          test "$(find site -type f | wc -l)" -eq 2
+          test -z "$(find site -type l -print -quit)"
+          grep -Fq "connect-src 'none'" site/teste-roleta.html
+          grep -Fq "LABORATÓRIO" site/teste-roleta.html
+          mv site/teste-roleta.html site/index.html
+          rm site/LEIA-ME.txt
+          touch site/.nojekyll
+          sha256sum site/index.html
+      - name: Configurar Pages somente para o laboratorio
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Empacotar pagina estatica sem banco
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  disponibilizar:
+    needs: preparar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar somente a pagina de ensaio isolado
+        id: deployment
+        uses: actions/deploy-pages@v4
