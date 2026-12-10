@@ -1,4 +1,4 @@
-import type { Result } from "./enigma-conference";
+import { isOrganizerName, type Result } from "./enigma-conference";
 import { addNames, nameKey, MAX_NAMES, type Draw } from "./roleta";
 
 export const reportLabels = { correct:"Classificados", wrong:"Respostas erradas", repeat:"Responderam mais de uma vez", violation:"Exclusão/edição confirmada", unverifiable:"Sem resposta verificável", outside:"Fora do horário", review:"Pendências" } as const;
@@ -6,6 +6,7 @@ export interface ConferenceReport { date:string; start:string; end:string; corre
 // A preliminary report is never represented as the final result.
 export function reportAllowed(result:Result):boolean{
   if(result.issues.length || result.ready !== (result.counts.review===0) || Object.values(result.counts).reduce((a,b)=>a+b,0)!==result.people.length || result.counts.correct>MAX_NAMES)return false;
+  if(result.people.some(p=>isOrganizerName(p.label)||p.evidence.some(e=>isOrganizerName(e.message.author))))return false;
   const keys=new Set(result.people.map(p=>p.key));
   return keys.size===result.people.length && Object.keys(reportLabels).every(k=>result.counts[k as keyof typeof reportLabels]===result.people.filter(p=>p.category===k).length);
 }
