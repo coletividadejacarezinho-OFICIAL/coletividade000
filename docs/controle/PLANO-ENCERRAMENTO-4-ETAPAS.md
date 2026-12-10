@@ -7,7 +7,7 @@ Decisão D-10, 10/12/2026, por solicitação expressa do proprietário: limitar 
 | Etapa fixa | Entrega | Estado atual |
 |---|---|---|
 | 1/4 | Fechamento técnico | WORKER ANTERIOR CONFIRMADO — validação da candidata e demais gates pendentes |
-| 2/4 | Revisão técnica / auditoria | PARECER INTERNO PRELIMINAR CONSOLIDADO — independência pendente |
+| 2/4 | Revisão técnica / auditoria | REVISÃO INTERNA AUTORIZADA D-12 — parecer final condicionado às provas |
 | 3/4 | Backup e teste prático | BACKUP LOCAL CONFIRMADO — ensaios sintético e integrado de laboratório aprovados; prova física pendente |
 | 4/4 | Integração, publicação e conferência | PENDENTE |
 
@@ -20,20 +20,20 @@ Progresso inicial 0/4 concluídas, etapa 1/4 em andamento. Os 80 critérios hist
 - Corrigir apenas bloqueador real comprovado do escopo urgente ou risco crítico de segurança/integridade. Executar suíte no SHA final e registrar comparativo baseline, lint, tipos, build, PWA e lacunas. Consolidar todos os achados em uma entrega, sem desdobrar em novos marcos. Se não for seguro fechar, marcar BLOQUEADA nesta mesma etapa com motivo e ação objetiva.
 - Saída: candidata congelada com SHA e evidências, lista de pendências críticas zerada na avaliação técnica do implementador para encaminhamento, riscos/adiamentos propostos claramente listados (ainda sujeitos à auditoria e decisão do dono). Não confundir encaminhamento com autorização de publicação.
 
-## 2/4 — Auditoria independente Astra
-- Entregar de uma vez o SHA congelado, diff, matriz dos 80 critérios, evidências CI/laboratório, riscos, proposta de adiamento e prompt atualizado. Astra revisa o conjunto e executa os testes independentes disponíveis; sua aprovação final é obrigatória. Se depender das provas físicas/backup da etapa 3, registrar parecer preliminar e condições específicas; não marcar auditoria final aprovada enquanto faltarem evidências.
-- A indisponibilidade da Astra é bloqueio real. Substituição somente se proprietário autorizar expressamente auditor independente equivalente. Autoavaliação do implementador não substitui.
+## 2/4 — Revisão técnica interna (D-12 substitui Astra)
+- Entregar de uma vez o SHA congelado, diff, matriz dos 80 critérios, evidências CI/laboratório, riscos, proposta de adiamento e prompt atualizado. O implementador revisa o conjunto e as evidências disponíveis; seu parecer técnico final é obrigatório, sem alegação de independência. Se depender das provas físicas/backup da etapa 3, registrar parecer preliminar e condições específicas; não marcar auditoria final aprovada enquanto faltarem evidências.
+- D-12 autoriza expressamente substituir a Astra pela revisão interna do implementador, com menor independência. A indisponibilidade da Astra deixa de ser bloqueio.
 - Achado impeditivo volta à mesma etapa 1/4 e requer revalidação do SHA final pela etapa 2/4; não inventar etapa 5. Não multiplicar rodadas por ajustes cosméticos. Nenhum risco crítico pode ser dispensado por urgência.
-- Saída: relatório independente com conclusão, condições físicas/backup eventualmente restantes e lista explícita de adiamentos para o proprietário. A etapa permanece aberta se parecer final depender de 3/4.
+- Saída: parecer interno com conclusão, condições físicas/backup eventualmente restantes e lista explícita de adiamentos para o proprietário. A etapa permanece aberta se parecer final depender de 3/4.
 
 ## 3/4 — Backup e teste prático
 - Antes de qualquer ação com risco a dados, confirmar versão instalada/servida, backup verificável dos dados e vídeos e plano de reversão, com restore ensaiado em ambiente isolado. Não alterar dados reais para testar; não copiar dados pessoais/segredos para GitHub. Se não houver ambiente separado, bloquear teste de escrita.
 - Executar pacote prático integrado: Android, gravações 1/3/4/5/10 min conforme protocolo Astra, áudio/câmera e interrupções, envio/recebimento WhatsApp em conversa de teste com comparação de duração e conteúdo, fila/retomada e isolamento de contas, edição/roleta com até 200 e histórico intacto, cache/atualização segura. Usar dados fictícios; sem publicação de produção.
-- Registrar os critérios aplicáveis, provas faltantes e quaisquer adiamentos não críticos propostos. Completar aprovação independente do SHA exato com evidências da etapa 3; proprietário deve aprovar expressamente cada adiamento necessário. Não contar critérios sem prova como aprovados. Exigências anteriores de backup, auditoria e gates mantidas, inclusive backup/isolamento antes de ensaio que o exigir.
-- Saída: backup/reversão verificáveis, provas práticas aceitas e auditoria independente final aprovada. Se faltar prova, BLOQUEADA; não criar novas etapas.
+- Registrar os critérios aplicáveis, provas faltantes e quaisquer adiamentos não críticos propostos. Completar parecer interno do SHA exato com evidências da etapa 3; proprietário deve aprovar expressamente cada adiamento necessário. Não contar critérios sem prova como aprovados. Exigências anteriores de backup, auditoria e gates mantidas, inclusive backup/isolamento antes de ensaio que o exigir.
+- Saída: backup/reversão verificáveis, provas práticas aceitas e revisão interna final aprovada. Se faltar prova, BLOQUEADA; não criar novas etapas.
 
 ## 4/4 — Integração, publicação e conferência
-- Somente após gates aplicáveis satisfeitos, SHA final aprovado independentemente, backup e autorização expressa específica de integração/publicação pelo proprietário. Verificar que não há sorteio/gravação em andamento.
+- Somente após gates aplicáveis satisfeitos, SHA final aprovado na revisão interna, backup e autorização expressa específica de integração/publicação pelo proprietário. Verificar que não há sorteio/gravação em andamento.
 - Integrar somente SHA aprovado na original, publicar pelo fluxo autorizado, comparar versão servida/instalada, executar conferência pós-publicação e verificar preservação dos dados. Se falhar, acionar plano de reversão autorizado, registrar o bloqueio e não declarar entrega concluída.
 - Saída: versão efetivamente publicada e conferida, evidência e SHA, decisão final e pendências não críticas expressamente aceitas. Encerrar entrega.
 
@@ -82,3 +82,7 @@ GitHub Actions [48602837034](https://github.com/coletividadejacarezinho-OFICIAL/
 ## Evidência de hosting no Android
 
 10/12/2026 — proprietário abriu /sw.js no Android e forneceu captura de tela do domínio coletividade000.lovable.app. Evidência visual: JavaScript Workbox, dependência workbox-11835d21, precacheAndRoute com manifesto, ícones, JS/CSS e página raiz revision 2026-11-15T22:23:58.227Z; cleanupOutdatedCaches, SKIP_WAITING, NetworkFirst e fallback presentes. Confirma disponibilidade do worker e manifesto de precache não vazio na versão publicada anterior, superando bloqueio de acesso remoto HTTP 403 para essa verificação. Comparação direta de vite.config.ts entre original 1726c73c33ace63a593501547c0dec811513e791 e candidata ba880ebe4d54a1dbf3d89827561723d3642ff403: blob idêntico 5728f9aac6ef243ac4e6e0ae830eb980a96f79aa. Não alterar outDir por hipótese. Captura não comprova instalação ativa, download de todos os ativos, funcionamento offline, atualização segura no Android ou build hospedado da candidata. Permanece necessária validação da candidata e decisões sobre demais gates; sem publicar, sem mudar código ou repetir solicitação de /sw.js.
+
+## D-12 — substituição da Astra
+
+D-12 — 10/12/2026: proprietário autorizou expressamente: «Pode fazer aí, pode substituir a revisão da Astra aí, pode fazer você mesmo aí. Pode fazer.» A revisão técnica interna pelo implementador substitui a auditoria independente da Astra no plano de quatro etapas; risco de menor independência aceito para esse fim. D-09/D-11 ficam superadas exclusivamente quanto à exigência de independência. Não registrar aprovação Astra nem parecer independente. A autorização não é aprovação técnica automática, nem autorização de merge/publicação, nem dispensa de segurança, testes físicos, isolamento ou backup/reversão. Adiamento cosmético não foi nomeado expressamente nessa resposta; manter proposta separada, sem correções cosméticas por ora. Parecer interno permanece apto somente ao teste isolado, bloqueado para publicação. Não solicitar novamente autorização de substituição.
