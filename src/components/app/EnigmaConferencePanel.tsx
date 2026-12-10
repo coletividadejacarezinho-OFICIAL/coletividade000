@@ -54,7 +54,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose}:{scope?:stri
   const [raw,setRaw]=useState("");
   const [fileName,setFileName]=useState("");
   const [alternatives,setAlternatives]=useState(""),[accepted,setAccepted]=useState("");
-  const [endMinute,setEndMinute]=useState<Rules["endMinute"]>("review");
+  const [endMinute,setEndMinute]=useState<NonNullable<Rules["endMinute"]>>("review");
   const [context,setContext]=useState(0);
   const [coverage,setCoverage]=useState(false),[identities,setIdentities]=useState(false);
   const [ambiguous,setAmbiguous]=useState("");
@@ -119,10 +119,12 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose}:{scope?:stri
       <details className="space-y-2"><summary className="cursor-pointer">Regras adicionais (opcional)</summary>
         <label className="block">Outras alternativas válidas, uma por linha<Textarea value={alternatives} onChange={e=>{setAlternatives(e.target.value);invalidate();}}/></label>
         <label className="block">Variações aceitas da resposta correta<Textarea value={accepted} onChange={e=>{setAccepted(e.target.value);invalidate();}}/></label>
-        <label className="block">Minuto de encerramento sem segundos<select className={selectClass} value={endMinute} onChange={e=>{setEndMinute(e.target.value as Rules["endMinute"]);invalidate();}}><option value="review">Conferir manualmente</option><option value="include">Aceitar minuto final</option><option value="exclude">Excluir minuto final</option></select></label>
+        <label className="block">Minuto de encerramento sem segundos<select className={selectClass} value={endMinute} onChange={e=>{setEndMinute(e.target.value as NonNullable<Rules["endMinute"]>);invalidate();}}><option value="review">Conferir manualmente</option><option value="include">Aceitar minuto final</option><option value="exclude">Excluir minuto final</option></select></label>
         <label className="block">Minutos de contexto antes/depois (0–60)<Input type="number" min={0} max={60} value={context} onChange={e=>{setContext(Number(e.target.value));invalidate();}}/></label>
         <label className="block">Autores com identidade ambígua, um por linha<Textarea value={ambiguous} onChange={e=>{setAmbiguous(e.target.value);setIdentities(false);invalidate();}}/></label>
       </details>
+      <label className="flex gap-2 text-sm"><input type="checkbox" checked={coverage} onChange={e=>{setCoverage(e.target.checked);invalidate();}}/>Conferi a cobertura da rodada no WhatsApp.</label>
+      <label className="flex gap-2 text-sm"><input type="checkbox" checked={identities} onChange={e=>{setIdentities(e.target.checked);invalidate();}}/>Conferi homônimos e números; identidades confirmadas.</label>
       <Button variant="gold" size="xl" className="w-full" disabled={busy||!raw.trim()||!correct.trim()||!date||!start||!end} onClick={run}>Analisar respostas</Button>
       {error&&<p role="status" className="text-sm text-gold">{error}</p>}
     </div>
@@ -132,8 +134,6 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose}:{scope?:stri
       <div className="grid grid-cols-2 gap-2">
         {categories.map(c=><button key={c} type="button" className="rounded-xl border border-border p-2 text-left" onClick={()=>{setFilter(c);setLimit(30);}} aria-pressed={filter===c}><strong className="block text-2xl text-gold">{result.counts[c]}</strong><span className="text-xs">{labels[c]}</span></button>)}
       </div>
-      <label className="flex gap-2 text-sm"><input type="checkbox" checked={coverage} onChange={e=>{setCoverage(e.target.checked);invalidate();}}/>Conferi a cobertura da rodada no WhatsApp.</label>
-      <label className="flex gap-2 text-sm"><input type="checkbox" checked={identities} onChange={e=>{setIdentities(e.target.checked);invalidate();}}/>Conferi homônimos e números; identidades confirmadas.</label>
       {result.issues.map(i=><p key={i} role="alert" className="text-sm text-gold">{i}</p>)}
       <label className="block text-sm">Exibir<select className={selectClass} value={filter} onChange={e=>{setFilter(e.target.value as Category|"all");setLimit(30);}}><option value="all">Todos</option>{categories.map(c=><option key={c} value={c}>{labels[c]}</option>)}</select></label>
       {shown.slice(0,limit).map(p=><PersonReview key={p.key} person={p} onReview={(c,r)=>setResult(prev=>prev?review(prev,p.key,c,r):prev)} onAlias={setAlias}/>)}
