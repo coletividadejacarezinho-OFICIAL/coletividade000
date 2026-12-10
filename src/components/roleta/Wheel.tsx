@@ -54,13 +54,6 @@ function sliceColorIndex(i: number, n: number): number {
   return c;
 }
 
-function fitText(ctx: CanvasRenderingContext2D, text: string, max: number): string {
-  if (ctx.measureText(text).width <= max) return text;
-  let t = text;
-  while (t.length > 1 && ctx.measureText(t + "…").width > max) t = t.slice(0, -1);
-  return t + "…";
-}
-
 function renderSlices(
   canvas: HTMLCanvasElement,
   names: string[],
@@ -86,14 +79,10 @@ function renderSlices(
   }
 
   const s = TAU / n;
-  const fontSize = Math.min(r * 0.095, s * r * 0.62);
-  const showText = fontSize >= 9;
-  const markerStride = Math.max(1, Math.ceil(22.5 / (s * r * 0.86)));
-  const markers = new Set(
-    Array.from({ length: n }, (_, i) => i).filter((i) => i % markerStride === 0),
-  );
-  const lastMarker = Math.floor((n - 1) / markerStride) * markerStride;
-  if (lastMarker > 0 && (n - lastMarker) * s * r * 0.86 < 22.5) markers.delete(lastMarker);
+  // Every slice keeps its participant label, including dense 100–200-name wheels.
+  // Scale with the angular space and reserve the outer band for the text.
+  const fontSize = Math.min(r * 0.095, s * r * 0.66);
+  const labelWidth = r * 0.50;
   const showBorders = n <= 90;
 
   for (let i = 0; i < n; i++) {
@@ -110,16 +99,16 @@ function renderSlices(
       ctx.strokeStyle = p.goldDeep;
       ctx.stroke();
     }
-    if (showText || markers.has(i)) {
-      ctx.save();
-      ctx.rotate(a0 + s / 2);
-      ctx.font = `800 ${showText ? fontSize : 9}px Nunito, system-ui, sans-serif`;
-      ctx.textAlign = "right";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = DARK_INK_SLICES.has(ci) ? p.inkDark : p.inkLight;
-      ctx.fillText(showText ? fitText(ctx, names[i] ?? "", r * 0.66) : String(i + 1), r * 0.92, 0);
-      ctx.restore();
-    }
+    ctx.save();
+    ctx.clip();
+    ctx.rotate(a0 + s / 2);
+    ctx.font = `800 ${fontSize}px Nunito, system-ui, sans-serif`;
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = (DARK_INK_SLICES.has(ci) ? p.inkDark : p.inkLight) || "#21132b";
+    // Canvas scales long labels horizontally instead of replacing names with numbers.
+    ctx.fillText(names[i] ?? "", r * 0.92, 0, labelWidth);
+    ctx.restore();
   }
 }
 
