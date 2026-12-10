@@ -1,0 +1,38 @@
+import type { Result } from "./enigma-conference";
+import { addNames, nameKey, MAX_NAMES, type Draw } from "./roleta";
+
+export const reportLabels = { correct:"Classificados", wrong:"Respostas erradas", repeat:"Responderam mais de uma vez", violation:"Exclusão/edição confirmada", outside:"Fora do horário", review:"Pendências" } as const;
+export interface ConferenceReport { date:string; start:string; end:string; correct:string; result:Result; }
+export function reportText(r:ConferenceReport){
+  if(!r.result.ready)throw Error("Conferência pendente.");
+  return ["ENIGMA PREMIADO — Resultado da conferência", "Coletividade Jacarezinho PR", "Data: "+r.date.split("-").reverse().join("/"), "Resposta correta: "+r.correct, "Período: "+r.start+"–"+r.end, ...Object.entries(reportLabels).map(([k,label])=>label+": "+r.result.counts[k as keyof typeof reportLabels]), "Total de identificadores conferidos: "+r.result.people.length].join("\n");
+}
+export function transferPlan(draw:Pick<Draw,"names"|"pendingRemoval">,result:Result){
+  if(!result.ready || draw.pendingRemoval)throw Error("Conferência ou retirada de ganhador pendente.");
+  const names=result.people.filter(p=>p.category==="correct").map(p=>p.label);
+  if(!names.length)throw Error("Nenhum classificado.");
+  if(new Set(names.map(nameKey)).size!==names.length||names.some(n=>!nameKey(n)))throw Error("Há nomes iguais ou inválidos. Confirme identificações distintas.");
+  const added=addNames(draw.names,names,false);
+  if(added.overLimit || added.names.length>MAX_NAMES)throw Error("Limite da roleta excedido. Nenhum nome será importado.");
+  if(added.added+added.duplicates!==names.length)throw Error("Não foi possível conferir todos os nomes.");
+  return {names:added.names,added:added.added,duplicates:added.duplicates,existing:draw.names.length};
+}
+export async function reportImage(r:ConferenceReport):Promise<Blob[]>{
+  reportText(r);
+  const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1920;
+  const ctx=canvas.getContext("2d");if(!ctx)throw Error("Canvas indisponível.");
+  ctx.fillStyle="#241740";ctx.fillRect(0,0,1080,1920);
+  ctx.strokeStyle="#c8a34a";ctx.lineWidth=5;ctx.strokeRect(32,32,1016,1856);
+  const center=(s:string,y:number,size:number,color="#fff")=>{ctx.fillStyle=color;ctx.font="bold "+size+"px system-ui,sans-serif";ctx.textAlign="center";ctx.fillText(s,540,y,950);};
+  center("ENIGMA PREMIADO",145,76,"#ffcf50");center("Resultado da conferência",220,48);center(r.date.split("-").reverse().join("/")+" · "+r.start+" às "+r.end,305,43);
+  center("Resposta correta",410,48);center(r.correct,520,94,"#ffcf50");
+  Object.entries(reportLabels).forEach(([k,label],i)=>{
+    const y=610+i*160;ctx.fillStyle="#37254f";ctx.fillRect(75,y,930,130);
+    ctx.font="bold 43px system-ui,sans-serif";ctx.textAlign="left";ctx.fillStyle="#fff";ctx.fillText(label,105,y+80,720);
+    ctx.textAlign="right";ctx.fillStyle=k==="correct"?"#75dfa6":"#ffcf50";ctx.font="bold 64px system-ui,sans-serif";ctx.fillText(String(r.result.counts[k as keyof typeof reportLabels]),975,y+86);
+  });
+  center("Total de identificadores: "+r.result.people.length,1655,42);
+  center("COLETIVIDADE JACAREZINHO PR",1790,45,"#ffcf50");
+  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error("Imagem indisponível.")),"image/png"));
+  return [blob];
+}
