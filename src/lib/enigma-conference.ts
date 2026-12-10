@@ -255,3 +255,63 @@ export function parseContactVcf(text:string):{names:Record<string,string>;confli
  if(card||!cards)throw Error("Arquivo VCF inválido ou incompleto.");
  return {names:Object.fromEntries(names),conflicts:conflicts.size,skipped};
 }
+
+// Only one conversation TXT, processed in memory. No ZIP entries are written to disk.
+const MAX_IMPORT_BYTES=12_000_000;
+function crc32(data:Uint8Array):number {
+ let crc=0xffffffff;
+ for(const byte of data){crc^=byte;for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}
+ return (crc^0xffffffff)>>>0;
+}
+export async function readChatFile(file:Blob & {name:string}):Promise<string>{
+ if(file.size>MAX_IMPORT_BYTES||!/\.(?:txt|zip)$/i.test(file.name))throw Error("Selecione um TXT ou ZIP de até 12 MB.");
+ const bytes=new Uint8Array(await file.arrayBuffer());
+ let content=bytes;
+ if(/\.zip$/i.test(file.name)){
+  const v=new DataView(bytes.buffer);const u16=(p:number)=>v.getUint16(p,true);const u32=(p:number)=>v.getUint32(p,true);
+  const invalid=()=>Error("ZIP inválido ou incompatível. Exporte a conversa sem mídia novamente.");
+  let end=-1;
+  for(let p=bytes.length-22;p>=Math.max(0,bytes.length-65557);p--)if(u32(p)===0x06054b50&&p+22+u16(p+20)===bytes.length){end=p;break;}
+  if(end<0)throw invalid();
+  const count=u16(end+10),size=u32(end+12),start=u32(end+16);
+  if(u16(end+4)||u16(end+6)||u16(end+8)!==count||!count||count>512||start+size!==end)throw invalid();
+  let pos=start;
+  let entry:{flags:number;method:number;crc:number;compressed:number;expanded:number;offset:number;filename:Uint8Array}|undefined;
+  for(let i=0;i<count;i++){
+   if(pos+46>end||u32(pos)!==0x02014b50)throw invalid();
+   const len=u16(pos+28),extra=u16(pos+30),comment=u16(pos+32),next=pos+46+len+extra+comment;
+   if(next>end||!len||u16(pos+34))throw invalid();
+   const filename=bytes.slice(pos+46,pos+46+len);
+   // Match extension in raw ASCII, so names in legacy ZIP encoding are also supported.
+   const suffix=String.fromCharCode(...filename.slice(-4)).toLowerCase();
+   if(suffix===".txt"){
+    if(entry)throw Error("Há mais de um TXT no ZIP. Exporte apenas uma conversa.");
+    entry={flags:u16(pos+8),method:u16(pos+10),crc:u32(pos+16),compressed:u32(pos+20),expanded:u32(pos+24),offset:u32(pos+42),filename};
+   }
+   pos=next;
+  }
+  if(pos!==end||!entry)throw Error("Não encontrei um único TXT de conversa no ZIP.");
+  const {flags,method,crc,compressed,expanded,offset,filename}=entry;
+  if((flags&0x2041)||![0,8].includes(method)||expanded>MAX_IMPORT_BYTES||compressed>MAX_IMPORT_BYTES||offset+30>start||u32(offset)!==0x04034b50||u16(offset+6)!==flags||u16(offset+8)!==method)throw invalid();
+  const localLen=u16(offset+26),localExtra=u16(offset+28),dataStart=offset+30+localLen+localExtra;
+  if(localLen!==filename.length||dataStart+compressed>start||filename.some((b,i)=>b!==bytes[offset+30+i]))throw invalid();
+  if(!(flags&8)&&(u32(offset+14)!==crc||u32(offset+18)!==compressed||u32(offset+22)!==expanded))throw invalid();
+  const packed=bytes.slice(dataStart,dataStart+compressed);
+  if(method===0){if(compressed!==expanded)throw invalid();content=packed;}
+  else{
+   if(typeof DecompressionStream==="undefined")throw Error("Este navegador não descompacta ZIP. Atualize o Chrome ou importe o TXT.");
+   const reader=new Blob([packed.buffer]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+   const output=new Uint8Array(expanded);let written=0;
+   try{while(true){const chunk=await reader.read();if(chunk.done)break;if(written+chunk.value.length>expanded)throw invalid();output.set(chunk.value,written);written+=chunk.value.length;}}
+   catch(err){await reader.cancel().catch(()=>{});throw err;}
+   finally{reader.releaseLock();}
+   if(written!==expanded)throw invalid();content=output;
+  }
+  if(crc32(content)!==crc)throw Error("ZIP corrompido: verificação de integridade falhou.");
+  // UTF-8 validation is applied below for both formats.
+ }
+ let text:string;
+ try{text=new TextDecoder("utf-8",{fatal:true}).decode(content);}catch{throw Error("Codificação do TXT inválida. Exporte novamente sem mídia.");}
+ if(text.length>MAX_CHAT_CHARS||text.includes("\u0000"))throw Error("Conversa muito grande ou inválida.");
+ return text;
+}
