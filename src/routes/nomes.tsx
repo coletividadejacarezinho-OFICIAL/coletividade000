@@ -57,15 +57,14 @@ function ConferenceForAccount({ onClose, onReport }: { onClose: () => void; onRe
   const { current, canEdit, spinning, recording, importConference } = useStore();
   const lock = useRef(false);
   const transfer = async (r: ConferenceReport) => {
-    if (lock.current || !canEdit || spinning || recording || current.pendingRemoval) { toast.error("Sorteio ocupado ou sem permissão."); return; }
+    if (lock.current || !canEdit || spinning || recording || current.pendingRemoval || current.winners.length) { toast.error("Sorteio ocupado, já realizado ou sem permissão."); return; }
     if (current.date !== r.date) { toast.error("A data da conferência deve ser a do sorteio selecionado."); return; }
     lock.current = true;
     try {
       const plan = transferPlan(current, r.result);
       if (!plan.added) { toast("Todos os nomes já estão na lista."); return; }
-      const warning = plan.existing ? "\nA lista existente será preservada; confira se todos os nomes anteriores são elegíveis. " + plan.duplicates + " nome(s) igual(is) já constam na lista." : "";
-      if (!window.confirm("Sorteio: "+current.title+"\nAdicionar "+plan.added+" nomes; total "+plan.names.length+"."+warning+"\nConfirmar importação?")) return;
-      if (await importConference(current, r.result)) { toast.success(plan.added+" nomes adicionados."); onClose(); }
+      if (!window.confirm("Sorteio: "+current.title+"\nAdicionar "+plan.added+" nomes; total "+plan.names.length+".\nConfirmar importação?")) return;
+      if (await importConference(current, r.result)) { toast.success(plan.added+" nomes adicionados."); onReport(r); }
     } catch (e) { toast.error(e instanceof Error?e.message:"Falha na importação."); }
     finally { lock.current = false; }
   };
