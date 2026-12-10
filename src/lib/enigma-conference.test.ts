@@ -99,3 +99,5 @@ it("descompacta ZIP DEFLATE com nome de arquivo UTF-8",async()=>{
  const zip=new Uint8Array(Buffer.from("UEsDBBQAAAgIABGnil2eSxZUMAAAAC4AAAAWAAAAQ29udmVyc2EgZmljdMOtY2lhLnR4dDM00Dc00jcyMDJTMLcyMFRISVTIy88sSVXQVQhILS7OT1Rwy0wuObw2OTPRSsEJAFBLAQIUAxQAAAgIABGnil2eSxZUMAAAAC4AAAAWAAAAAAAAAAAAAACAAQAAAABDb252ZXJzYSBmaWN0w61jaWEudHh0UEsFBgAAAAABAAEARAAAAGQAAAAAAA==","base64"));
  expect(await readChatFile(testFile("conversa.zip",zip))).toBe("10/12/2026 7:01 da noite - Pessoa Fictícia: B");
 });
+
+it("aviso de duração de mensagens temporárias não invalida a exportação",()=>{const c=parseChat(["10/12/2026 6:59 da noite - Monica Hazama atualizou a duração das mensagens temporárias. Todas as novas mensagens desaparecerão desta conversa 24 horas após o envio.","10/12/2026 7:10 da noite - Pessoa Fictícia: B","10/12/2026 7:30 da noite - Monica Hazama: Obrigado"].join("\n"));expect(c.issues).toEqual([]);expect(c.systemCount).toBe(1);expect(analyze(c,rules).ready).toBe(true);});
