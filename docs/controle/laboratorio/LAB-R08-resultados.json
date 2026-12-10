@@ -1,0 +1,81 @@
+{
+  "base": "7a9728c7aa2b2a24da73f5de83242ff5c58f7f56",
+  "moduleBlob": "bffbe98da09e5fee125e3a6a9d46201d05ff1691",
+  "mockTests": [
+    {
+      "name": "already running",
+      "pass": true
+    },
+    {
+      "name": "resume succeeds",
+      "pass": true
+    },
+    {
+      "name": "resume rejects",
+      "pass": true
+    },
+    {
+      "name": "resume timeout",
+      "pass": true
+    },
+    {
+      "name": "resume without running",
+      "pass": true
+    },
+    {
+      "name": "ended source before start",
+      "pass": true
+    },
+    {
+      "name": "empty source permitted",
+      "pass": true
+    },
+    {
+      "name": "suspension only once",
+      "pass": true
+    },
+    {
+      "name": "source ended only once",
+      "pass": true
+    },
+    {
+      "name": "normal release prevents interruption",
+      "pass": true
+    },
+    {
+      "name": "running and mute event are not classified as loss",
+      "pass": true
+    }
+  ],
+  "firstExperiment": {
+    "maxGapMs": [
+      51,
+      1984,
+      57
+    ]
+  },
+  "moduleExperiment": [
+    {
+      "name": "control",
+      "audioPackets": 96,
+      "maxGapMs": 126,
+      "endS": 5.998,
+      "interrupted": false
+    },
+    {
+      "name": "suspended",
+      "audioPackets": 63,
+      "maxGapMs": 1986,
+      "endS": 6.02,
+      "interrupted": false
+    },
+    {
+      "name": "guard",
+      "audioPackets": 33,
+      "maxGapMs": 2,
+      "endS": 2.017,
+      "interrupted": true
+    }
+  ],
+  "fullSuiteExecuted": false
+}

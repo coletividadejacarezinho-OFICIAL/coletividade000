@@ -2,6 +2,7 @@
 import { createStageCompositor } from "@/components/roleta/stageCompositor";
 import { getAudioGraph } from "./sound";
 import { pickMimeType } from "./video";
+import { ensureAudioRunning, assertAudioSourcesLive, watchCaptureAudio } from "./capture-audio-health";
 
 export const VIDEO_WIDTH = 720;
 export const VIDEO_HEIGHT = 1280;
@@ -68,10 +69,12 @@ export async function startStageRecording(opts: {
   let wake: WakeLockSentinelLike | null = null;
   let raf = 0;
   let cleaned = false;
+  let releaseAudioWatch = () => {};
   let abort = () => {};
   const cleanup = () => {
     if (cleaned) return;
     cleaned = true;
+    releaseAudioWatch();
     cancelAnimationFrame(raf);
     opts.signal?.removeEventListener("abort", onAbort);
     void wake?.release().catch(() => undefined);
@@ -101,6 +104,8 @@ export async function startStageRecording(opts: {
     mic = await getMic();
     check();
     graph = getAudioGraph();
+    if (graph) await ensureAudioRunning(graph.ctx);
+    check();
     const comp = createStageCompositor({
       stage: opts.stage,
       confetti: opts.confetti,
@@ -126,6 +131,9 @@ export async function startStageRecording(opts: {
       ...videoStream.getVideoTracks(),
       ...(recDest?.stream.getAudioTracks() ?? mic?.getAudioTracks() ?? []),
     ]);
+    const monitoredAudio = [...(mic?.getAudioTracks() ?? []), ...stream.getAudioTracks()];
+    assertAudioSourcesLive(monitoredAudio);
+    if (graph && graph.ctx.state !== "running") throw new Error("audio-not-running");
     const expectedAudio = stream.getAudioTracks().length > 0 ? "required" : "not-required";
     const recorder = new MediaRecorder(stream, {
       mimeType: mime,
@@ -211,6 +219,7 @@ export async function startStageRecording(opts: {
     opts.signal?.addEventListener("abort", onAbort, { once: true });
     captureStartedAt = performance.now();
     recorder.start(1000);
+    releaseAudioWatch = watchCaptureAudio(graph?.ctx ?? null, monitoredAudio, () => { void stop(true); });
     let last = 0;
     const loop = (now: number) => {
       if (cleaned) return;

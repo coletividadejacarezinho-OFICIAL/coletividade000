@@ -5,8 +5,14 @@ vi.mock("@/components/roleta/stageCompositor", () => ({
 }));
 vi.mock("./sound", () => ({ getAudioGraph: mocks.graph }));
 import { startStageRecording } from "./recorder";
+class TestTrack extends EventTarget {
+  stop = vi.fn();
+  readyState: "live" | "ended" = "live";
+  constructor(public kind: string) { super(); }
+  end() { this.readyState = "ended"; this.dispatchEvent(new Event("ended")); }
+}
 class Stream {
-  tracks = [{ stop: vi.fn(), kind: "audio" }];
+  tracks = [new TestTrack("audio")];
   constructor(tracks?: Stream["tracks"]) {
     if (tracks) this.tracks = tracks;
   }
@@ -52,7 +58,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   Recorder.fail = false;
   mic = new Stream();
-  canvas = new Stream([{ stop: vi.fn(), kind: "video" }]);
+  canvas = new Stream([new TestTrack("video")]);
   vi.stubGlobal("MediaStream", Stream);
   vi.stubGlobal("MediaRecorder", Recorder);
   vi.stubGlobal(
@@ -156,4 +162,20 @@ it("records that no audio track was selected when microphone is unavailable", as
   Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: vi.fn().mockRejectedValue(new Error("denied")) } });
   const rec = await start();
   expect((await rec.stop()).expectedAudio).toBe("not-required");
+});
+
+it("unexpected microphone ending interrupts recording once and preserves the clip", async () => {
+  const interrupted = vi.fn();
+  const rec = await start({ onInterrupted: interrupted });
+  mic.tracks[0]?.end();
+  mic.tracks[0]?.end();
+  expect((await rec.done).interrupted).toBe(true);
+  expect(interrupted).toHaveBeenCalledOnce();
+});
+it("normal completion removes audio monitoring before source teardown", async () => {
+  const interrupted = vi.fn();
+  const rec = await start({ onInterrupted: interrupted });
+  expect((await rec.stop()).interrupted).toBe(false);
+  mic.tracks[0]?.end();
+  expect(interrupted).not.toHaveBeenCalled();
 });
