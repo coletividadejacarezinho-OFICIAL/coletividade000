@@ -4,6 +4,8 @@ import { CheckCircle2, Download, Expand, Shrink, Smartphone, Upload, Volume2 } f
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { ParticipantAgenda } from "@/components/app/ParticipantAgenda";
+import { useAccount } from "@/lib/account";
 import { ConfirmButton } from "@/components/app/ConfirmButton";
 import { AccountSettings } from "@/components/app/AccountSettings";
 import { AppVersionSettings } from "@/components/app/AppVersionSettings";
@@ -79,6 +81,7 @@ function ToggleRow({
 
 function AjustesPage() {
   const { data, updateSettings, replaceAll, eraseAll, canEdit } = useStore();
+  const { userId } = useAccount();
   const s = data.settings;
   const [volumeDraft, setVolumeDraft] = useState<number | null>(null);
   const [volumeSaving, setVolumeSaving] = useState(false);
@@ -162,6 +165,7 @@ function AjustesPage() {
       <div className="space-y-6 p-4 pb-8">
         <AccountSettings />
         <AppVersionSettings />
+        <ParticipantAgenda key={userId} scope={userId} />
         <VideoLibrary />
         <Section title="Instalar no celular">
           <div className="space-y-3 p-4">
