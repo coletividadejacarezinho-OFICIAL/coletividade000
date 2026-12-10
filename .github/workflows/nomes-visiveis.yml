@@ -1,0 +1,128 @@
+# Etapa 3/4 — ensaio de componentes reais, sem deploy.
+name: Coletividade000 - nomes visiveis
+on:
+  push:
+    branches: [laboratorio-regressao-20261210]
+    paths: ['.github/workflows/nomes-visiveis.yml']
+permissions:
+  contents: read
+jobs:
+  regressao:
+    if: github.repository == 'coletividadejacarezinho-OFICIAL/coletividade000' && github.ref == 'refs/heads/laboratorio-regressao-20261210'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - alvo: candidata
+            sha: 'ceab7587d654593520c2abe9eba295385d308ede'
+    steps:
+      - name: Preparar e testar SHA fixo
+        shell: bash
+        env:
+          TARGET_SHA: ${{ matrix.sha }}
+          TARGET_NAME: ${{ matrix.alvo }}
+        run: |
+          set -euo pipefail
+          case "$TARGET_SHA" in
+            1726c73c33ace63a593501547c0dec811513e791|ceab7587d654593520c2abe9eba295385d308ede) ;;
+            *) exit 2 ;;
+          esac
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          mkdir -p "$work/src" "$work/image" "$work/tools"
+          git clone --no-checkout https://github.com/coletividadejacarezinho-OFICIAL/coletividade000.git "$work/git"
+          test "$(git -C "$work/git" rev-parse "$TARGET_SHA^{commit}")" = "$TARGET_SHA"
+          git -C "$work/git" archive "$TARGET_SHA" | tar --exclude='.env*' --exclude='*/.env*' -xf - -C "$work/src"
+          test -z "$(find "$work/src" -name '.env*' -print -quit)"
+          test -z "$(find "$work/src" -type l -print -quit)"
+          cd "$work/src"
+          sha256sum package.json bun.lock > "$work/locks.sha256"
+          echo "ALVO=$TARGET_NAME SHA=$TARGET_SHA"
+          cat > "$work/image/Dockerfile" <<'DOCKER'
+          FROM oven/bun:1.4.5 AS bun
+          FROM mcr.microsoft.com/playwright:v1.56.1-noble
+          COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+          DOCKER
+          docker build --network none -t coletividade000-pratico "$work/image"
+          docker image inspect --format '{{.Id}}' coletividade000-pratico
+          common=(--rm --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp -e CI=true -v "$work/src:/app:rw" -w /app)
+          docker run "${common[@]}" --network none coletividade000-pratico bash -ec 'node --version; bun --version; test "$(bun --version)" = 1.4.5'
+          # Apenas a instalação de dependências usa rede; nenhum script de pacote é autorizado.
+          docker run "${common[@]}" --network bridge coletividade000-pratico bun install --frozen-lockfile --ignore-scripts
+          sha256sum -c "$work/locks.sha256"
+          docker run "${common[@]}" --network bridge -v "$work/tools:/tools" coletividade000-pratico npm install --prefix /tools --ignore-scripts --no-audit --no-fund --save-exact playwright@1.56.1
+          cat > "$work/src/.lab-vite.mjs" <<'JS'
+          import { defineConfig } from "vite";
+          import react from "@vitejs/plugin-react";
+          import { fileURLToPath } from "node:url";
+          export default defineConfig({plugins:[react()],resolve:{alias:{"@":fileURLToPath(new URL("./src",import.meta.url))}},build:{outDir:".lab-dist",rollupOptions:{input:fileURLToPath(new URL("./laboratorio.html",import.meta.url))}}});
+          JS
+          cat > "$work/src/laboratorio.html" <<'HTML'
+          <!doctype html><html><head><meta charset="utf-8"><style>
+          body{margin:0;background:#111;color:#fff;font:16px sans-serif}
+          #stage{width:360px;height:640px;position:relative;--stage-glow:#333;--stage-glow-clear:transparent;--stage-halo:#444;--stage-halo-clear:transparent;--stage-top:#222;--stage-bottom:#111;--gold:#da4;--gold-bright:#ffc;--gold-deep:#963;--night:#111;--cream:#fff;--rec-shadow:#333;--slice-ink-dark:#111;--slice-ink-light:#fff;--slice-1:#abc;--slice-2:#cba;--slice-3:#9da;--slice-4:#d9a;--slice-5:#cd9;--slice-6:#9dc;--slice-7:#dac}
+          #wheel>div{position:relative;width:320px;height:320px}#wheel canvas{position:absolute;inset:0;width:100%;height:100%}[data-rec=pointer]{position:absolute;top:0;left:50%;width:11%}
+          </style></head><body><div id="root"></div><button id="go">Iniciar</button><script type="module" src="/.lab-entry.tsx"></script></body></html>
+          HTML
+          cat > "$work/src/.lab-entry.tsx" <<'TS'
+          import React,{createRef} from "react";
+          import {createRoot} from "react-dom/client";
+          import {flushSync} from "react-dom";
+          import {Wheel,type WheelHandle} from "./src/components/roleta/Wheel";
+          const wait=(ms:number)=>new Promise(r=>setTimeout(r,ms));
+          const checks:unknown[]=[];
+          const labels:string[]=[];
+          const originalFill=CanvasRenderingContext2D.prototype.fillText;
+          CanvasRenderingContext2D.prototype.fillText=function(text,x,y,maxWidth){
+            labels.push(text);
+            return originalFill.call(this,text,x,y,maxWidth);
+          };
+          const root=createRoot(document.getElementById("root")!);
+          document.getElementById("go")!.onclick=async()=>{
+            try{
+              for(const width of [240,320,390]){
+                for(const count of [2,50,100,150,200]){
+                  const names=Array.from({length:count},(_,i)=>"Pessoa "+(i+1)+" Silva");
+                  const ref=createRef<WheelHandle>();let last=-1;
+                  labels.length=0;
+                  flushSync(()=>root.render(<div id="stage"><div id="wheel" style={{width}}><div style={{width,height:width}}><Wheel names={names} ref={ref} idle={false} celebrating={false} logoSrc="data:image/gif;base64,R0lGODlhAQABAAAAACw=" onTick={(_,i)=>{last=i}}/></div></div></div>));
+                  const el=document.querySelector("#wheel > div > div") as HTMLElement;
+                  el.style.width=width+"px";el.style.height=width+"px";
+                  await wait(200);
+                  const missing=names.filter(n=>!labels.includes(n));
+                  if(missing.length)throw Error("missing "+count+" width "+width+" count "+missing.length);
+                  const target=count-1;await ref.current!.spin(names,target,250,2);
+                  if(last!==target)throw Error("pointer mismatch");
+                  checks.push({width,count,labels:count,landed:true});
+                }
+              }
+              (window as any).__result={ok:true,checks};
+            }catch(e){(window as any).__result={ok:false,error:String(e),checks}}
+          };
+          TS
+          cat > "$work/src/.lab-run.mjs" <<'JS'
+          import {chromium} from "/tools/node_modules/playwright/index.mjs";
+          import {spawn} from "node:child_process";
+          const server=spawn("./node_modules/.bin/vite",["preview","--config",".lab-vite.mjs","--host","127.0.0.1","--port","8787"],{stdio:"inherit"});
+          let browser;
+          try{
+            await new Promise(r=>setTimeout(r,2000));
+            browser=await chromium.launch({args:["--no-sandbox","--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream","--autoplay-policy=no-user-gesture-required","--disable-background-timer-throttling","--disable-renderer-backgrounding"]});
+            console.log("PRACTICAL_BROWSER "+browser.version());
+            const context=await browser.newContext({viewport:{width:393,height:852},deviceScaleFactor:2,permissions:["camera","microphone"]});
+            await context.route("**/*",r=>r.request().url().startsWith("http://127.0.0.1:8787/")?r.continue():r.abort());
+            const page=await context.newPage();page.on("pageerror",e=>console.log("PRACTICAL_PAGE_ERROR "+e.message.slice(0,300)));
+            await page.goto("http://127.0.0.1:8787/laboratorio.html");
+            await page.locator("#go").click();
+            await page.waitForFunction(()=>!!window.__result,{},{timeout:30000});
+            const result=await page.evaluate(()=>window.__result);console.log("PRACTICAL_RESULT "+JSON.stringify(result));if(!result.ok)process.exitCode=1;
+          }catch(e){console.log("PRACTICAL_INSTRUMENT_ERROR "+String(e).slice(0,800));process.exitCode=1}
+          finally{await browser?.close();server.kill()}
+          JS
+          docker run "${common[@]}" --network none --shm-size=1g -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright -v "$work/tools:/tools:ro" coletividade000-pratico bash -ec '
+            ./node_modules/.bin/vite build --config .lab-vite.mjs
+            node .lab-run.mjs
+          '
+          sha256sum -c "$work/locks.sha256"
