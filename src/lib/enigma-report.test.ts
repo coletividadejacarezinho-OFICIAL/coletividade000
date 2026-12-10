@@ -27,3 +27,5 @@ it("preliminar separa pendências, não as importa nem anuncia resultado definit
  expect(()=>transferPlan({names:[]},{...r,people:r.people.map(p=>p.category==="review"?{...p,reason:"Identidade ambígua"}:p)})).toThrow();
  expect(()=>transferPlan({names:[]},{...r,counts:{...r.counts,correct:2}})).toThrow();
 });
+
+it("auditoria rejeita relatório que marca pendência como definitivo ou contagem incoerente",()=>{const r=result();const doc={date:"2026-12-10",start:"19:00",end:"19:30",correct:"B",result:r};expect(()=>reportText({...doc,result:{...r,counts:{...r.counts,review:1}}})).toThrow();expect(()=>reportText({...doc,result:{...r,ready:false}})).toThrow();});
