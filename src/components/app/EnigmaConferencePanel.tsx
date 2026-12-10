@@ -1,11 +1,12 @@
 import { prepareFiscalBatch, verifiedInterpretations, type FiscalItem } from "@/lib/enigma-fiscal-ai";
 import type { FiscalGatewayResult } from "@/lib/enigma-fiscal-gateway.server";
 import { useRef, useState } from "react";
+import { ParticipantAgenda, loadAgenda } from "@/components/app/ParticipantAgenda";
 import { reportText, reportAllowed, safeTransferAllowed, type ConferenceReport } from "@/lib/enigma-report";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { analyze, parseChat, readChatFile, parseContactVcf, MAX_CONTACTS, review, type Rules, type Result, type Category, type Person } from "@/lib/enigma-conference";
+import { analyze, parseChat, readChatFile, review, type Rules, type Result, type Category, type Person } from "@/lib/enigma-conference";
 
 const labels: Record<Category,string> = {correct:"Classificados",wrong:"Resposta errada",repeat:"Responderam mais de uma vez",violation:"Exclusão ou edição confirmada",unverifiable:"Sem resposta verificável",outside:"Fora do horário",review:"Para conferir"};
 const categories = Object.keys(labels) as Category[];
@@ -19,8 +20,6 @@ const selectClass="min-h-12 w-full rounded-xl border border-border bg-field p-2 
 const split = (v:string) => v.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
 type AliasMap=Record<string,string>;
 const aliasKey=(scope:string)=>"roleta-coletividade:ep-c-alias:"+scope;
-const contactsKey=(scope:string)=>"roleta-coletividade:ep-c-contacts:"+scope;
-function loadContacts(scope:string):AliasMap {try {const data:unknown=JSON.parse(localStorage.getItem(contactsKey(scope))??"{}");if(!data||typeof data!=="object"||Array.isArray(data))return {};return Object.fromEntries(Object.entries(data).filter(([k,v])=>/^phone:\d{10,15}$/.test(k)&&typeof v==="string"&&v.trim()&&v.length<=120).slice(0,MAX_CONTACTS));}catch{return {};}}
 const consentKey=(scope:string)=>"roleta-coletividade:ep-c-ai-consent:"+scope;
 function readConsent(scope:string){try{return localStorage.getItem(consentKey(scope))==="EP-C-2.1";}catch{return false;}}
 function saveConsent(scope:string,enabled:boolean){try{if(enabled)localStorage.setItem(consentKey(scope),"EP-C-2.1");else localStorage.removeItem(consentKey(scope));return true;}catch{return false;}}
@@ -67,10 +66,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
   const [context,setContext]=useState(0);
   const [ambiguous,setAmbiguous]=useState("");
   const [aliases,setAliases]=useState<AliasMap>(()=>loadAliases(scope));
-  const [contacts,setContacts]=useState<AliasMap>(()=>loadContacts(scope));
-  const [contactStatus,setContactStatus]=useState("");
-  const contactInput=useRef<HTMLInputElement>(null);
-  const contactGeneration=useRef(0);
+  const [contacts,setContacts]=useState<AliasMap>(()=>loadAgenda(scope).names);
   const [result,setResult]=useState<Result|null>(null);
   const [filter,setFilter]=useState<Category|"all">("review");
   const [limit,setLimit]=useState(30);
@@ -186,29 +182,11 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
         {onTransfer && <Button variant="gold" className="w-full" disabled={isDemo||!safeTransferAllowed(result)} onClick={()=>onTransfer(report)}>{result.ready?"Importar classificados e abrir resumo":"Importar somente classificados seguros"}</Button>}
       </div>}
     </div>}
-    <div className="rounded-xl border border-border p-3 space-y-2">
-      <h3 className="font-bold text-gold">Agenda de participantes ({Object.keys(contacts).length} números)</h3>
-      <p className="text-sm">Importe um arquivo .vcf exportado dos contatos do celular. Só nomes e números ficam neste aparelho até sair da conta. A IA não recebe a agenda. Números brasileiros locais com DDD são tratados como +55. Outros países exigem código internacional. Nomes iguais não unem pessoas.</p>
-      <input ref={contactInput} type="file" accept=".vcf,text/vcard,text/x-vcard" className="hidden" aria-label="Arquivo VCF de contatos" onChange={async e=>{
-        const file=e.target.files?.[0];e.target.value="";if(!file)return;
-        const id=++contactGeneration.current;
-        try{
-          if(!/\.vcf$/i.test(file.name)||file.size>8_000_000)throw Error("Selecione um arquivo .vcf de até 8 MB.");
-          const parsed=parseContactVcf(await file.text());if(id!==contactGeneration.current)return;
-          if(!Object.keys(parsed.names).length)throw Error("Nenhum número com nome inequívoco encontrado.");
-          if(!window.confirm("Substituir a agenda local por "+Object.keys(parsed.names).length+" números deste arquivo? "+parsed.conflicts+" números conflitantes serão ignorados."))return;
-          localStorage.setItem(contactsKey(scope),JSON.stringify(parsed.names));setContacts(parsed.names);invalidate();
-          setContactStatus(Object.keys(parsed.names).length+" números importados. "+parsed.conflicts+" conflitos e "+parsed.skipped+" registros sem formato aproveitável ignorados. Analise novamente.");
-        }catch(err){if(id===contactGeneration.current)setContactStatus(err instanceof Error?err.message:"Não foi possível importar a agenda.");}
-      }}/>
-      <Button variant="soft" className="w-full" disabled={busy} onClick={()=>contactInput.current?.click()}>Importar agenda (.vcf)</Button>
-      {Object.keys(contacts).length>0&&<Button variant="soft" className="w-full" disabled={busy} onClick={()=>{if(!window.confirm("Remover a agenda local?"))return;try{localStorage.removeItem(contactsKey(scope));contactGeneration.current++;setContacts({});invalidate();setContactStatus("Agenda removida.");}catch{setContactStatus("Não foi possível remover a agenda.");}}}>Remover agenda</Button>}
-      {contactStatus&&<p role="status" className="text-sm">{contactStatus}</p>}
-    </div>
+    <ParticipantAgenda key={scope} scope={scope} disabled={busy} onChange={names=>{setContacts(names);invalidate();}}/>
     <details className="rounded-xl border border-border p-3"><summary className="cursor-pointer text-gold">Identificações salvas neste aparelho ({Object.keys(aliases).length})</summary>
       {Object.entries(aliases).map(([key,name])=><div key={key} className="mt-2 flex flex-wrap items-center justify-between gap-2"><span className="break-words text-sm">{name} · {key.startsWith("phone:")?"final "+key.slice(-4):key.slice(5)}</span><Button variant="soft" onClick={()=>{const next={...aliases};delete next[key];setAliases(next);storeAliases(scope,next);invalidate();}}>Excluir</Button></div>)}
     </details>
     <p className="text-xs text-muted-foreground">Fiscal local automático · {consultAi?(aiAllowed?"IA externa autorizada; disponibilidade verificada durante a análise.":"IA externa ainda não autorizada neste aparelho."):"IA externa ainda não ativada neste ambiente."} O histórico permanece no aparelho.</p>
-    <Button variant="soft" size="touch" className="w-full" onClick={()=>{loadId.current++;generation.current++;contactGeneration.current++;onClose();}}>Fechar conferência</Button>
+    <Button variant="soft" size="touch" className="w-full" onClick={()=>{loadId.current++;generation.current++;onClose();}}>Fechar conferência</Button>
   </section>;
 }
