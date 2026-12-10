@@ -1,7 +1,7 @@
 import { prepareFiscalBatch, verifiedInterpretations, type FiscalItem } from "@/lib/enigma-fiscal-ai";
 import type { FiscalGatewayResult } from "@/lib/enigma-fiscal-gateway.server";
 import { useRef, useState } from "react";
-import { reportText, type ConferenceReport } from "@/lib/enigma-report";
+import { reportText, reportAllowed, safeTransferAllowed, type ConferenceReport } from "@/lib/enigma-report";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -102,7 +102,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
     setAliases(next);invalidate();
     setError(storeAliases(scope,next)?"Identificação salva. Analise novamente.":"Identificação disponível apenas nesta sessão.");
   };
-  const report=result?.ready && !busy ? {date,start,end,correct,result}:null;
+  const report=result && reportAllowed(result) && !busy ? {date,start,end,correct,result}:null;
   const shown=result?.people.filter(p=>filter==="all"||p.category===filter)??[];
   return <section className="space-y-4 pb-4" aria-label="Conferência inteligente">
     <details className="rounded-2xl border border-border p-3">
@@ -164,16 +164,16 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
       {result.issues.map(i=><p key={i} role="alert" className="text-sm text-gold">{i}</p>)}
       <details className="space-y-2"><summary className="cursor-pointer font-bold">Ver participantes e evidências</summary>
       <label className="block text-sm">Exibir<select className={selectClass} value={filter} onChange={e=>{setFilter(e.target.value as Category|"all");setLimit(30);}}><option value="all">Todos</option>{categories.map(c=><option key={c} value={c}>{labels[c]}</option>)}</select></label>
-      {shown.slice(0,limit).map(p=><PersonReview key={p.key} person={p} onReview={(c,r)=>setResult(prev=>prev?review(prev,p.key,c,r):prev)} onAlias={setAlias}/>)}
+      {shown.slice(0,limit).map(p=><PersonReview key={p.key} person={p} onReview={(c,r)=>{if(!busy)setResult(prev=>prev?review(prev,p.key,c,r):prev);}} onAlias={(k,n)=>{if(!busy)setAlias(k,n);}}/>)}
       {shown.length>limit&&<Button variant="soft" onClick={()=>setLimit(x=>x+30)}>Mostrar mais</Button>}
       </details>
-      <p className="text-sm">{result.ready?"Revisão local pronta. Confira antes de compartilhar ou importar.":"Resultado preliminar — revise as pendências."}</p>
+      <p className="text-sm">{result.ready?"Revisão local pronta. Confira antes de compartilhar ou importar.":"Resultado preliminar — revise as pendências. Somente classificados seguros podem ser transferidos."}</p>
       {report && <div className="space-y-2">
         {isDemo && <p className="text-sm text-gold">Simulação fictícia: não pode ser transferida ao sorteio.</p>}
         <Button variant="soft" className="w-full" onClick={async()=>{try{await navigator.clipboard.writeText((isDemo?"SIMULAÇÃO FICTÍCIA\n":"")+reportText(report));setError("Resumo copiado.");}catch{setError("Não foi possível copiar. Use a prévia de texto.");}}}>Copiar resumo</Button>
         <details><summary>Prévia do relatório em texto</summary><pre className="whitespace-pre-wrap break-words text-sm">{isDemo?"SIMULAÇÃO FICTÍCIA\n":""}{reportText(report)}</pre></details>
         {onReport && <Button variant="gold" className="w-full" disabled={isDemo} onClick={()=>{if(window.confirm("Abrir o resumo sem importar os nomes encerra a conferência. Para importar e compartilhar em seguida, cancele e use Importar classificados. Continuar?"))onReport(report);}}>Compartilhar resumo sem importar</Button>}
-        {onTransfer && <Button variant="gold" className="w-full" disabled={isDemo||!result.counts.correct} onClick={()=>onTransfer(report)}>Importar classificados e abrir resumo</Button>}
+        {onTransfer && <Button variant="gold" className="w-full" disabled={isDemo||!safeTransferAllowed(result)} onClick={()=>onTransfer(report)}>{result.ready?"Importar classificados e abrir resumo":"Importar somente classificados seguros"}</Button>}
       </div>}
     </div>}
     <details className="rounded-xl border border-border p-3"><summary className="cursor-pointer text-gold">Identificações salvas neste aparelho ({Object.keys(aliases).length})</summary>
