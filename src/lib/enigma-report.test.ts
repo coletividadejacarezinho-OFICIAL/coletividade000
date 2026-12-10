@@ -7,7 +7,9 @@ it("resumo tem contagens e não expõe participantes nem telefones",()=>{
  expect(s).toContain("Classificados: 2");expect(s).toContain("Respostas erradas: 1");expect(s).not.toContain("Ana Fictícia");expect(s).not.toContain("90000");expect(s).not.toContain("1234");
 });
 it("transferência preserva lista, evita duplicatas e é idempotente",()=>{
- const p=transferPlan({names:["Ana Fictícia"]},result());expect(p.added).toBe(1);expect(p.duplicates).toBe(1);expect(p.names).toEqual(["Ana Fictícia","Número final 1234"]);expect(transferPlan({names:p.names},result()).added).toBe(0);
+ const p=transferPlan({names:[]},result());expect(p.added).toBe(2);expect(p.duplicates).toBe(0);expect(p.names).toEqual(["Ana Fictícia","Número final 1234"]);expect(transferPlan({names:p.names},result()).added).toBe(0);
+ expect(()=>transferPlan({names:["Ana Fictícia"]},result())).toThrow(/sorteio vazio/);
+ expect(()=>transferPlan({names:["Nome de outra rodada"]},result())).toThrow(/sorteio vazio/);
 });
 it("bloqueia resultado pendente, retirada, limite e colisão",()=>{
  const r=result();expect(()=>transferPlan({names:[]},{...r,ready:false})).toThrow();expect(()=>transferPlan({names:[],pendingRemoval:"x"},r)).toThrow();
