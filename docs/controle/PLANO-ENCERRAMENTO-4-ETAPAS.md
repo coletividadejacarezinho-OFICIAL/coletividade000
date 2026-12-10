@@ -6,7 +6,7 @@ Decisão D-10, 10/12/2026, por solicitação expressa do proprietário: limitar 
 
 | Etapa fixa | Entrega | Estado atual |
 |---|---|---|
-| 1/4 | Fechamento técnico | BLOQUEADA — confirmação de hosting |
+| 1/4 | Fechamento técnico | WORKER ANTERIOR CONFIRMADO — validação da candidata e demais gates pendentes |
 | 2/4 | Revisão técnica / auditoria | PARECER INTERNO PRELIMINAR CONSOLIDADO — independência pendente |
 | 3/4 | Backup e teste prático | BACKUP LOCAL CONFIRMADO — ensaios sintético e integrado de laboratório aprovados; prova física pendente |
 | 4/4 | Integração, publicação e conferência | PENDENTE |
@@ -78,3 +78,7 @@ Etapa 3/4 — ensaio local de captura contínua, alternativa ao GitHub Actions b
 ## Ensaio integrado de laboratório — 10/12/2026
 
 GitHub Actions [48602837034](https://github.com/coletividadejacarezinho-OFICIAL/coletividade000/actions/runs/48602837034), job 149353692587, instrumento 7f63c16678951038b9baed6af6ed5f23f583ddb3, candidata ba880ebe4d54a1dbf3d89827561723d3642ff403: conclusão success, PRACTICAL_RESULT ok=true; edit, duplicate, stale, camera, mic, wheel, duration, eligible=true; MP4 VP9/Opus 39933084 bytes, duração observada 179.960458s, decoded=true, allowShare=true. Dependências preservadas (package.json e bun.lock OK). Execução isolada em Docker sem rede, Chromium 141, mídia simulada, componentes reais; não valida Android, WhatsApp efetivo, UI completa, Cloud ou hosting. Supera o registro anterior de ensaio integrado não executado. Não repetir esse teste; prova física e gates das etapas 1/2 permanecem pendentes, publicação não autorizada. Nenhuma alteração funcional.
+
+## Evidência de hosting no Android
+
+10/12/2026 — proprietário abriu /sw.js no Android e forneceu captura de tela do domínio coletividade000.lovable.app. Evidência visual: JavaScript Workbox, dependência workbox-11835d21, precacheAndRoute com manifesto, ícones, JS/CSS e página raiz revision 2026-11-15T22:23:58.227Z; cleanupOutdatedCaches, SKIP_WAITING, NetworkFirst e fallback presentes. Confirma disponibilidade do worker e manifesto de precache não vazio na versão publicada anterior, superando bloqueio de acesso remoto HTTP 403 para essa verificação. Comparação direta de vite.config.ts entre original 1726c73c33ace63a593501547c0dec811513e791 e candidata ba880ebe4d54a1dbf3d89827561723d3642ff403: blob idêntico 5728f9aac6ef243ac4e6e0ae830eb980a96f79aa. Não alterar outDir por hipótese. Captura não comprova instalação ativa, download de todos os ativos, funcionamento offline, atualização segura no Android ou build hospedado da candidata. Permanece necessária validação da candidata e decisões sobre demais gates; sem publicar, sem mudar código ou repetir solicitação de /sw.js.
