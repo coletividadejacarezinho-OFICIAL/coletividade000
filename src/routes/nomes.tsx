@@ -64,7 +64,7 @@ function ConferenceForAccount({ onClose, onReport }: { onClose: () => void; onRe
     try {
       const plan = transferPlan(current, r.result);
       if (!plan.added) { toast("Todos os nomes já estão na lista."); return; }
-      if (!window.confirm("Sorteio: "+current.title+"\nAdicionar "+plan.added+" nomes; total "+plan.names.length+".\nConfirmar importação?")) return;
+      if (!window.confirm("Sorteio: "+current.title+"\nAdicionar "+plan.added+" nomes; total "+plan.names.length+"."+(r.result.counts.review?"\nATENÇÃO: "+r.result.counts.review+" identificador(es) pendente(s) ficam de fora. O relatório será preliminar; não inicie o sorteio se ainda houver dúvidas sobre a elegibilidade.":"")+"\nConfirmar importação?")) return;
       if (await importConference(current, r.result)) { toast.success(plan.added+" nomes adicionados."); onReport(r); }
     } catch (e) { toast.error(e instanceof Error?e.message:"Falha na importação."); }
     finally { lock.current = false; }
