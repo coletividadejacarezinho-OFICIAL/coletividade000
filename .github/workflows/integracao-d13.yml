@@ -1,0 +1,51 @@
+name: Coletividade000 - integracao controlada D13
+on:
+  push:
+    branches: [laboratorio-regressao-20261210]
+    paths: ['.github/workflows/integracao-d13.yml']
+permissions:
+  contents: write
+jobs:
+  integrar:
+    if: github.repository == 'coletividadejacarezinho-OFICIAL/coletividade000' && github.ref == 'refs/heads/laboratorio-regressao-20261210'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '0de1bb199c88f27a873b87aa0dfeedd3cac2e41a'
+          fetch-depth: 0
+      - name: Integrar apenas os arquivos do candidato comprovado
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=1726c73c33ace63a593501547c0dec811513e791
+          candidate=ba880ebe4d54a1dbf3d89827561723d3642ff403
+          previous=0de1bb199c88f27a873b87aa0dfeedd3cac2e41a
+          test "$(git rev-parse HEAD)" = "$previous"
+          git fetch origin refs/heads/main
+          test "$(git rev-parse FETCH_HEAD)" = "$previous"
+          git fetch origin "$candidate"
+          test "$(git rev-parse "$candidate^{commit}")" = "$candidate"
+          git diff --name-only "$base" "$previous" | awk '!/^docs\// && $0!="AGENTS.md" && $0!="roadmap.md"{exit 1}'
+          git diff --name-only "$base" "$candidate" | awk '!/^docs\// && !/^src\// && $0!="AGENTS.md" && $0!="roadmap.md"{exit 1}'
+          git restore --source="$candidate" --staged --worktree -- src
+          git diff --cached --name-only | awk '!/^src\//{exit 1}'
+          test "$(git diff --cached --name-only | wc -l)" -eq 22
+          test -z "$(git diff --name-only)"
+          tree=$(git write-tree)
+          test "$(git rev-parse "$tree:src")" = "$(git rev-parse "$candidate:src")"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'fix: integrar candidata validada na roleta original (D-13)'
+          new=$(git rev-parse HEAD)
+          test "$(git rev-parse HEAD^)" = "$previous"
+          test "$(git rev-parse HEAD:src)" = "$(git rev-parse "$candidate:src")"
+          git diff --name-only "$previous" "$new" | awk '!/^src\//{exit 1}'
+          git push origin HEAD:refs/heads/main
+          git fetch origin refs/heads/main
+          test "$(git rev-parse FETCH_HEAD)" = "$new"
+          echo "INTEGRADO=$new"
+          echo "REVERSAO_REFERENCIA=$previous"
+          echo "SRC_IDENTICO_CANDIDATA=$(git rev-parse HEAD:src)"
+          echo 'Sem deploy, sem migration, sem escrita no banco.'
