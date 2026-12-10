@@ -85,7 +85,7 @@ function storedZip(data:Uint8Array,filename="conversa.txt"){
  w32(start,0x02014b50);w16(start+4,20);w16(start+6,20);w32(start+16,crc);w32(start+20,data.length);w32(start+24,data.length);w16(start+28,name.length);zip.set(name,start+46);
  w32(end,0x06054b50);w16(end+8,1);w16(end+10,1);w32(end+12,end-start);w32(end+16,start);return zip;
 }
-const testFile=(name:string,bytes:Uint8Array)=>Object.assign(new Blob([bytes.slice().buffer]),{name});
+const testFile=(name:string,bytes:Uint8Array)=>Object.assign(new Blob([bytes.slice().buffer]),{name,arrayBuffer:async()=>bytes.slice().buffer});
 it("importa TXT e ZIP armazenado, rejeita ZIP corrompido ou sem TXT",async()=>{
  const content=msg("Pessoa Fictícia","B");const data=new TextEncoder().encode(content);
  expect(await readChatFile(testFile("conversa.txt",data))).toBe(content);
