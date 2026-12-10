@@ -51,3 +51,8 @@ describe("EP-C regras",()=>{
     expect(review(r,r.people[0]!.key,"wrong","Conferido na conversa").ready).toBe(true);
   });
 });
+
+it("administradora não participa nem entra nas contagens, mesmo com resposta certa ou alias",()=>{
+ const r=run([msg("Monica Hazama","B"),msg("~ MÔNICA HAZAMA","A"),msg("Mônica Hazama","Mensagem apagada"),msg("Mônica Hazama Silva","B"),msg("Outra Pessoa","B"),msg("+55 00 90000-0010","B")],{confirmedAliases:{"phone:5500900000010":"Mônica Hazama","name:Monica Hazama":"Apresentadora"}});
+ expect(r.people.map(p=>p.label)).toEqual(["Mônica Hazama Silva","Outra Pessoa"]);expect(r.counts.correct).toBe(2);expect(r.ready).toBe(true);
+});
