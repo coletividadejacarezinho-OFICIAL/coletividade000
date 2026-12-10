@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { ShareImagesSheet } from "@/components/app/ShareImagesSheet";
 import { reportImage, reportText, transferPlan, type ConferenceReport } from "@/lib/enigma-report";
+import { isOrganizerName } from "@/lib/enigma-conference";
 import { consultFiscalAi } from "@/lib/enigma-fiscal-ai.functions";
 import { EnigmaConferencePanel } from "@/components/app/EnigmaConferencePanel";
 import { useAccount } from "@/lib/account";
@@ -116,6 +117,7 @@ function NomesPage() {
 
   const saveEdit = async () => {
     if (!edit || !editingAllowed || editLock.current) return;
+    if (isOrganizerName(editName)) { toast.error("A administradora não participa do sorteio."); return; }
     editLock.current = true;
     setEditSaving(true);
     try {
@@ -130,6 +132,7 @@ function NomesPage() {
   };
 
   const addOne = async () => {
+    if (isOrganizerName(name)) { toast.error("A administradora não participa do sorteio."); return; }
     const result = addNames(current.names, [name], allowDuplicates);
     if (result.duplicates) {
       toast.error("Esse nome já está na lista.");
@@ -146,7 +149,10 @@ function NomesPage() {
   };
 
   const addPasted = async () => {
-    const incoming = parsePastedList(pasteText);
+    const parsed = parsePastedList(pasteText);
+    const incoming = parsed.filter(n=>!isOrganizerName(n));
+    if(incoming.length!==parsed.length)toast.info("Administradora excluída da lista.");
+    if(!incoming.length)return;
     const result = addNames(current.names, incoming, allowDuplicates);
     if (!(await updateDraw(current.id, { names: result.names }))) return;
     const parts = [
