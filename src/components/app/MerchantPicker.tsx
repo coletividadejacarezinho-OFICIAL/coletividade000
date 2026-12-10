@@ -2,6 +2,7 @@ import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { ChangeMerchantLogo } from "@/components/app/ChangeMerchantLogo";
 import { MerchantLogo } from "@/components/app/MerchantLogo";
 import {
   EMPTY_MERCHANT,
@@ -21,11 +22,12 @@ interface Props {
   onChange: (merchantId: string) => void;
   /** Resets the inline "new shop" form when this changes (e.g. sheet opened). */
   resetKey?: unknown;
+  allowLogoChange?: boolean;
 }
 
 /** "Comércio que oferece": pick a saved shop or register a new one right there. */
-export function MerchantPicker({ idPrefix, value, onChange, resetKey }: Props) {
-  const { data, addMerchant } = useStore();
+export function MerchantPicker({ idPrefix, value, onChange, resetKey, allowLogoChange = false }: Props) {
+  const { data, addMerchant, updateMerchant, canEdit } = useStore();
   const merchants = data.merchants;
   const [adding, setAdding] = useState(false);
   const [newMerchant, setNewMerchant] = useState<MerchantValues>(EMPTY_MERCHANT);
@@ -73,6 +75,7 @@ export function MerchantPicker({ idPrefix, value, onChange, resetKey }: Props) {
           ))}
         </select>
       </div>
+      {allowLogoChange && selected && !adding && <ChangeMerchantLogo key={selected.id+":"+String(resetKey)} merchant={selected} canEdit={canEdit} save={updateMerchant}/>}
       {adding ? (
         <div className="mt-2 space-y-3 rounded-2xl border border-border bg-secondary/60 p-3">
           <p className="font-display text-lg text-gold">Novo comércio</p>
