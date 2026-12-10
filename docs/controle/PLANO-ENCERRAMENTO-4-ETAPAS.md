@@ -7,8 +7,8 @@ Decisão D-10, 10/12/2026, por solicitação expressa do proprietário: limitar 
 | Etapa fixa | Entrega | Estado atual |
 |---|---|---|
 | 1/4 | Fechamento técnico | BLOQUEADA — confirmação de hosting |
-| 2/4 | Revisão técnica / auditoria | REVISÃO INTERNA INICIADA — Astra indisponível; independência pendente |
-| 3/4 | Backup e teste prático | PENDENTE |
+| 2/4 | Revisão técnica / auditoria | PARECER INTERNO PRELIMINAR CONSOLIDADO — independência pendente |
+| 3/4 | Backup e teste prático | PREPARAÇÃO SEGURA — backup não confirmado |
 | 4/4 | Integração, publicação e conferência | PENDENTE |
 
 Progresso inicial 0/4 concluídas, etapa 1/4 em andamento. Os 80 critérios históricos são critérios de aceite, não 80 etapas adicionais. Nenhum está oficialmente encerrado na partida (38 parciais, 32 pendentes, 8 bloqueados, 2 condicionais). F0 4/10. Os 166/166 testes no SHA de partida e 223 verificações experimentais anteriores não são aceite integral.
@@ -60,3 +60,9 @@ Ação única: copiar o [prompt atualizado](PROMPT-ASTRA.md) na sessão independ
 D-11 — proprietário informou novamente que Astra está sem tokens/créditos e determinou prosseguir por aqui. A solicitação autoriza revisão técnica interna pelo agente implementador e continuidade das verificações possíveis no mesmo ambiente, sem esperar a Astra ou exigir que o proprietário copie prompt. Não é execução independente e não representa aprovação Astra. Não se presume revogação de D-09 para publicação: se revisão interna for a única disponível, eventual substituição definitiva da exigência de independência deve ser aceita expressamente pelo proprietário, com risco registrado, antes da etapa 4/4; não dispensar testes práticos, backup, segurança e autorização de release. Sem contratação, sem novas etapas. Verificação inicial desta revisão: três árvores Git completas comparadas, main sem alterações funcionais frente ao original, candidata ba880ebe4d54a1dbf3d89827561723d3642ff403 com 22 arquivos src alterados e 25 arquivos de teste. Inspeção dirigida de oito fontes mostrou guardas de compartilhamento, finalização/recuperação, comparação de bytes antes de finish/removeLocal, limite 200, marcadores densos e bloqueios de edição. É inspeção parcial, não reexecução nem parecer completo. Evidência CI do SHA: 166/166, TypeScript/build exit 0, lint exit 1 com 294 erros preexistentes/18 avisos. PWA/hosting ainda inconclusivo, teste físico e backup pendentes. Candidata congelada, nenhuma alteração funcional.
 
 A regra de quatro etapas permanece. A revisão interna não é bloqueada pela falta de tokens da Astra. A aprovação independente prevista em D-09 não é falsificada ou dispensada implicitamente; eventual decisão de substituí-la será registrada antes da publicação. Não pedir novamente o envio do prompt enquanto Astra estiver indisponível.
+
+## Parecer interno e ação prática vigente
+
+Revisão técnica interna consolidada (D-11): parecer BLOQUEADO PARA PUBLICAÇÃO; inspeção de recorder, compartilhamento, integridade, fila, upload, acesso, migrações versionadas, edição, backup e configuração. Confirmados mecanismos de guarda no código, não funcionamento físico; CI 166/166 permanece evidência do SHA congelado, nenhum novo teste contabilizado. Backup JSON disponível via Ajustes > Cópia de segurança > Salvar cópia; não inclui blobs; preservar vídeos separadamente e confirmar backup de banco/Storage. Próxima ação única: proprietário iniciar preparação segura do backup e informar confirmação de nome/data/tamanho, sem dados pessoais. Etapa 1 permanece bloqueada no hosting/PWA; etapa 2 revisão interna preliminar consolidada, independência/parecer final pendentes; etapa 3 preparação de backup, sem teste real; etapa 4 bloqueada. Não criar novos marcos nem reiniciar CI idêntico. Nenhuma autorização implícita de adiamento, substituição da independência ou release.
+
+[Relatório e roteiro único de preparação](PARECER-INTERNO-ENCERRAMENTO.md).

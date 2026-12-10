@@ -914,8 +914,8 @@
     "completedStages": 0,
     "statuses": [
       "bloqueada — confirmação de hosting",
-      "revisão interna iniciada — Astra indisponível; independência pendente",
-      "pendente",
+      "parecer interno preliminar consolidado — independência pendente",
+      "preparação segura de backup — não confirmado",
       "pendente"
     ],
     "releaseAuthorized": false,
@@ -946,7 +946,18 @@
       "targetedSourceFiles": 8,
       "fullReviewCompleted": false,
       "independenceWaived": false,
-      "releaseAuthorized": false
+      "releaseAuthorized": false,
+      "preliminaryReport": "docs/controle/PARECER-INTERNO-ENCERRAMENTO.md",
+      "preliminaryReportCompleted": true,
+      "releaseVerdict": "blocked",
+      "newTestsExecuted": 0
+    },
+    "backupPreparation": {
+      "instructionsReady": true,
+      "appJsonCreated": false,
+      "videoBackupVerified": false,
+      "databaseBackupVerified": false,
+      "restoreVerified": false
     }
   }
 }

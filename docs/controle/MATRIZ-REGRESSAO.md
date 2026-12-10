@@ -91,3 +91,5 @@ Data 10/12/2026. Candidata de referência ba880ebe4d54a1dbf3d89827561723d3642ff4
 | H10 | Reversão | Parcial | F0-PREPARACAO; árvore original verificada | Confirmar build publicado e reversão ensaiada sem produção. |
 
 Astra deve reavaliar cada linha pelo critério integral do plano. Não usar triagem como aprovação. Registrar comandos, evidências, SHA, resultado e impacto de cada falha; indicar quais testes exigem o proprietário. Qualquer proposta de adiamento requer autorização específica.
+
+Revisão interna D-11: [parecer preliminar consolidado](PARECER-INTERNO-ENCERRAMENTO.md). Não altera aceite dos 80 itens. Não há nova prova de teste físico, Cloud real, hosting ou backup; preservar todos os estados até evidência ou decisão expressa de adiamento.

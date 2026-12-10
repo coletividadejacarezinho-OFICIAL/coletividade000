@@ -110,3 +110,7 @@ F0.1–F0.4 confirmados; F0.5–F0.10 pendentes. A versão instalada, backup, la
 ## Avanço R-0021
 
 - R-0021: proprietário autorizou explicitamente ativação do CI gratuito. Branch exclusiva laboratorio-regressao-20261210, commit 76f2b1d2a8e32673f8843ac784bde7bc8155fce6, único arquivo novo .github/workflows/regressao-isolada.yml (minuta R020, apenas cabeçalho de autorização alterado). GitHub confirmou run 48584106264 com dois jobs para original e candidata 093f83f146df072d2715291497cd461ec81217c7; última consulta: regressao (candidata, 093f83f146df072d2715291497cd461ec81217c7): in_progress/sem conclusão; regressao (original, 1726c73c33ace63a593501547c0dec811513e791): in_progress/sem conclusão. Nenhum resultado de suíte contabilizado até leitura dos logs e códigos de saída. Runner padrão ubuntu-24.04 no repositório público, sem serviços pagos, sem deploy. Workflow exclui .env, instala lockfile sem scripts e prevê testes/build em Docker sem rede; execução efetiva desses controles ainda deve ser verificada nos logs. Main funcional e candidata preservadas. F0 4/10, 80 itens abertos, 223 verificações experimentais históricas mantidas.
+
+## Preparação segura de backup (etapa fixa 3/4)
+
+Roteiro em [PARECER-INTERNO-ENCERRAMENTO.md](PARECER-INTERNO-ENCERRAMENTO.md). Confirmado código do exportador JSON na rota ajustes; não foi executado backup real nem restauração. F0 permanece 4/10. Não publicar ou testar com escrita antes de isolamento e backup verificáveis.
