@@ -160,6 +160,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
           ffmpeg -v error -f lavfi -i 'testsrc2=size=320x568:rate=15' -f lavfi -i 'sine=frequency=440:sample_rate=48000' -t 200 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -g 75 -c:a aac -movflags frag_keyframe+empty_moov+default_base_moof /tmp/roleta-frag.mp4
           cat > .lab-export.ts <<'TS'
           import { readFile, writeFile } from "node:fs/promises";
