@@ -60,6 +60,7 @@ export function forgetDeviceAccount(userId: string): void {
   try {
     localStorage.removeItem(`${PREFIX}${userId}`);
     localStorage.removeItem(`${IDENTITY_PREFIX}${userId}`);
+    localStorage.removeItem(`roleta-coletividade:ep-c-alias:${userId}`);
     if (localStorage.getItem(LAST_ACCOUNT_KEY) === userId)
       localStorage.removeItem(LAST_ACCOUNT_KEY);
   } catch {
