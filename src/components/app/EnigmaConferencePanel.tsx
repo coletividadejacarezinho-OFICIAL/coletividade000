@@ -19,6 +19,9 @@ const selectClass="min-h-12 w-full rounded-xl border border-border bg-field p-2 
 const split = (v:string) => v.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
 type AliasMap=Record<string,string>;
 const aliasKey=(scope:string)=>"roleta-coletividade:ep-c-alias:"+scope;
+const consentKey=(scope:string)=>"roleta-coletividade:ep-c-ai-consent:"+scope;
+function readConsent(scope:string){try{return localStorage.getItem(consentKey(scope))==="EP-C-2.1";}catch{return false;}}
+function saveConsent(scope:string,enabled:boolean){try{if(enabled)localStorage.setItem(consentKey(scope),"EP-C-2.1");else localStorage.removeItem(consentKey(scope));return true;}catch{return false;}}
 function loadAliases(scope:string):AliasMap {
   try {const obj:unknown=JSON.parse(localStorage.getItem(aliasKey(scope))??"{}");
     if(!obj||typeof obj!=="object"||Array.isArray(obj))return {};
@@ -69,7 +72,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
   const [fileBusy,setBusy]=useState(false);
   const [aiBusy,setAiBusy]=useState(false);
   const busy=fileBusy||aiBusy;
-  const [aiAllowed,setAiAllowed]=useState(false);
+  const [aiAllowed,setAiAllowed]=useState(()=>!!consultAi&&readConsent(scope));
   const [aiStatus,setAiStatus]=useState("");
   const generation=useRef(0);
   const loadId=useRef(0);
@@ -93,7 +96,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
         const verifiedAnswers=verifiedInterpretations(local,batch.items,remote.suggestions);
         setResult(analyze(chat,{...rules,verifiedAnswers}));
         setAiStatus("Consulta concluída; regras locais preservadas. "+Object.keys(verifiedAnswers).length+" resposta(s) corroborada(s).");
-      }else setAiStatus("IA indisponível, não ativada ou limite atingido. Resultado local preservado.");
+      }else setAiStatus(remote.status==="disabled"?"IA desativada no servidor. Resultado local preservado.":remote.status==="limited"?"Limite de consultas atingido. Resultado local preservado.":"IA indisponível. Resultado local preservado.");
     }catch{if(id===generation.current)setAiStatus("IA indisponível. Resultado local preservado.");}
     finally{if(id===generation.current)setAiBusy(false);}
   };
@@ -152,7 +155,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
         <label className="block">Minutos de contexto antes/depois (0–60)<Input type="number" min={0} max={60} value={context} onChange={e=>{setContext(Number(e.target.value));invalidate();}}/></label>
         <label className="block">Autores com identidade ambígua, um por linha<Textarea value={ambiguous} onChange={e=>{setAmbiguous(e.target.value);invalidate();}}/></label>
       </details>
-      {consultAi && <details className="rounded-xl border border-border p-2"><summary className="cursor-pointer text-sm">Fiscal de IA (opcional)</summary><label className="flex gap-2 text-sm"><input type="checkbox" checked={aiAllowed} onChange={e=>{setAiAllowed(e.target.checked);invalidate();}}/>Permitir consulta de trechos curtos sem identificação à IA Lovable, quando ativada no servidor.</label><p className="text-xs">Não envia nomes, telefones ou o histórico. A consulta pode consumir créditos de processamento. Sem autorização, a análise é local.</p></details>}
+      {consultAi && <details className="rounded-xl border border-border p-2"><summary className="cursor-pointer text-sm">Fiscal de IA — {aiAllowed?"consulta automática autorizada":"autorizar uma vez"}</summary><label className="flex gap-2 text-sm"><input type="checkbox" checked={aiAllowed} onChange={e=>{const enabled=e.target.checked;setAiAllowed(enabled);const saved=saveConsent(scope,enabled);invalidate();if(!saved)setError("Não foi possível salvar a preferência neste aparelho. Verifique o armazenamento antes da próxima análise.");}}/>Permitir consulta automática de trechos curtos sem identificação à IA Lovable, quando disponível no servidor. A escolha fica neste aparelho até ser desmarcada ou sair da conta.</label><p className="text-xs">Não envia nomes, telefones ou o histórico. A consulta pode consumir créditos de processamento. Sem autorização, a análise é local.</p></details>}
       <Button variant="gold" size="xl" className="w-full" disabled={busy||!raw.trim()||!correct.trim()||!date||!start||!end} onClick={()=>void run()}>{busy?"Analisando…":"Analisar automaticamente"}</Button>
       {aiStatus&&<p role="status" className="text-sm">{aiStatus}</p>}
       {error&&<p role="status" className="text-sm text-gold">{error}</p>}
@@ -181,7 +184,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
     <details className="rounded-xl border border-border p-3"><summary className="cursor-pointer text-gold">Identificações salvas neste aparelho ({Object.keys(aliases).length})</summary>
       {Object.entries(aliases).map(([key,name])=><div key={key} className="mt-2 flex flex-wrap items-center justify-between gap-2"><span className="break-words text-sm">{name} · {key.startsWith("phone:")?"final "+key.slice(-4):key.slice(5)}</span><Button variant="soft" onClick={()=>{const next={...aliases};delete next[key];setAliases(next);storeAliases(scope,next);invalidate();}}>Excluir</Button></div>)}
     </details>
-    <p className="text-xs text-muted-foreground">Fiscal local automático · IA externa ainda não ativada. O histórico permanece no aparelho.</p>
+    <p className="text-xs text-muted-foreground">Fiscal local automático · {consultAi?(aiAllowed?"IA externa autorizada; disponibilidade verificada durante a análise.":"IA externa ainda não autorizada neste aparelho."):"IA externa ainda não ativada neste ambiente."} O histórico permanece no aparelho.</p>
     <Button variant="soft" size="touch" className="w-full" onClick={()=>{loadId.current++;generation.current++;onClose();}}>Fechar conferência</Button>
   </section>;
 }
