@@ -1,4 +1,4 @@
-# Minuta — prompt para auditoria independente Astra
+# Prompt autorizado para parecer preliminar independente Astra — etapa 2/4
 
 Você é a auditora independente, não a implementadora. Faça uma auditoria técnica adversarial e reproduzível da candidata Coletividade000. Não confie nos resultados anteriores sem verificação própria.
 
@@ -21,3 +21,7 @@ R-0026: SHA atual 166/166 testes, tipos/build aprovados; lint global reprovado c
 D-10: auditar conforme [plano de encerramento de quatro etapas](PLANO-ENCERRAMENTO-4-ETAPAS.md), etapa 2/4; consolidar achados impeditivos e condições da etapa 3/4. Não ampliar escopo nem dispensar gates. Experimento PWA CI 48593213766 passou em cópia descartável, 36/36 recursos referenciados; compatibilidade hosting pendente. Exigir SHA final.
 
 Fechamento 1/4: consulta pública CI 48595795404 retornou HTTP 403 em /sw.js. Compatibilidade Lovable não confirmada. Avaliar evidência de hosting e riscos residuais, inclusive hooks; proposta de adiamento de lint não aprovada. Não considerar CI success como validação PWA.
+
+## Encaminhamento autorizado pelo proprietário
+
+Este é um parecer preliminar com a etapa 1/4 bloqueada, não uma autorização de release. Priorize fechar a lacuna PWA/hosting e classificar os riscos críticos e as pendências de lint preexistentes; consolide todos os achados em um único relatório. Mantenha a candidata congelada; se faltar acesso à hospedagem, ambiente físico ou backup, declare exatamente o que o proprietário precisa fornecer. Não iniciar melhorias opcionais. Preserve os quatro marcos fixos e as condições de aceite do protocolo. Se sua execução não for possível, declare BLOQUEADO. Nenhum acesso a outros projetos, gasto, merge, deploy ou escrita em dados reais.

@@ -7,7 +7,7 @@ Decisão D-10, 10/12/2026, por solicitação expressa do proprietário: limitar 
 | Etapa fixa | Entrega | Estado atual |
 |---|---|---|
 | 1/4 | Fechamento técnico | BLOQUEADA — confirmação de hosting |
-| 2/4 | Auditoria independente Astra | PENDENTE |
+| 2/4 | Auditoria independente Astra | PACOTE PRONTO — aguardando envio pelo proprietário |
 | 3/4 | Backup e teste prático | PENDENTE |
 | 4/4 | Integração, publicação e conferência | PENDENTE |
 
@@ -48,3 +48,9 @@ Etapa 1/4: consolidar resultado PWA, confirmar compatibilidade de build/hosting,
 Etapa fixa 1/4 — fechamento técnico: BLOQUEADA na confirmação de compatibilidade PWA/hosting. Lovable get_project confirmou ID correto, publicação existente e editor ready no SHA documental 95dd72da6343a4c382010b63a069f0843b2cde45; não informa SHA servido. Leitura direta de /sw.js via web indisponível e curl local falhou DNS. CI de leitura pública 48595795404, workflow eb8b1069f30d4da337ca4609c38df564623c99dd, job 149327939244 concluiu success como instrumento, mas HOST_SW retornou HTTP 403, sem corpo/entradas; não prova ausência de worker nem defeito no aparelho. Experimento anterior 48593213766: outDir alternativo gerou 36/36 recursos referenciados no runner, sem prova de compatibilidade com Lovable. Não aplicar alteração especulativa em vite.config.ts; candidata ba880ebe4d54a1dbf3d89827561723d3642ff403 congelada para revisão, 166/166 Vitest, tipos/build aprovados, lint global ainda reprovado (294 erros preexistentes/18 avisos). Proposta de adiamento, NÃO aprovada: 277 erros Prettier de integrações geradas, 15 Prettier de testes e 2 escapes redundantes de backup; preservar código gerado, não desligar regras. Avisos de hooks e refresh devem ser avaliados pela auditoria pelo impacto, não classificados automaticamente como cosméticos. Necessário acesso de leitura autorizado ao worker efetivamente servido ou evidência de build/publicação Lovable para resolver compatibilidade; não repetir CI idêntico, não publicar para testar. Se o proprietário autorizar expressamente o encaminhamento com essa lacuna para parecer preliminar Astra, manter etapa 1 bloqueada até resolução, sem dispensa dos gates. Sem alterações funcionais, custos, dados ou outros projetos.
 
 Progresso 0/4 concluídas. Próxima ação objetiva: evidência do hosting autenticado (worker /sw.js e ativos referenciados, ou relatório de build/publicação Lovable), sem expor credenciais. A proposta de adiamento do lint não equivale a aprovação. Não iniciar outra frente nem repetir experimentos sem evidência nova.
+
+## Encaminhamento preliminar autorizado
+
+Proprietário autorizou encaminhar pacote para parecer preliminar independente Astra, sem dispensar resolução da etapa 1/4. Candidata congelada ba880ebe4d54a1dbf3d89827561723d3642ff403 (166/166 Vitest, tipos e build exit 0; lint global exit 1, 294 erros preexistentes/18 avisos). CI PWA 48593213766: alternativa local 36/36 recursos, não incorporada; consulta ao hosting 48595795404 retornou HTTP 403. A etapa 1 permanece bloqueada; etapa 2 tem pacote pronto para envio pelo proprietário, NÃO iniciada pela Astra nesta sessão. Não há capacidade de abrir ou invocar sessão independente Astra por este agente. Sem aprovação independente, backup, provas práticas, resolução de bloqueadores e autorização expressa de integração/publicação. Proposta de adiamento de lint não aprovada. Não repetir testes nem ampliar escopo.
+
+Ação única: copiar o [prompt atualizado](PROMPT-ASTRA.md) na sessão independente Astra. 0/4 concluídas; não declarar a etapa 2 iniciada antes de evidência de execução independente.

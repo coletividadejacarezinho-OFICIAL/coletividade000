@@ -914,7 +914,7 @@
     "completedStages": 0,
     "statuses": [
       "bloqueada — confirmação de hosting",
-      "pendente",
+      "pacote pronto — aguardando envio pelo proprietário",
       "pendente",
       "pendente"
     ],
@@ -926,6 +926,14 @@
       "testFormatting": 15,
       "backupRegexEscapes": 2,
       "approved": false
+    },
+    "preliminaryAuditHandoff": {
+      "authorized": true,
+      "prepared": true,
+      "deliveredToAstra": false,
+      "independentAuditStarted": false,
+      "candidate": "ba880ebe4d54a1dbf3d89827561723d3642ff403",
+      "reportReceived": false
     }
   }
 }
