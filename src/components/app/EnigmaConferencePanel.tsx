@@ -5,7 +5,7 @@ import { reportText, reportAllowed, safeTransferAllowed, type ConferenceReport }
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { analyze, parseChat, parseContactVcf, MAX_CONTACTS, review, type Rules, type Result, type Category, type Person } from "@/lib/enigma-conference";
+import { analyze, parseChat, readChatFile, parseContactVcf, MAX_CONTACTS, review, type Rules, type Result, type Category, type Person } from "@/lib/enigma-conference";
 
 const labels: Record<Category,string> = {correct:"Classificados",wrong:"Resposta errada",repeat:"Responderam mais de uma vez",violation:"Exclusão ou edição confirmada",unverifiable:"Sem resposta verificável",outside:"Fora do horário",review:"Para conferir"};
 const categories = Object.keys(labels) as Category[];
@@ -120,7 +120,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
       <summary className="cursor-pointer font-bold text-gold">Como usar — passo a passo</summary>
       <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm">
         <li>Após encerrar o enigma, abra o grupo no WhatsApp. Toque em ⋮, Mais, Exportar conversa, Sem mídia.</li>
-        <li>Salve o TXT no celular e selecione abaixo. Se preferir, cole o texto. A exportação pode incluir outros dias.</li>
+        <li>Salve o TXT ou ZIP no celular e selecione abaixo. Não precisa descompactar. Se preferir, cole o texto. A exportação pode incluir outros dias.</li>
         <li>Informe a resposta correta. A data de hoje e o horário 19h–19h30 já vêm preenchidos; ajuste apenas se a rodada for diferente.</li>
         <li>Toque em Analisar automaticamente. O sistema confere as regras objetivas. Somente casos sem prova suficiente exigem intervenção.</li>
         <li>Mensagens apagadas ou editadas sem vestígio não são detectáveis. Confira diretamente no grupo.</li>
@@ -128,16 +128,15 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
       <p className="mt-2 text-xs">O TXT fica em memória, não vai à nuvem. Fechar a tela descarta a análise. Somente identificações confirmadas podem ficar neste aparelho, até sair da conta.</p>
     </details>
     <div className="space-y-2 rounded-2xl border border-border p-3">
-      <h3 className="font-bold text-gold">1. Importar conversa (.txt)</h3>
-        <input ref={fileInput} className="hidden" type="file" accept=".txt,text/plain" aria-label="Arquivo TXT do WhatsApp" onChange={async e=>{
+      <h3 className="font-bold text-gold">1. Importar conversa (TXT ou ZIP)</h3>
+        <input ref={fileInput} className="hidden" type="file" accept=".txt,.zip,text/plain,application/zip,application/x-zip-compressed" aria-label="Arquivo TXT ou ZIP do WhatsApp" onChange={async e=>{
           const file=e.target.files?.[0];e.target.value="";if(!file)return;
           const id=++loadId.current;setBusy(true);setIsDemo(false);invalidate();setRaw("");setFileName("");
-          try{if(!/\.txt$/i.test(file.name)||file.size>12_000_000)throw Error("Selecione um TXT de até 12 MB.");
-            const text=await file.text();if(id!==loadId.current)return;if(text.length>8000000)throw Error("O texto excede o limite de 8 milhões de caracteres.");setRaw(text);setFileName(file.name);
+          try{const text=await readChatFile(file);if(id!==loadId.current)return;setRaw(text);setFileName(file.name);
           }catch(err){if(id===loadId.current)setError(err instanceof Error?err.message:"Não foi possível ler o arquivo.");}
           finally{if(id===loadId.current)setBusy(false);}
         }}/>
-      <Button variant="soft" size="touch" className="w-full" disabled={busy} onClick={()=>fileInput.current?.click()}>{busy?"Lendo arquivo…":fileName?"Trocar arquivo TXT":"Escolher arquivo do WhatsApp"}</Button>
+      <Button variant="soft" size="touch" className="w-full" disabled={busy} onClick={()=>fileInput.current?.click()}>{busy?"Lendo arquivo…":fileName?"Trocar arquivo":"Escolher arquivo do WhatsApp"}</Button>
       {fileName&&<p role="status" className="break-all text-sm text-gold">Arquivo carregado: {fileName}</p>}
       <details><summary className="cursor-pointer">Colar conversa manualmente</summary>
         <Textarea aria-label="Texto da conversa" value={raw} onChange={e=>{const wasDemo=isDemo;setFileName(wasDemo?"Exemplo fictício":"");changeRaw(e.target.value);if(wasDemo)setIsDemo(true);}} className="mt-2 h-28" maxLength={8000000}/>
