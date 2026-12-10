@@ -102,8 +102,8 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
         const verifiedAnswers=verifiedInterpretations(local,batch.items,remote.suggestions);
         setResult(analyze(chat,{...rules,verifiedAnswers}));
         setAiStatus("Consulta concluída; regras locais preservadas. "+Object.keys(verifiedAnswers).length+" resposta(s) corroborada(s).");
-      }else setAiStatus(remote.status==="disabled"?"IA desativada no servidor. Resultado local preservado.":remote.status==="limited"?"Limite de consultas atingido. Resultado local preservado.":"IA indisponível. Resultado local preservado.");
-    }catch{if(id===generation.current)setAiStatus("IA indisponível. Resultado local preservado.");}
+      }else setAiStatus((remote.status==="disabled"?"IA desativada no servidor. Resultado local preservado.":remote.status==="limited"?"Limite de consultas atingido. Resultado local preservado.":"IA indisponível. Resultado local preservado.")+(remote.diagnostic&&/^[A-Z0-9-]{1,30}$/.test(remote.diagnostic)?" Código: "+remote.diagnostic:""));
+    }catch{if(id===generation.current)setAiStatus("IA indisponível. Resultado local preservado. Código: CLIENT-RPC");}
     finally{if(id===generation.current)setAiBusy(false);}
   };
   const setAlias=(key:string,name:string)=>{
