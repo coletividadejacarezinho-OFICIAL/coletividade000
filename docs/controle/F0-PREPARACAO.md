@@ -70,3 +70,7 @@ F0.1–F0.4 confirmados; F0.5–F0.10 pendentes. A versão instalada, backup, la
 ## Avanço R-0010
 
 - Candidata f99b24e05a070f0f9e293330fe23a3b88b661523: typecheck parcial de 3 módulos aprovado após correção TS2379; gravação nativa curta Chromium 1/2 formatos, WebM bloqueado. DNS/dependências impedem suíte integral. F0 permanece 4/10; backup, versão, compatibilidade, integração e auditoria Astra pendentes.
+
+## Avanço R-0011
+
+- Candidata e0c90caafd8c40e93a6c77fdb67ec4388bc61024: WebM streaming reconhecido em ensaio Chromium offline, 16/16 decisões esperadas; tipagem parcial passou. F0 4/10, pendências de laboratório integral, backup, versão, mídia nativa longa/áudio e testes físicos permanecem. Auditoria Astra obrigatória.
