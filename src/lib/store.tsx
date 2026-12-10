@@ -35,6 +35,9 @@ import {
   type Settings,
 } from "./roleta";
 
+import { transferPlan } from "./enigma-report";
+import type { Result as ConferenceResult } from "./enigma-conference";
+
 interface Store {
   ready: boolean;
   canEdit: boolean;
@@ -46,6 +49,7 @@ interface Store {
   recording: boolean;
   setRecording: (v: boolean) => void;
   editParticipant: (edit: ParticipantEdit, name: string) => Promise<boolean>;
+  importConference: (snapshot: Draw, result: ConferenceResult) => Promise<boolean>;
   updateDraw: (id: string, patch: Partial<Draw> | ((d: Draw) => Partial<Draw>)) => Promise<boolean>;
   addDraw: (draw: Draw, makeCurrent?: boolean) => Promise<boolean>;
   deleteDraw: (id: string) => Promise<boolean>;
@@ -306,6 +310,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             ),
           };
         }),
+      importConference: (snapshot, result) => mutate((d) => {
+        if (spinningRef.current || recordingRef.current || failed || !online || d.currentDrawId !== snapshot.id) { toast.error("Sorteio em uso ou alterado. Confira novamente."); return null; }
+        const draw = d.draws.find(dr => dr.id === snapshot.id);
+        if (!draw || JSON.stringify(draw) !== JSON.stringify(snapshot)) { toast.error("Lista ou sorteio mudou. Confira novamente."); return null; }
+        try { const plan = transferPlan(draw, result); return {...d, draws: d.draws.map(dr => dr.id === draw.id ? {...dr, names: plan.names} : dr)}; }
+        catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível importar."); return null; }
+      }),
       updateDraw: (id, patch) =>
         mutate((d) => ({
           ...d,
