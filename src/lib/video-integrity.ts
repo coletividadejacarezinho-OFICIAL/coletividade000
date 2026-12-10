@@ -5,7 +5,7 @@ export interface Probe { observed: number | null; decoded: boolean }
 export interface IntegrityInput extends Probe {
   expected: number | null;
   bytes: number;
-  expectedBytes?: number;
+  expectedBytes?: number | undefined;
   finalization: Finalization;
   structure: boolean | null;
 }

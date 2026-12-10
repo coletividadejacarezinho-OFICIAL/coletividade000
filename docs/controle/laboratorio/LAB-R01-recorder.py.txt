@@ -1,0 +1,12 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+import json
+src=Path('video-integrity.js').read_text().replace('export function','function').replace('export async function','async function')
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND'])
+ c=b.new_context(offline=True);c.route('**/*',lambda r:r.abort());page=c.new_page();page.evaluate('(src)=>{window.lab=new Function(src+"\\nreturn {inspectVideo,checkContainer,probeVideo}")()}',src)
+ results=[]
+ for mime in ['video/mp4','video/webm;codecs=vp8']:
+  x=page.evaluate('''async mime=>{if(!MediaRecorder.isTypeSupported(mime))return {mime,supported:false}; const canvas=document.createElement('canvas');canvas.width=160;canvas.height=90;document.body.append(canvas);const ctx=canvas.getContext('2d');let i=0;const paint=()=>{ctx.fillStyle=i++%2?'red':'blue';ctx.fillRect(0,0,160,90)};paint();const stream=canvas.captureStream(10);const rec=new MediaRecorder(stream,{mimeType:mime});const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};const done=new Promise(r=>rec.onstop=r);const start=performance.now();rec.start(200);const timer=setInterval(paint,100);await new Promise(r=>setTimeout(r,3000));const duration=(performance.now()-start)/1000;rec.stop();await done;clearInterval(timer);stream.getTracks().forEach(t=>t.stop());canvas.remove();const blob=new Blob(chunks,{type:rec.mimeType.split(';')[0]});const structure=await lab.checkContainer(blob);const result=await lab.inspectVideo(blob,duration,blob.size,'normal');return {mime,supported:true,actualMime:rec.mimeType,bytes:blob.size,duration,structure,...result}}''',mime);results.append(x);print(x,flush=True)
+ print('chromium',b.version);b.close()
+ Path('real-recorder-results.json').write_text(json.dumps(results,indent=2))
