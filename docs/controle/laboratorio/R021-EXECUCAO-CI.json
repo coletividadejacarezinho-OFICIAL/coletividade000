@@ -1,0 +1,48 @@
+{
+  "candidate": "093f83f146df072d2715291497cd461ec81217c7",
+  "original": "1726c73c33ace63a593501547c0dec811513e791",
+  "branch": "laboratorio-regressao-20261210",
+  "workflowCommit": "76f2b1d2a8e32673f8843ac784bde7bc8155fce6",
+  "runId": 48584106264,
+  "runUrl": "https://github.com/coletividadejacarezinho-OFICIAL/coletividade000/actions/runs/48584106264",
+  "jobs": [
+    {
+      "id": 149285593837,
+      "name": "regressao (candidata, 093f83f146df072d2715291497cd461ec81217c7)",
+      "status": "in_progress",
+      "conclusion": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Preparar e testar SHA fixo",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ]
+    },
+    {
+      "id": 149285594596,
+      "name": "regressao (original, 1726c73c33ace63a593501547c0dec811513e791)",
+      "status": "in_progress",
+      "conclusion": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Preparar e testar SHA fixo",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ]
+    }
+  ],
+  "resultsReviewed": false,
+  "fullSuiteApproved": false
+}
