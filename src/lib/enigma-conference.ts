@@ -34,6 +34,10 @@ export interface Result {
 }
 const clean = (s: string) => s.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "").trim();
 const normalized = (s: string) => clean(s).normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR").replace(/\s+/g," ");
+// A apresentadora não participa, independentemente da resposta ou da IA.
+export function isOrganizerName(name:string):boolean {
+  return normalized(name).replace(/^~\s*/,"")==="monica hazama";
+}
 const pad = (n:number) => String(n).padStart(2,"0");
 function stamp(y:number,m:number,d:number,h:number,min:number,sec:number) {
   if (y<2000 || y>2099 || m<1 || m>12 || d<1 || d>31 || h<0 || h>23 || min<0 || min>59 || sec<0 || sec>59) return null;
@@ -141,6 +145,7 @@ export function analyze(chat:Chat, rules:Rules): Result {
     if(!kind)continue;
     const raw=identity(m.author);
     const alias=rules.confirmedAliases && Object.prototype.hasOwnProperty.call(rules.confirmedAliases,raw.key)?rules.confirmedAliases[raw.key]:undefined;
+    if(isOrganizerName(m.author)||(alias&&isOrganizerName(alias)))continue;
     const key=alias?"confirmed:"+alias:raw.key;
     const p=groups.get(key)??{person:{...raw,key,label:alias??raw.label,category:"review",reason:"",evidence:[]},inside:[],outside:[],ambiguous:false};
     p.ambiguous ||= ambiguous.has(raw.key)||ambiguous.has(m.author);
