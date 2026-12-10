@@ -1,7 +1,7 @@
 import type { Result } from "./enigma-conference";
 import { addNames, nameKey, MAX_NAMES, type Draw } from "./roleta";
 
-export const reportLabels = { correct:"Classificados", wrong:"Respostas erradas", repeat:"Responderam mais de uma vez", violation:"Exclusão/edição confirmada", outside:"Fora do horário", review:"Pendências" } as const;
+export const reportLabels = { correct:"Classificados", wrong:"Respostas erradas", repeat:"Responderam mais de uma vez", violation:"Exclusão/edição confirmada", unverifiable:"Sem resposta verificável", outside:"Fora do horário", review:"Pendências" } as const;
 export interface ConferenceReport { date:string; start:string; end:string; correct:string; result:Result; }
 export function reportText(r:ConferenceReport){
   if(!r.result.ready)throw Error("Conferência pendente.");
@@ -34,7 +34,7 @@ export async function reportImage(r:ConferenceReport):Promise<Blob[]>{
   center("ENIGMA PREMIADO",145,76,"#ffcf50");center("Resultado da conferência",220,48);center(r.date.split("-").reverse().join("/")+" · "+r.start+" às "+r.end,305,43);
   center("Resposta correta",410,48);center(r.correct,520,94,"#ffcf50");
   Object.entries(reportLabels).forEach(([k,label],i)=>{
-    const y=610+i*160;ctx.fillStyle="#37254f";ctx.fillRect(75,y,930,130);
+    const y=610+i*144;ctx.fillStyle="#37254f";ctx.fillRect(75,y,930,130);
     ctx.font="bold 43px system-ui,sans-serif";ctx.textAlign="left";ctx.fillStyle="#fff";ctx.fillText(label,105,y+80,720);
     ctx.textAlign="right";ctx.fillStyle=k==="correct"?"#75dfa6":"#ffcf50";ctx.font="bold 64px system-ui,sans-serif";ctx.fillText(String(r.result.counts[k as keyof typeof reportLabels]),975,y+86);
   });
