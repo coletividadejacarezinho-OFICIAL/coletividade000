@@ -8,7 +8,7 @@ Decisão D-10, 10/12/2026, por solicitação expressa do proprietário: limitar 
 |---|---|---|
 | 1/4 | Fechamento técnico | BLOQUEADA — confirmação de hosting |
 | 2/4 | Revisão técnica / auditoria | PARECER INTERNO PRELIMINAR CONSOLIDADO — independência pendente |
-| 3/4 | Backup e teste prático | PREPARAÇÃO SEGURA — backup não confirmado |
+| 3/4 | Backup e teste prático | BACKUP LOCAL CONFIRMADO PELO PROPRIETÁRIO — teste prático pendente |
 | 4/4 | Integração, publicação e conferência | PENDENTE |
 
 Progresso inicial 0/4 concluídas, etapa 1/4 em andamento. Os 80 critérios históricos são critérios de aceite, não 80 etapas adicionais. Nenhum está oficialmente encerrado na partida (38 parciais, 32 pendentes, 8 bloqueados, 2 condicionais). F0 4/10. Os 166/166 testes no SHA de partida e 223 verificações experimentais anteriores não são aceite integral.
@@ -66,3 +66,7 @@ A regra de quatro etapas permanece. A revisão interna não é bloqueada pela fa
 Revisão técnica interna consolidada (D-11): parecer BLOQUEADO PARA PUBLICAÇÃO; inspeção de recorder, compartilhamento, integridade, fila, upload, acesso, migrações versionadas, edição, backup e configuração. Confirmados mecanismos de guarda no código, não funcionamento físico; CI 166/166 permanece evidência do SHA congelado, nenhum novo teste contabilizado. Backup JSON disponível via Ajustes > Cópia de segurança > Salvar cópia; não inclui blobs; preservar vídeos separadamente e confirmar backup de banco/Storage. Próxima ação única: proprietário iniciar preparação segura do backup e informar confirmação de nome/data/tamanho, sem dados pessoais. Etapa 1 permanece bloqueada no hosting/PWA; etapa 2 revisão interna preliminar consolidada, independência/parecer final pendentes; etapa 3 preparação de backup, sem teste real; etapa 4 bloqueada. Não criar novos marcos nem reiniciar CI idêntico. Nenhuma autorização implícita de adiamento, substituição da independência ou release.
 
 [Relatório e roteiro único de preparação](PARECER-INTERNO-ENCERRAMENTO.md).
+
+## Confirmação do backup local
+
+10/12/2026 — proprietário informou «Backup salvo» e esclareceu uso particular pela esposa, considerando desnecessárias cópias adicionais. Registrar backup JSON local como confirmado por declaração do proprietário, sem verificação independente do arquivo, sem afirmar inclusão de vídeos ou banco/Storage. Consulta anterior confirmou Lovable Cloud habilitado, mas ferramenta não oferece verificação/criação de backup integral. Não repetir solicitação de backup JSON nem exigir envio de dados privados. Uso particular não prova isolamento nem substitui testes. Eventual dispensa de cópia adicional é proposta do proprietário, não prova de backup completo, nem autorização de publicação ou dispensa geral de gates. Preservar dados existentes e versão original. Ação seguinte dentro do plano: concluir verificação técnica e preparar teste prático em ambiente comprovadamente isolado, com foco em gravação íntegra, WhatsApp e edição de nomes; sem criar sorteios fictícios em produção. Candidata inalterada; 166/166 testes prévios, hosting ainda inconclusivo, revisão interna preliminar consolidada; independência, prova física e release pendentes. Sem nova etapa, custo ou publicação.

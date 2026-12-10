@@ -915,7 +915,7 @@
     "statuses": [
       "bloqueada — confirmação de hosting",
       "parecer interno preliminar consolidado — independência pendente",
-      "preparação segura de backup — não confirmado",
+      "backup local confirmado pelo proprietário — teste prático pendente",
       "pendente"
     ],
     "releaseAuthorized": false,
@@ -954,10 +954,13 @@
     },
     "backupPreparation": {
       "instructionsReady": true,
-      "appJsonCreated": false,
+      "appJsonCreated": true,
       "videoBackupVerified": false,
       "databaseBackupVerified": false,
-      "restoreVerified": false
+      "restoreVerified": false,
+      "appJsonConfirmationSource": "declaração do proprietário",
+      "appJsonIndependentlyVerified": false,
+      "additionalBackupDeemedUnnecessaryByOwner": true
     }
   }
 }
