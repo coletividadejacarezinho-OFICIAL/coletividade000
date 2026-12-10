@@ -58,7 +58,6 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
   const [alternatives,setAlternatives]=useState(""),[accepted,setAccepted]=useState("");
   const [endMinute,setEndMinute]=useState<NonNullable<Rules["endMinute"]>>("review");
   const [context,setContext]=useState(0);
-  const [coverage,setCoverage]=useState(false),[identities,setIdentities]=useState(false);
   const [ambiguous,setAmbiguous]=useState("");
   const [aliases,setAliases]=useState<AliasMap>(()=>loadAliases(scope));
   const [result,setResult]=useState<Result|null>(null);
@@ -67,18 +66,19 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
   const loadId=useRef(0);
+  const fileInput=useRef<HTMLInputElement>(null);
   const invalidate=()=>{setResult(null);setError("");};
-  const changeRaw=(value:string)=>{setIsDemo(false);loadId.current++;setBusy(false);setRaw(value);setCoverage(false);setIdentities(false);invalidate();};
+  const changeRaw=(value:string)=>{setIsDemo(false);loadId.current++;setBusy(false);setRaw(value);invalidate();};
   const run=()=>{
     const chat=parseChat(raw);
-    setResult(analyze(chat,{date,start,end,correct,alternatives:split(alternatives),acceptedAliases:split(accepted),endMinute,contextMinutes:context,coverageConfirmed:coverage,identityConfirmed:identities,ambiguousAuthors:split(ambiguous),confirmedAliases:aliases}));
+    setResult(analyze(chat,{date,start,end,correct,alternatives:split(alternatives),acceptedAliases:split(accepted),endMinute,contextMinutes:context,ambiguousAuthors:split(ambiguous),confirmedAliases:aliases}));
     setFilter("review");setLimit(30);
   };
   const setAlias=(key:string,name:string)=>{
     if(isDemo){setError("Exemplo fictício: use um TXT real para salvar identificações.");return;}
     if(Object.entries(aliases).some(([k,v])=>k!==key&&v===name)&&!window.confirm("Este nome já identifica outra origem. Você confirma que são a mesma pessoa?"))return;
     const next={...aliases,[key]:name};
-    setAliases(next);invalidate();setIdentities(false);
+    setAliases(next);invalidate();
     setError(storeAliases(scope,next)?"Identificação salva. Analise novamente.":"Identificação disponível apenas nesta sessão.");
   };
   const report=result?.ready ? {date,start,end,correct,result}:null;
@@ -89,24 +89,24 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
       <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm">
         <li>Após encerrar o enigma, abra o grupo no WhatsApp. Toque em ⋮, Mais, Exportar conversa, Sem mídia.</li>
         <li>Salve o TXT no celular e selecione abaixo. Se preferir, cole o texto. A exportação pode incluir outros dias.</li>
-        <li>Informe a data, o horário e a resposta correta; confira o período efetivamente lido.</li>
-        <li>Analise, confira pendências, identidades e respostas repetidas. Edite decisões somente com motivo verificável.</li>
+        <li>Informe a resposta correta. A data de hoje e o horário 19h–19h30 já vêm preenchidos; ajuste apenas se a rodada for diferente.</li>
+        <li>Toque em Analisar automaticamente. O sistema confere as regras objetivas. Somente casos sem prova suficiente exigem intervenção.</li>
         <li>Mensagens apagadas ou editadas sem vestígio não são detectáveis. Confira diretamente no grupo.</li>
       </ol>
       <p className="mt-2 text-xs">O TXT fica em memória, não vai à nuvem. Fechar a tela descarta a análise. Somente identificações confirmadas podem ficar neste aparelho, até sair da conta.</p>
     </details>
     <div className="space-y-2 rounded-2xl border border-border p-3">
-      <label className="block font-bold">1. Importar conversa (.txt)
-        <input className="mt-2 block w-full text-sm" type="file" accept=".txt,text/plain" aria-label="Arquivo TXT do WhatsApp" onChange={async e=>{
+      <h3 className="font-bold text-gold">1. Importar conversa (.txt)</h3>
+        <input ref={fileInput} className="hidden" type="file" accept=".txt,text/plain" aria-label="Arquivo TXT do WhatsApp" onChange={async e=>{
           const file=e.target.files?.[0];e.target.value="";if(!file)return;
-          const id=++loadId.current;setBusy(true);setIsDemo(false);invalidate();setRaw("");setFileName("");setCoverage(false);setIdentities(false);
+          const id=++loadId.current;setBusy(true);setIsDemo(false);invalidate();setRaw("");setFileName("");
           try{if(!/\.txt$/i.test(file.name)||file.size>12_000_000)throw Error("Selecione um TXT de até 12 MB.");
             const text=await file.text();if(id!==loadId.current)return;if(text.length>8000000)throw Error("O texto excede o limite de 8 milhões de caracteres.");setRaw(text);setFileName(file.name);
           }catch(err){if(id===loadId.current)setError(err instanceof Error?err.message:"Não foi possível ler o arquivo.");}
           finally{if(id===loadId.current)setBusy(false);}
         }}/>
-      </label>
-      {fileName&&<p className="break-all text-sm">{fileName}</p>}
+      <Button variant="soft" size="touch" className="w-full" disabled={busy} onClick={()=>fileInput.current?.click()}>{busy?"Lendo arquivo…":fileName?"Trocar arquivo TXT":"Escolher arquivo do WhatsApp"}</Button>
+      {fileName&&<p role="status" className="break-all text-sm text-gold">Arquivo carregado: {fileName}</p>}
       <details><summary className="cursor-pointer">Colar conversa manualmente</summary>
         <Textarea aria-label="Texto da conversa" value={raw} onChange={e=>{const wasDemo=isDemo;setFileName(wasDemo?"Exemplo fictício":"");changeRaw(e.target.value);if(wasDemo)setIsDemo(true);}} className="mt-2 h-28" maxLength={8000000}/>
       </details>
@@ -116,21 +116,20 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
     <div className="space-y-2 rounded-2xl border border-border p-3">
       <h3 className="font-bold text-gold">2. Resposta e período</h3>
       <label className="block">Resposta correta<Input value={correct} onChange={e=>{setCorrect(e.target.value);invalidate();}} placeholder="B, 4 ou palavra"/></label>
-      <label className="block">Data<Input type="date" value={date} onChange={e=>{setDate(e.target.value);setCoverage(false);invalidate();}}/></label>
+      <p className="text-sm text-muted-foreground">Período: {dates(date)} · {start} às {end}</p>
+      <details className="space-y-2"><summary className="cursor-pointer">Opções avançadas (se necessário)</summary>
+      <label className="block">Data<Input type="date" value={date} onChange={e=>{setDate(e.target.value);invalidate();}}/></label>
       <div className="grid grid-cols-2 gap-2">
-        <label>Início<Input type="time" value={start} onChange={e=>{setStart(e.target.value);setCoverage(false);invalidate();}}/></label>
-        <label>Encerramento<Input type="time" value={end} onChange={e=>{setEnd(e.target.value);setCoverage(false);invalidate();}}/></label>
+        <label>Início<Input type="time" value={start} onChange={e=>{setStart(e.target.value);invalidate();}}/></label>
+        <label>Encerramento<Input type="time" value={end} onChange={e=>{setEnd(e.target.value);invalidate();}}/></label>
       </div>
-      <details className="space-y-2"><summary className="cursor-pointer">Regras adicionais (opcional)</summary>
         <label className="block">Outras alternativas válidas, uma por linha<Textarea value={alternatives} onChange={e=>{setAlternatives(e.target.value);invalidate();}}/></label>
         <label className="block">Variações aceitas da resposta correta<Textarea value={accepted} onChange={e=>{setAccepted(e.target.value);invalidate();}}/></label>
         <label className="block">Minuto de encerramento sem segundos<select className={selectClass} value={endMinute} onChange={e=>{setEndMinute(e.target.value as NonNullable<Rules["endMinute"]>);invalidate();}}><option value="review">Conferir manualmente</option><option value="include">Aceitar minuto final</option><option value="exclude">Excluir minuto final</option></select></label>
         <label className="block">Minutos de contexto antes/depois (0–60)<Input type="number" min={0} max={60} value={context} onChange={e=>{setContext(Number(e.target.value));invalidate();}}/></label>
-        <label className="block">Autores com identidade ambígua, um por linha<Textarea value={ambiguous} onChange={e=>{setAmbiguous(e.target.value);setIdentities(false);invalidate();}}/></label>
+        <label className="block">Autores com identidade ambígua, um por linha<Textarea value={ambiguous} onChange={e=>{setAmbiguous(e.target.value);invalidate();}}/></label>
       </details>
-      <label className="flex gap-2 text-sm"><input type="checkbox" checked={coverage} onChange={e=>{setCoverage(e.target.checked);invalidate();}}/>Conferi a cobertura da rodada no WhatsApp.</label>
-      <label className="flex gap-2 text-sm"><input type="checkbox" checked={identities} onChange={e=>{setIdentities(e.target.checked);invalidate();}}/>Conferi homônimos e números; identidades confirmadas.</label>
-      <Button variant="gold" size="xl" className="w-full" disabled={busy||!raw.trim()||!correct.trim()||!date||!start||!end} onClick={run}>Analisar respostas</Button>
+      <Button variant="gold" size="xl" className="w-full" disabled={busy||!raw.trim()||!correct.trim()||!date||!start||!end} onClick={run}>Analisar automaticamente</Button>
       {error&&<p role="status" className="text-sm text-gold">{error}</p>}
     </div>
     {result&&<div className="space-y-3 rounded-2xl border border-border p-3">
@@ -140,9 +139,11 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
         {categories.map(c=><button key={c} type="button" className="rounded-xl border border-border p-2 text-left" onClick={()=>{setFilter(c);setLimit(30);}} aria-pressed={filter===c}><strong className="block text-2xl text-gold">{result.counts[c]}</strong><span className="text-xs">{labels[c]}</span></button>)}
       </div>
       {result.issues.map(i=><p key={i} role="alert" className="text-sm text-gold">{i}</p>)}
+      <details className="space-y-2"><summary className="cursor-pointer font-bold">Ver participantes e evidências</summary>
       <label className="block text-sm">Exibir<select className={selectClass} value={filter} onChange={e=>{setFilter(e.target.value as Category|"all");setLimit(30);}}><option value="all">Todos</option>{categories.map(c=><option key={c} value={c}>{labels[c]}</option>)}</select></label>
       {shown.slice(0,limit).map(p=><PersonReview key={p.key} person={p} onReview={(c,r)=>setResult(prev=>prev?review(prev,p.key,c,r):prev)} onAlias={setAlias}/>)}
       {shown.length>limit&&<Button variant="soft" onClick={()=>setLimit(x=>x+30)}>Mostrar mais</Button>}
+      </details>
       <p className="text-sm">{result.ready?"Revisão local pronta. Confira antes de compartilhar ou importar.":"Resultado preliminar — revise as pendências."}</p>
       {report && <div className="space-y-2">
         {isDemo && <p className="text-sm text-gold">Simulação fictícia: não pode ser transferida ao sorteio.</p>}
@@ -153,9 +154,9 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
       </div>}
     </div>}
     <details className="rounded-xl border border-border p-3"><summary className="cursor-pointer text-gold">Identificações salvas neste aparelho ({Object.keys(aliases).length})</summary>
-      {Object.entries(aliases).map(([key,name])=><div key={key} className="mt-2 flex flex-wrap items-center justify-between gap-2"><span className="break-words text-sm">{name} · {key.startsWith("phone:")?"final "+key.slice(-4):key.slice(5)}</span><Button variant="soft" onClick={()=>{const next={...aliases};delete next[key];setAliases(next);storeAliases(scope,next);setIdentities(false);invalidate();}}>Excluir</Button></div>)}
+      {Object.entries(aliases).map(([key,name])=><div key={key} className="mt-2 flex flex-wrap items-center justify-between gap-2"><span className="break-words text-sm">{name} · {key.startsWith("phone:")?"final "+key.slice(-4):key.slice(5)}</span><Button variant="soft" onClick={()=>{const next={...aliases};delete next[key];setAliases(next);storeAliases(scope,next);invalidate();}}>Excluir</Button></div>)}
     </details>
-    <div className="rounded-xl border border-border p-3"><strong className="text-gold">Fiscal inteligente</strong><p className="text-sm">IA auxiliar desativada. A conferência local funciona sem créditos ou internet. A IA não terá acesso automático ao grupo nem decidirá classificações.</p><Button variant="soft" disabled>Consultar IA (não ativada)</Button></div>
+    <p className="text-xs text-muted-foreground">Fiscal local automático · IA externa ainda não ativada. O histórico permanece no aparelho.</p>
     <Button variant="soft" size="touch" className="w-full" onClick={()=>{loadId.current++;onClose();}}>Fechar conferência</Button>
   </section>;
 }
