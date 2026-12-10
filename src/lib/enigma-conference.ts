@@ -1,3 +1,4 @@
+import { explicitCandidate, safeExcerpt } from "./enigma-fiscal-ai";
 // EP-C etapa 1: motor puro, sem rede, armazenamento, IA ou acesso ao sorteio.
 export const MAX_CHAT_CHARS = 8_000_000;
 export const MAX_CHAT_LINES = 100_000;
@@ -23,6 +24,7 @@ export interface Rules {
   confirmedAliases?: Record<string, string>;
   coverageConfirmed?: boolean;
   identityConfirmed?: boolean;
+  verifiedAnswers?: Record<number,string>;
 }
 export interface Evidence { message: Message; kind: "correct" | "wrong" | "uncertain" | "deleted" | "edited" | "boundary"; }
 export interface Person { key: string; label: string; phone: boolean; category: Category; evidence: Evidence[]; reason: string; }
@@ -133,7 +135,9 @@ export function analyze(chat:Chat, rules:Rules): Result {
   const groups=new Map<string,{person:Person;inside:Evidence[];outside:Evidence[];ambiguous:boolean}>();
   for(const m of chat.messages){
     if(m.at<start-context*60000||m.at>end+Math.max(context*60000,59999))continue;
-    const kind=classifyText(m.text,correct,options);
+    let kind=classifyText(m.text,correct,options);
+    const suggested=rules.verifiedAnswers?.[m.id];
+    if(kind==="uncertain"&&suggested&&explicitCandidate(safeExcerpt(m.text)??"")===suggested)kind=correct.has(suggested)?"correct":"wrong";
     if(!kind)continue;
     const raw=identity(m.author);
     const alias=rules.confirmedAliases && Object.prototype.hasOwnProperty.call(rules.confirmedAliases,raw.key)?rules.confirmedAliases[raw.key]:undefined;
