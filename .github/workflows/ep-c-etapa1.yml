@@ -1,8 +1,8 @@
-name: EP-C - importador e interface isolados
+name: EP-C - conferencia, relatorio e transferencia isolados
 on:
   push:
     branches: [modulo-conferencia-enigma-20261210]
-    paths: ['.github/workflows/ep-c-etapa1.yml','src/lib/enigma-conference*.ts','src/components/app/EnigmaConferencePanel.tsx','src/test/enigma-conference-panel.test.tsx','src/routes/nomes.tsx','src/lib/device-cache.ts']
+    paths: ['.github/workflows/ep-c-etapa1.yml','src/lib/enigma-conference*.ts','src/components/app/EnigmaConferencePanel.tsx','src/test/enigma-conference-panel.test.tsx','src/routes/nomes.tsx','src/lib/device-cache.ts','src/lib/enigma-report*.ts','src/lib/store.tsx']
 permissions:
   contents: read
 jobs:
@@ -25,8 +25,8 @@ jobs:
       - name: Limite do diff funcional
         run: |
           set -euo pipefail
-          git diff --name-only 2163d75046727159f1d9fddfca0f96a5b0afef72 HEAD | awk '$0!="src/lib/enigma-conference.ts" && $0!="src/lib/enigma-conference.test.ts" && $0!=".github/workflows/ep-c-etapa1.yml" && $0!="docs/controle/EP-C-FONTE-DA-VERDADE.md" && $0!="src/components/app/EnigmaConferencePanel.tsx" && $0!="src/test/enigma-conference-panel.test.tsx" && $0!="src/routes/nomes.tsx" && $0!="src/lib/device-cache.ts"{print "FORA DE ESCOPO: " $0; bad=1} END {exit bad}'
-          git diff --exit-code 2163d75046727159f1d9fddfca0f96a5b0afef72 HEAD -- package.json bun.lock supabase drizzle src/lib/recorder.ts src/lib/video-export.ts src/components/roleta src/routes/index.tsx src/routes/ajustes.tsx src/lib/store.tsx src/lib/account.tsx
+          git diff --name-only 2163d75046727159f1d9fddfca0f96a5b0afef72 HEAD | awk '$0!="src/lib/enigma-conference.ts" && $0!="src/lib/enigma-conference.test.ts" && $0!=".github/workflows/ep-c-etapa1.yml" && $0!="docs/controle/EP-C-FONTE-DA-VERDADE.md" && $0!="src/components/app/EnigmaConferencePanel.tsx" && $0!="src/test/enigma-conference-panel.test.tsx" && $0!="src/routes/nomes.tsx" && $0!="src/lib/device-cache.ts" && $0!="src/lib/enigma-report.ts" && $0!="src/lib/enigma-report.test.ts" && $0!="src/lib/store.tsx"{print "FORA DE ESCOPO: " $0; bad=1} END {exit bad}'
+          git diff --exit-code 2163d75046727159f1d9fddfca0f96a5b0afef72 HEAD -- package.json bun.lock supabase drizzle src/lib/recorder.ts src/lib/video-export.ts src/components/roleta src/routes/index.tsx src/routes/ajustes.tsx src/lib/account.tsx
           echo "EP_C_SCOPE_OK"
 
       - name: Gerar demonstracao HTML sem banco ou conexoes
