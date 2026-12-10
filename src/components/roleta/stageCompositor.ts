@@ -193,7 +193,7 @@ export function createStageCompositor({ stage, confetti, width, height }: Opts):
     ctx.restore();
   };
 
-  // shop logo: light rounded tile with the whole image inside (object-contain)
+  // Shop logo: match the centered object-fit of the circular on-screen image.
   const drawLogo = (el: HTMLImageElement, origin: DOMRect, k: number) => {
     if (!el.complete || el.naturalWidth === 0) return;
     const r = el.getBoundingClientRect();
@@ -210,7 +210,10 @@ export function createStageCompositor({ stage, confetti, width, height }: Opts):
     const pad = (parseFloat(st.paddingLeft) || 0) * k;
     const iw = w - pad * 2;
     const ih = h - pad * 2;
-    const s = Math.min(iw / el.naturalWidth, ih / el.naturalHeight);
+    const s = (st.objectFit === "cover" ? Math.max : Math.min)(
+      iw / el.naturalWidth,
+      ih / el.naturalHeight,
+    );
     const dw = el.naturalWidth * s;
     const dh = el.naturalHeight * s;
     ctx.drawImage(el, x + pad + (iw - dw) / 2, y + pad + (ih - dh) / 2, dw, dh);
