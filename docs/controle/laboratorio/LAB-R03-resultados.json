@@ -1,0 +1,373 @@
+{
+  "candidate": "e0c90caafd8c40e93a6c77fdb67ec4388bc61024",
+  "blob": "f9e3a8fe1bf21b80154d82b742001c2a481fda94",
+  "chromium": "144.0.7559.96",
+  "expected": 60.001,
+  "passed": 15,
+  "total": 15,
+  "captures": [
+    {
+      "file": "native-0.webm",
+      "mime": "video/webm;codecs=vp8,opus",
+      "bytes": 1334527,
+      "prefixBytes": 203598,
+      "chunks": 60,
+      "sha256": "9258845333ca5e96a35813b1f3376a145d54c4698261d33697f8eadcffd0506f",
+      "decodeExit": 0,
+      "warnings": 16,
+      "markers": [
+        {
+          "time": 5,
+          "expectedHz": 440,
+          "observedHz": 439.70223325062034,
+          "rgb": [
+            253,
+            0,
+            0
+          ],
+          "pass": true
+        },
+        {
+          "time": 30,
+          "expectedHz": 660,
+          "observedHz": 659.9899849774662,
+          "rgb": [
+            0,
+            253,
+            0
+          ],
+          "pass": true
+        },
+        {
+          "time": 55,
+          "expectedHz": 880,
+          "observedHz": 880.0792864222001,
+          "rgb": [
+            0,
+            0,
+            252
+          ],
+          "pass": true
+        }
+      ]
+    },
+    {
+      "file": "native-1.webm",
+      "mime": "video/webm;codecs=vp9,opus",
+      "bytes": 1372211,
+      "prefixBytes": 206912,
+      "chunks": 60,
+      "sha256": "21e79dd9cfb221116c9b2d69de83448412674324f0d507f4c4ae62c132ba123c",
+      "decodeExit": 0,
+      "warnings": 16,
+      "markers": [
+        {
+          "time": 5,
+          "expectedHz": 440,
+          "observedHz": 439.70223325062034,
+          "rgb": [
+            253,
+            0,
+            0
+          ],
+          "pass": true
+        },
+        {
+          "time": 30,
+          "expectedHz": 660,
+          "observedHz": 659.9899849774662,
+          "rgb": [
+            0,
+            253,
+            0
+          ],
+          "pass": true
+        },
+        {
+          "time": 55,
+          "expectedHz": 880,
+          "observedHz": 880.0792864222001,
+          "rgb": [
+            0,
+            0,
+            252
+          ],
+          "pass": true
+        }
+      ]
+    },
+    {
+      "file": "native-2.mp4",
+      "mime": "video/mp4;codecs=vp9,opus",
+      "bytes": 1344514,
+      "prefixBytes": 1200,
+      "chunks": 9,
+      "sha256": "c95d520f04f9627dfd5db68fe055785946a612c368f4058c8530542e594ea265",
+      "decodeExit": 0,
+      "warnings": 15,
+      "markers": [
+        {
+          "time": 5,
+          "expectedHz": 440,
+          "observedHz": 439.7251717676452,
+          "rgb": [
+            253,
+            0,
+            0
+          ],
+          "pass": true
+        },
+        {
+          "time": 30,
+          "expectedHz": 660,
+          "observedHz": 659.7422099862345,
+          "rgb": [
+            0,
+            253,
+            0
+          ],
+          "pass": true
+        },
+        {
+          "time": 55,
+          "expectedHz": 880,
+          "observedHz": 879.8612831310379,
+          "rgb": [
+            0,
+            0,
+            252
+          ],
+          "pass": true
+        }
+      ]
+    }
+  ],
+  "results": [
+    {
+      "file": "native-0.webm",
+      "scenario": "complete",
+      "bytes": 1334527,
+      "observed": 59.993,
+      "decoded": true,
+      "structure": true,
+      "status": "eligible",
+      "ms": 1942.5,
+      "expected": 60.001,
+      "flag": "normal",
+      "want": true,
+      "allowShare": true,
+      "pass": true
+    },
+    {
+      "file": "native-0.webm",
+      "scenario": "cut_tail",
+      "bytes": 1334514,
+      "observed": 59.978,
+      "decoded": true,
+      "structure": false,
+      "status": "invalid",
+      "ms": 1912.5,
+      "expected": 60.001,
+      "flag": "normal",
+      "want": false,
+      "allowShare": false,
+      "pass": true
+    },
+    {
+      "file": "native-0.webm",
+      "scenario": "cut_half",
+      "bytes": 667263,
+      "observed": 29.963,
+      "decoded": true,
+      "structure": false,
+      "status": "invalid",
+      "ms": 1651.6,
+      "expected": 60.001,
+      "flag": "normal",
+      "want": false,
+      "allowShare": false,
+      "pass": true
+    },
+    {
+      "file": "native-0.webm",
+      "scenario": "first_chunks",
+      "bytes": 203598,
+      "observed": 9.108,
+      "decoded": true,
+      "structure": false,
+      "status": "invalid",
+      "ms": 288.3,
+      "expected": 60.001,
+      "flag": "normal",
+      "want": false,
+      "allowShare": false,
+      "pass": true
+    },
+    {
+      "file": "native-0.webm",
+      "scenario": "interrupted",
+      "bytes": 1334527,
+      "observed": 59.993,
+      "decoded": true,
+      "structure": true,
+      "status": "partial",
+      "ms": 2099.1,
+      "expected": 60.001,
+      "flag": "interrupted",
+      "want": false,
+      "allowShare": false,
+      "pass": true
+    },
+    {
+      "file": "native-1.webm",
+      "scenario": "complete",
+      "bytes": 1372211,
+      "observed": 59.993,
+      "decoded": true,
+      "structure": true,
+      "status": "eligible",
+      "ms": 3044.4,
+      "expected": 60.001,
+      "flag": "normal",
+      "want": true,
+      "allowShare": true,
+      "pass": true
+    },
+    {
+      "file": "native-1.webm",
+      "scenario": "cut_tail",
+      "bytes": 1372198,
+      "observed": 59.978,
+      "decoded": true,
+      "structure": false,
+      "status": "invalid",
+      "ms": 2261.5,
+      "expected": 60.001,
+      "flag": "normal",
+      "want": false,
+      "allowShare": false,
+      "pass": true
+    },
+    {
+      "file": "native-1.webm",
+      "scenario": "cut_half",
+      "bytes": 686105,
+      "observed": 30.166,
+      "decoded": true,
+      "structure": false,
+      "status": "invalid",
+      "ms": 984.9,
+      "expected": 60.001,
+      "flag": "normal",
+      "want": false,
+      "allowShare": false,
+      "pass": true
+    },
+    {
+      "file": "native-1.webm",
+      "scenario": "first_chunks",
+      "bytes": 206912,
+      "observed": 9.227,
+      "decoded": true,
+      "structure": false,
+      "status": "invalid",
+      "ms": 326.6,
+      "expected": 60.001,
+      "flag": "normal",
+      "want": false,
+      "allowShare": false,
+      "pass": true
+    },
+    {
+      "file": "native-1.webm",
+      "scenario": "interrupted",
+      "bytes": 1372211,
+      "observed": 59.993,
+      "decoded": true,
+      "structure": true,
+      "status": "partial",
+      "ms": 2418.8,
+      "expected": 60.001,
+      "flag": "interrupted",
+      "want": false,
+      "allowShare": false,
+      "pass": true
+    },
+    {
+      "file": "native-2.mp4",
+      "scenario": "complete",
+      "bytes": 1344514,
+      "observed": 60.0261,
+      "decoded": true,
+      "structure": true,
+      "status": "eligible",
+      "ms": 110.9,
+      "expected": 60.001,
+      "flag": "normal",
+      "want": true,
+      "allowShare": true,
+      "pass": true
+    },
+    {
+      "file": "native-2.mp4",
+      "scenario": "cut_tail",
+      "bytes": 1344501,
+      "observed": 60.0261,
+      "decoded": false,
+      "structure": false,
+      "status": "invalid",
+      "ms": 95.7,
+      "expected": 60.001,
+      "flag": "normal",
+      "want": false,
+      "allowShare": false,
+      "pass": true
+    },
+    {
+      "file": "native-2.mp4",
+      "scenario": "cut_half",
+      "bytes": 672257,
+      "observed": 34.090646,
+      "decoded": true,
+      "structure": false,
+      "status": "invalid",
+      "ms": 26.5,
+      "expected": 60.001,
+      "flag": "normal",
+      "want": false,
+      "allowShare": false,
+      "pass": true
+    },
+    {
+      "file": "native-2.mp4",
+      "scenario": "first_chunks",
+      "bytes": 1200,
+      "observed": 0.227708,
+      "decoded": false,
+      "structure": null,
+      "status": "unverified",
+      "ms": 9.3,
+      "expected": 60.001,
+      "flag": "normal",
+      "want": false,
+      "allowShare": false,
+      "pass": true
+    },
+    {
+      "file": "native-2.mp4",
+      "scenario": "interrupted",
+      "bytes": 1344514,
+      "observed": 60.0261,
+      "decoded": true,
+      "structure": true,
+      "status": "partial",
+      "ms": 87.5,
+      "expected": 60.001,
+      "flag": "interrupted",
+      "want": false,
+      "allowShare": false,
+      "pass": true
+    }
+  ],
+  "notes": "condensado de verified.json local; avisos DTS do muxer null, não ausência de erros"
+}
