@@ -10,6 +10,7 @@ export interface Message {
 export interface Chat {
   messages: Message[]; first: number | null; last: number | null;
   issues: string[]; systemCount: number;
+  orderConflicts?: Array<{from:number;to:number}>;
 }
 export type Category = "correct" | "wrong" | "repeat" | "violation" | "unverifiable" | "outside" | "review";
 export interface Rules {
@@ -55,16 +56,34 @@ function configStamp(date:string,time:string) {
 // Android pt-BR and iOS bracketed day/month/year. Explicit DMY, 24h or AM/PM.
 const header=/^(?:\[(\d{1,2})[\/.](\d{1,2})[\/.](\d{2}|\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?\]\s*|(\d{1,2})[\/.](\d{1,2})[\/.](\d{2}|\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?\s+[-–]\s+)(.*)$/i;
 const system=/^(?:as mensagens e as chamadas|messages and calls|voc[eê] (?:entrou|saiu|adicionou|alterou)|.+ (?:entrou no grupo|saiu do grupo|adicionou .+|mudou (?:a imagem|o nome)|alterou (?:a imagem|o nome)))[.!]?$/i;
+// Locale-specific exports use explicit Portuguese day periods rather than AM/PM.
+const ptHeader=/^(\d{1,2}[\/.]\d{1,2}[\/.](?:\d{2}|\d{4}),?\s+)(\d{1,2}):(\d{2})(?::(\d{2}))?\s+(da manhã|da madrugada|da tarde|da noite|meio-dia|meia-noite)\s+([-–]\s+.*)$/i;
+function normalizePtHeader(line:string):string {
+ const m=ptHeader.exec(line);
+ if(!m)return line;
+ const hour=Number(m[2]),period=normalized(m[5]!);
+ if(hour<1||hour>12)return line;
+ if((period==="meio-dia"||period==="meia-noite")&&(hour!==12||m[3]!=="00"||(m[4]&&m[4]!=="00")))return line;
+ const pm=["da tarde","da noite","meio-dia"].includes(period);
+ return m[1]+pad(hour%12+(pm?12:0))+":"+m[3]+(m[4]?":"+m[4]:"")+" "+m[6];
+}
+function isGroupNotice(body:string):boolean {
+ const b=normalized(body);
+ return system.test(body)||/^(?:as mensagens e ligacoes sao protegidas\b|voce criou este grupo\b|todos os membros podem convidar\b|agora somente admins podem editar\b)/.test(b)||
+ /^[^:\n]+ (?:entrou usando o link do grupo|deseja entrar no grupo|foi adicionado\(a\)|foram adicionados\(as\)|saiu|fixou uma mensagem|mudou de numero de telefone(?:\..*)?|(?:ativou|desativou) as mensagens temporarias(?:\..*)?)[.!]?$/.test(b)||
+ /^[^:\n]+ (?:pediu para adicionar|adicionou|removeu) [^:\n]+[.!]?$/.test(b)||
+ /^[^:\n]+ mudou (?:a descricao|a imagem|o nome) do grupo(?:\..*)?$/.test(b);
+}
 export function parseChat(raw:string): Chat {
-  const chat:Chat={messages:[],first:null,last:null,issues:[],systemCount:0};
+  const chat:Chat={messages:[],first:null,last:null,issues:[],systemCount:0,orderConflicts:[]};
   if(raw.includes("\uFFFD") || raw.includes("\u0000")){chat.issues.push("Codificação do TXT inválida ou não reconhecida.");return chat;}
   if(raw.length>MAX_CHAT_CHARS){chat.issues.push("Arquivo excede o limite local de 8 milhões de caracteres.");return chat;}
   const lines=raw.replace(/\r\n?/g,"\n").split("\n");
   if(lines.length>MAX_CHAT_LINES){chat.issues.push("Arquivo excede o limite de linhas.");return chat;}
   let previous:Message|undefined; let lastAt:number|null=null;
-  let bad=0, orphan=0, unordered=0;
+  let bad=0, orphan=0;
   for(let i=0;i<lines.length;i++){
-    const line=clean(lines[i]!);
+    const line=normalizePtHeader(clean(lines[i]!));
     if(!line) continue;
     const h=header.exec(line);
     if(!h){
@@ -81,21 +100,22 @@ export function parseChat(raw:string): Chat {
     if(ap){if(hour<1||hour>12){bad++;previous=undefined;continue;} hour=hour%12+(ap==="PM"?12:0);}
     const at=stamp(y,m,d,hour,min,sec);
     if(at===null){bad++;previous=undefined;continue;}
-    if(lastAt!==null&&at<lastAt) unordered++;
-    lastAt=at; chat.first=chat.first===null?at:Math.min(chat.first,at);chat.last=chat.last===null?at:Math.max(chat.last,at);
+    chat.first=chat.first===null?at:Math.min(chat.first,at);chat.last=chat.last===null?at:Math.max(chat.last,at);
     const body=h[15]!;
     previous=undefined;
-    if(system.test(body)){chat.systemCount++;continue;}
+    if(isGroupNotice(body)){chat.systemCount++;continue;}
     const colon=body.indexOf(": ");
-    if(colon<=0){bad++;continue;}
-    const author=clean(body.slice(0,colon));
+    if(colon<=0 && !body.endsWith(":")){bad++;continue;}
+    const splitAt=colon>0?colon:body.length-1;
+    if(lastAt!==null&&at<lastAt)chat.orderConflicts!.push({from:at,to:lastAt});
+    lastAt=at;
+    const author=clean(body.slice(0,splitAt));
     if(!author||author.length>160){bad++;continue;}
-    previous={id:i+1,date:y+"-"+pad(m)+"-"+pad(d),time:pad(hour)+":"+pad(min)+(h[g+5]!==undefined?":"+pad(sec):""),at,precision:h[g+5]===undefined?"minute":"second",author,text:clean(body.slice(colon+2))};
+    previous={id:i+1,date:y+"-"+pad(m)+"-"+pad(d),time:pad(hour)+":"+pad(min)+(h[g+5]!==undefined?":"+pad(sec):""),at,precision:h[g+5]===undefined?"minute":"second",author,text:clean(body.slice(splitAt+2))};
     chat.messages.push(previous);
   }
   if(bad) chat.issues.push(bad+" linhas com data/formato inválido.");
   if(orphan) chat.issues.push(orphan+" linhas sem mensagem identificável.");
-  if(unordered) chat.issues.push("Ordem de horários inconsistente; confira o arquivo.");
   if(!chat.messages.length) chat.issues.push("Nenhuma mensagem de participante reconhecida.");
   return chat;
 }
@@ -135,6 +155,7 @@ export function analyze(chat:Chat, rules:Rules): Result {
   if(chat.first===null||chat.last===null||chat.first>start||chat.last<end){
     issues.push("O arquivo não alcança o início e o fim da rodada; exporte novamente.");
   }
+  if(chat.orderConflicts?.some(c=>c.from<=end+Math.max(context*60000,59999)&&c.to>=start-context*60000))issues.push("Ordem de horários inconsistente no período da rodada; confira o arquivo.");
   // Identidades textuais não são prova de identidade única. Só conflitos observáveis são sinalizados.
   const ambiguous=new Set(rules.ambiguousAuthors??[]);
   const groups=new Map<string,{person:Person;inside:Evidence[];outside:Evidence[];ambiguous:boolean}>();
