@@ -44,3 +44,10 @@ Autoridade: [Fonte da Verdade](FONTE-DA-VERDADE.md). Checklist: [Plano](PLANO-DE
 - Executado ensaio isolado [LAB-V02](laboratorio/LAB-V02.md), quatro cenários: normal, evento final atrasado, stop lança erro, interrupção. Asserções diagnósticas confirmaram dois casos de falso sucesso: 9/240 bytes sintéticos sem flag de interrupção após timeout e 9 bytes recuperados sem flag após exceção. Não confundir bytes com segundos nem atribuir a causa do vídeo real.
 - F0.7 e F0.9 parcialmente avançadas, não encerradas. F0.5/F0.6/F0.8/F0.10 pendentes; 4/10 verificações F0 completas, 80 itens de correção abertos. Próximo passo: confirmar backup e versão instalada, preparar suíte integral e validar caso real em ambiente isolado.
 - Apenas documentação e artefato textual do harness em docs/controle; nenhum código funcional modificado, nenhuma escrita no banco, nenhum serviço contratado, nenhuma publicação. Nenhum acesso ao Vanzeiro ou à outra roleta.
+
+## R-0004 — 10/12/2026 — experimento isolado de correção
+
+- Proprietário autorizou avanço técnico; identidade e documentos conferidos, base 749759661daa39247f33dbc9ad41334b2d48bc33. Sem acesso ao Vanzeiro/roleta antiga.
+- Preparada cópia experimental do gravador sem alterar src. Primeira tentativa de harness falhou na transformação TS; instrumento corrigido. Comparação original/experimento em nove cenários; 10/10 asserções simuladas satisfeitas. Evidências [LAB-V03](laboratorio/LAB-V03.md) e JSON adjacente.
+- Correção proposta: aguardar evento final, distinguir recuperação parcial de finalização normal, manter liberação imediata em interrupções. Watchdog 10s escolhido para experimento; reavaliar com aparelhos reais.
+- F0 continua aberta (4/10 completos); versão instalada e backup não confirmados, suíte integral não executada. 80 itens abertos. Próximos: obter backup/versão, validar duração de mídia e integração UI/compartilhamento antes de merge funcional. Sem escrita no banco, publicação ou contratação.

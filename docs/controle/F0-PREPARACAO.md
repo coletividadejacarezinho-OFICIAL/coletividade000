@@ -42,3 +42,7 @@ F0.1–F0.4 confirmados; F0.5–F0.10 pendentes. A versão instalada, backup, la
 - F0.7 parcial: laboratório Node sem rede para rotina de gravação, arquivo-fonte conferido pelo SHA de blob; download integral segue bloqueado por DNS. F0.7 não concluída: faltam clone/dependências e ambiente de integração.
 - F0.9 parcial: [LAB-V02](laboratorio/LAB-V02.md) reproduziu falha de finalização usando eventos e fragmentos fictícios; não é teste de vídeo real ou WhatsApp.
 - F0.5/F0.6: pendentes de versão instalada e backup verificável. F0.8/F0.10 continuam abertas. Gate permanece fechado; sem mudança funcional.
+
+## Avanço R-0004
+
+- Laboratório parcial: experimento de finalização comparado com fonte original; 9 cenários, 10/10 asserções simuladas. [LAB-V03](laboratorio/LAB-V03.md). Não encerra F0.7/F0.9, nem itens A/B. F0.5/F0.6/F0.8/F0.10 ainda pendentes; nenhuma alteração funcional.

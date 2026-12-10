@@ -1,0 +1,180 @@
+{
+  "base": "749759661daa39247f33dbc9ad41334b2d48bc33",
+  "sourceBlob": "5711c5089f8a5b36d8cfce9489dc36349adde288",
+  "baseline": [
+    {
+      "scenario": "normal",
+      "bytes": 240,
+      "interrupted": false,
+      "interruptions": 0,
+      "settles": 1,
+      "releasedBeforeFinal": true,
+      "releasedAtEnd": true
+    },
+    {
+      "scenario": "late-final",
+      "bytes": 9,
+      "interrupted": false,
+      "interruptions": 0,
+      "settles": 1,
+      "releasedBeforeFinal": true,
+      "releasedAtEnd": true
+    },
+    {
+      "scenario": "missing-stop",
+      "bytes": 9,
+      "interrupted": false,
+      "interruptions": 0,
+      "settles": 1,
+      "releasedBeforeFinal": true,
+      "releasedAtEnd": true
+    },
+    {
+      "scenario": "stop-throws",
+      "bytes": 9,
+      "interrupted": false,
+      "interruptions": 0,
+      "settles": 1,
+      "releasedBeforeFinal": true,
+      "releasedAtEnd": true
+    },
+    {
+      "scenario": "abort",
+      "bytes": 240,
+      "interrupted": true,
+      "interruptions": 1,
+      "settles": 1,
+      "releasedBeforeFinal": true,
+      "releasedAtEnd": true
+    },
+    {
+      "scenario": "abort-after-stop",
+      "bytes": 9,
+      "interrupted": true,
+      "interruptions": 0,
+      "settles": 1,
+      "releasedBeforeFinal": true,
+      "releasedAtEnd": true
+    },
+    {
+      "scenario": "native-stop",
+      "bytes": 9,
+      "interrupted": true,
+      "interruptions": 1,
+      "settles": 1,
+      "releasedBeforeFinal": true,
+      "releasedAtEnd": true
+    },
+    {
+      "scenario": "duplicate-stop",
+      "bytes": 240,
+      "interrupted": false,
+      "interruptions": 0,
+      "settles": 1,
+      "releasedBeforeFinal": true,
+      "releasedAtEnd": true
+    },
+    {
+      "scenario": "empty",
+      "error": "empty",
+      "interruptions": 0,
+      "settles": 1,
+      "releasedBeforeFinal": true,
+      "releasedAtEnd": true
+    }
+  ],
+  "after": [
+    {
+      "scenario": "normal",
+      "bytes": 240,
+      "interrupted": false,
+      "interruptions": 0,
+      "settles": 1,
+      "releasedBeforeFinal": false,
+      "releasedAtEnd": true
+    },
+    {
+      "scenario": "late-final",
+      "bytes": 240,
+      "interrupted": false,
+      "interruptions": 0,
+      "settles": 1,
+      "releasedBeforeFinal": false,
+      "releasedAtEnd": true
+    },
+    {
+      "scenario": "missing-stop",
+      "bytes": 9,
+      "interrupted": true,
+      "interruptions": 1,
+      "settles": 1,
+      "releasedBeforeFinal": false,
+      "releasedAtEnd": true
+    },
+    {
+      "scenario": "stop-throws",
+      "bytes": 9,
+      "interrupted": true,
+      "interruptions": 1,
+      "settles": 1,
+      "releasedBeforeFinal": true,
+      "releasedAtEnd": true
+    },
+    {
+      "scenario": "abort",
+      "bytes": 240,
+      "interrupted": true,
+      "interruptions": 1,
+      "settles": 1,
+      "releasedBeforeFinal": true,
+      "releasedAtEnd": true
+    },
+    {
+      "scenario": "abort-after-stop",
+      "bytes": 240,
+      "interrupted": true,
+      "interruptions": 1,
+      "settles": 1,
+      "releasedBeforeFinal": true,
+      "releasedAtEnd": true
+    },
+    {
+      "scenario": "native-stop",
+      "bytes": 9,
+      "interrupted": true,
+      "interruptions": 1,
+      "settles": 1,
+      "releasedBeforeFinal": true,
+      "releasedAtEnd": true
+    },
+    {
+      "scenario": "duplicate-stop",
+      "bytes": 240,
+      "interrupted": false,
+      "interruptions": 0,
+      "settles": 1,
+      "releasedBeforeFinal": false,
+      "releasedAtEnd": true
+    },
+    {
+      "scenario": "empty",
+      "error": "empty",
+      "interruptions": 0,
+      "settles": 1,
+      "releasedBeforeFinal": false,
+      "releasedAtEnd": true
+    }
+  ],
+  "checks": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+  ]
+}

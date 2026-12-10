@@ -65,5 +65,6 @@ Este arquivo é o ponto de entrada obrigatório para o trabalho atual. [Plano de
 - Baseline e auditoria de leitura: registrada.
 - F0 iniciada; identidade, acesso, sincronização editor/GitHub e baseline agregado confirmados em R-0002. Conferência do build publicado e backup verificável pendentes. Nenhum ensaio com escrita autorizado em produção.
 - 80 itens abertos, nenhum encerrado. Implementação funcional não iniciada. R-0003: laboratório parcial sem rede reproduziu a perda silenciosa de fragmento final e a exceção em stop(); ver [LAB-V02](laboratorio/LAB-V02.md). F0.7 e F0.9 parcialmente avançadas, ainda abertas.
-- Próxima etapa: concluir pendências de F0 conforme [Protocolo F0](F0-PREPARACAO.md), então iniciar A/B em ambiente isolado.
+- R-0004: experimento de correção da finalização, separado em docs/controle/laboratorio, aprovado em 10/10 asserções simuladas (9 cenários). Não integrado, não publicado. Ver [LAB-V03](laboratorio/LAB-V03.md). A02/A03/A06/A08 continuam abertos.
+- Próxima etapa: concluir pendências de F0 conforme [Protocolo F0](F0-PREPARACAO.md), então integrar e testar A/B em ambiente isolado.
 - Nenhuma falha pode ser declarada resolvida até evidências registradas e gates cumpridos.
