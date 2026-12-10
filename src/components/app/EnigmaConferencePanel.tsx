@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { analyze, parseChat, review, type Rules, type Result, type Category, type Person } from "@/lib/enigma-conference";
 
-const labels: Record<Category,string> = {correct:"Classificados",wrong:"Resposta errada",repeat:"Responderam mais de uma vez",violation:"Exclusão ou edição confirmada",outside:"Fora do horário",review:"Para conferir"};
+const labels: Record<Category,string> = {correct:"Classificados",wrong:"Resposta errada",repeat:"Responderam mais de uma vez",violation:"Exclusão ou edição confirmada",unverifiable:"Sem resposta verificável",outside:"Fora do horário",review:"Para conferir"};
 const categories = Object.keys(labels) as Category[];
 const today = () => new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const dates = (d:string) => d.split("-").reverse().join("/");
