@@ -39,6 +39,8 @@ export default defineConfig({
         navigateFallback: null,
         additionalManifestEntries: [{ url: "/", revision: BUILD_ID }],
         cleanupOutdatedCaches: true,
+        // Receive shared files locally before any server request.
+        importScripts: ["/whatsapp-share-worker.js"],
         clientsClaim: false,
         skipWaiting: false,
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,

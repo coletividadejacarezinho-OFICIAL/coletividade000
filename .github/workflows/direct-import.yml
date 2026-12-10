@@ -1,0 +1,22 @@
+name: Importacao direta - validacao
+on:
+  push:
+    branches: [ep-c-compartilhamento-direto-20261210]
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.repository == 'coletividadejacarezinho-OFICIAL/coletividade000'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run test
+      - run: bunx tsc --noEmit
+      - run: bun run build
+      - run: node --check public/whatsapp-share-worker.js
+      - run: test -f dist/client/whatsapp-share-worker.js && grep -q 'whatsapp-share-worker.js' dist/client/sw.js
