@@ -59,9 +59,10 @@ export function probeVideo(blob: Blob, timeoutMs = 10000): Promise<Probe> {
     video.onloadeddata = () => {
       if (seeking || done) return;
       const d = video.duration;
-      if (!Number.isFinite(d) || d <= 0 || !video.videoWidth || !video.videoHeight) { finish(false); return; }
+      if (!video.videoWidth || !video.videoHeight) { finish(false); return; }
+      if ((!Number.isFinite(d) || d <= 0) && blob.type !== "video/webm") { finish(false); return; }
       seeking = true;
-      try { video.currentTime = Math.max(d - Math.min(0.1, d / 2), 0); }
+      try { video.currentTime = Number.isFinite(d) && d > 0 ? Math.max(d - Math.min(0.1, d / 2), 0) : 1e10; }
       catch { finish(false); }
     };
     video.src = url;
@@ -106,7 +107,34 @@ export async function checkContainer(blob: Blob): Promise<boolean | null> {
     if (!h || h.id !== 0x1a45dfa3 || h.unknown || h.size > BigInt(blob.size-h.header)) return false;
     const at = h.header+Number(h.size); const seg = await element(at);
     if (!seg || seg.id !== 0x18538067) return false;
-    if (seg.unknown) return null;
+    if (seg.unknown) {
+      // Streaming WebM: unknown Segment/Cluster lengths are legal. Verify every
+      // encountered element boundary; unsupported layouts stay unverified.
+      const top = new Set([0x114d9b74, 0x1549a966, 0x1654ae6b, 0x1f43b675, 0x1c53bb6b, 0x1254c367, 0x1941a469, 0x1043a770]);
+      const cluster = new Set([0xe7, 0xa3, 0xa0, 0xa7, 0xab, 0x5854, 0xbf, 0xec]);
+      let pos = at + seg.header, inCluster = false, hasInfo = false, hasTracks = false, blocks = 0;
+      for (let i = 0; pos < blob.size && i < 100000; i++) {
+        const child = await element(pos);
+        if (!child || child.header > blob.size - pos) return false;
+        if (top.has(child.id)) inCluster = false;
+        if (child.unknown) {
+          if (child.id !== 0x1f43b675) return null;
+          inCluster = true;
+          pos += child.header;
+          continue;
+        }
+        if (child.size > BigInt(blob.size - pos - child.header)) return false;
+        if (inCluster && !cluster.has(child.id)) return null;
+        if (!inCluster && !top.has(child.id) && child.id !== 0xec && child.id !== 0xbf) return null;
+        hasInfo ||= child.id === 0x1549a966;
+        hasTracks ||= child.id === 0x1654ae6b;
+        if (inCluster && (child.id === 0xa3 || child.id === 0xa0)) blocks++;
+        // Finite clusters also need inner bounds checked when streaming.
+        if (child.id === 0x1f43b675) return null;
+        pos += child.header + Number(child.size);
+      }
+      return pos === blob.size && hasInfo && hasTracks && blocks > 0 ? true : null;
+    }
     if (seg.size > BigInt(blob.size-at-seg.header)) return false;
     return seg.size === BigInt(blob.size-at-seg.header) ? true : null;
   }
