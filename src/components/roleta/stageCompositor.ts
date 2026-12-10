@@ -193,20 +193,25 @@ export function createStageCompositor({ stage, confetti, width, height }: Opts):
     ctx.restore();
   };
 
-  // Shop logo: match the centered object-fit of the circular on-screen image.
+  // Shop logo: clip to the original circular frame; the image may be zoomed to remove baked-in margins.
   const drawLogo = (el: HTMLImageElement, origin: DOMRect, k: number) => {
     if (!el.complete || el.naturalWidth === 0) return;
     const r = el.getBoundingClientRect();
+    const frame = el.parentElement?.hasAttribute("data-logo-frame") ? el.parentElement : el;
+    const fr = frame.getBoundingClientRect();
     const st = getComputedStyle(el);
+    const frameStyle = getComputedStyle(frame);
     const x = (r.left - origin.left) * k;
     const y = (r.top - origin.top) * k;
     const w = r.width * k;
     const h = r.height * k;
+    const fx=(fr.left-origin.left)*k, fy=(fr.top-origin.top)*k;
+    const fw=fr.width*k, fh=fr.height*k;
     ctx.save();
-    roundRect(ctx, x, y, w, h, parseFloat(st.borderTopLeftRadius) * k || 0);
+    roundRect(ctx, fx, fy, fw, fh, frame===el ? parseFloat(st.borderTopLeftRadius)*k||0 : Math.min(fw,fh)/2);
     ctx.clip();
-    ctx.fillStyle = st.backgroundColor;
-    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = frameStyle.backgroundColor;
+    ctx.fillRect(fx, fy, fw, fh);
     const pad = (parseFloat(st.paddingLeft) || 0) * k;
     const iw = w - pad * 2;
     const ih = h - pad * 2;
