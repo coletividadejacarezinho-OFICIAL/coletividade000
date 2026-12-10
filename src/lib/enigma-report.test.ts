@@ -17,3 +17,13 @@ it("bloqueia resultado pendente, retirada, limite e colisão",()=>{
  const people=r.people.map(p=>p.category==="correct"?{...p,label:"Mesmo nome"}:p);
  expect(()=>transferPlan({names:[]},{...r,people})).toThrow();
 });
+
+it("preliminar separa pendências, não as importa nem anuncia resultado definitivo",()=>{
+ const r=analyze(parseChat("10/12/2026 19:00 - Organização: Boa noite\n10/12/2026 19:01 - Ana: B\n10/12/2026 19:02 - Bia: B ou C\n10/12/2026 19:03 - Caio: Esta mensagem foi apagada\n10/12/2026 19:30 - Organização: Obrigado"),{date:"2026-12-10",start:"19:00",end:"19:30",correct:"B"});
+ expect(r.ready).toBe(false);expect(r.counts).toMatchObject({correct:1,review:1,unverifiable:1});
+ expect(transferPlan({names:[]},r).names).toEqual(["Ana"]);
+ const text=reportText({date:"2026-12-10",start:"19:00",end:"19:30",correct:"B",result:r});expect(text).toContain("Resultado preliminar");expect(text).toContain("Pendências: 1");expect(text).not.toContain("Bia");
+ expect(()=>transferPlan({names:[]},{...r,issues:["Histórico incompleto"]})).toThrow();
+ expect(()=>transferPlan({names:[]},{...r,people:r.people.map(p=>p.category==="review"?{...p,reason:"Identidade ambígua"}:p)})).toThrow();
+ expect(()=>transferPlan({names:[]},{...r,counts:{...r.counts,correct:2}})).toThrow();
+});
