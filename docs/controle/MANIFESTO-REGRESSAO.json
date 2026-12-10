@@ -2,8 +2,8 @@
   "repo": "coletividadejacarezinho-OFICIAL/coletividade000",
   "repoId": 1491315674,
   "original": "1726c73c33ace63a593501547c0dec811513e791",
-  "mainAtVerification": "4a1a917b21ee2a864db519962c30a6f7e4b43a34",
-  "candidate": "7a9728c7aa2b2a24da73f5de83242ff5c58f7f56",
+  "mainAtVerification": "90b85f695ee9e8cd2508a45e7b73281f01b636ae",
+  "candidate": "093f83f146df072d2715291497cd461ec81217c7",
   "branch": "correcao-urgente-20261210",
   "treesTruncated": false,
   "mainNonDocumentaryChanges": [],
@@ -31,17 +31,22 @@
     {
       "path": "src/lib/recorder.test.ts",
       "old": "02fb64a62e5d6de8707222de1ebecb6bf7a7318b",
-      "new": "87245759209e4d3b6b5af5158e9b616bb1fc2d09"
+      "new": "58a646ae0a2f7d407289f2550cb0bf2a39ec0675"
     },
     {
       "path": "src/lib/recorder.ts",
       "old": "5711c5089f8a5b36d8cfce9489dc36349adde288",
-      "new": "fb74943a3fb1ad8a9c5afd280faf4d4160f55c1a"
+      "new": "d73a1bb651e6cfd40ed2b7f45574f21459b50e94"
     },
     {
       "path": "src/lib/roleta.ts",
       "old": "841b1bf005acf2a565576e587aec02550a17276d",
       "new": "59557f2f93ce5b37d8f2223200cd4b9a023bf1dd"
+    },
+    {
+      "path": "src/lib/sound.ts",
+      "old": "48307cfbb6932fbb027a8826824c8a53f40b5749",
+      "new": "8bbea3a7681b1f9403a97c8e26aaae4ae29b1f10"
     },
     {
       "path": "src/lib/store.tsx",
@@ -82,6 +87,11 @@
       "path": "src/test/video-store.test.tsx",
       "old": "8166fcb3256b2c7eed461d198fb6e7058d1c7bfc",
       "new": "7cc9cd20466f74b81ed7b33117b863221132e40f"
+    },
+    {
+      "path": "src/lib/capture-audio-health.ts",
+      "old": null,
+      "new": "bffbe98da09e5fee125e3a6a9d46201d05ff1691"
     },
     {
       "path": "src/lib/mp4-audio-integrity.ts",
@@ -222,8 +232,8 @@
       "title": "Áudio e sincronização",
       "acceptance": "Verificar fala, jingle, áudio ausente por permissão, início/meio/fim e sincronização perceptível.",
       "state": "Parcial",
-      "evidence": "LAB-R03/R04/R05/R06/R07; relato parcial Astra",
-      "missing": "Gate conjunto integrado; corrigir origem das lacunas, validar expectativa persistente, fala/jingle/câmera, sincronização, DTS e formatos não suportados."
+      "evidence": "LAB-R03/R04/R05/R06/R07/R08; relato parcial Astra",
+      "missing": "Gate conjunto e observação de suspensão/ended integrados; causa histórica não demonstrada. Testar captura completa, expectativa persistente, fala/jingle/câmera, sincronização, DTS, interrupções breves e formatos não suportados."
     },
     {
       "id": "A10",

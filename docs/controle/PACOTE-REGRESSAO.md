@@ -4,9 +4,9 @@ Estado: **PREPARADO PARA ENCAMINHAMENTO PELO PROPRIETÁRIO, NÃO ENCAMINHADO. N�
 
 ## Identidade verificada
 - Repo coletividadejacarezinho-OFICIAL/coletividade000, ID 1491315674. Projeto Lovable 01ff49d9-d33e-4009-a170-828bf0f0394b. Exclusão absoluta de Vanzeiro e Roletaenigma.
-- Base funcional original 1726c73c33ace63a593501547c0dec811513e791; controle documental verificado em 4a1a917b21ee2a864db519962c30a6f7e4b43a34; branch correcao-urgente-20261210, candidata 7a9728c7aa2b2a24da73f5de83242ff5c58f7f56. Árvore completa comparada pelo GitHub (truncated=false nas três árvores); zero diferenças de blobs fora de docs/, AGENTS.md e roadmap.md entre original e main; 20 diferenças de blobs em src na candidata, nenhuma alteração de migrações, package.json, bun.lock ou configuração. Isso prova identidade de código no Git, não da versão servida.
+- Base funcional original 1726c73c33ace63a593501547c0dec811513e791; controle documental verificado em 90b85f695ee9e8cd2508a45e7b73281f01b636ae; branch correcao-urgente-20261210, candidata 093f83f146df072d2715291497cd461ec81217c7. Árvore completa comparada pelo GitHub (truncated=false nas três árvores); zero diferenças de blobs fora de docs/, AGENTS.md e roadmap.md entre original e main; 22 diferenças de blobs em src na candidata, nenhuma alteração de migrações, package.json, bun.lock ou configuração. Isso prova identidade de código no Git, não da versão servida.
 - Inventário [MANIFESTO-REGRESSAO.json](MANIFESTO-REGRESSAO.json) inclui hashes de arquivos alterados e 25 arquivos de testes existentes; contagem de arquivos, não quantidade de testes executados. Lock bun.lock e package.json preservados.
-- [MATRIZ-REGRESSAO.md](MATRIZ-REGRESSAO.md): 80 critérios, 38 parciais, 32 pendentes, 8 bloqueados, 2 condicionais, 0 aprovados. F0 4/10. 208 verificações experimentais anteriores não são suíte integral.
+- [MATRIZ-REGRESSAO.md](MATRIZ-REGRESSAO.md): 80 critérios, 38 parciais, 32 pendentes, 8 bloqueados, 2 condicionais, 0 aprovados. F0 4/10. 219 verificações experimentais anteriores não são suíte integral.
 
 ## Roteiro para execução independente
 1. Ler os documentos atuais em main, não as cópias antigas da branch; conferir hashes do manifesto, revisar diff integral e todos os testes. Preservar main; não escrever dados reais, não ativar deploy, não usar segredos, não rodar scripts contra URL real.
