@@ -62,3 +62,7 @@ F0.1–F0.4 confirmados; F0.5–F0.10 pendentes. A versão instalada, backup, la
 ## Avanço R-0008
 
 - Candidato 7a069bdfe6fc05ff68e4be6a8c1ab897f3bdd25e: conferência de mídia integrada, 17/17 asserções puras; F0 continua 4/10, backup e suíte integral pendentes. Gate independente Astra obrigatório antes de integração/publicação, conforme AUDITORIA-ASTRA.md. Nenhum item oficialmente encerrado.
+
+## Avanço R-0009
+
+- Candidato bb26bfeb132a1847224adaca345215245471544b incorpora confirmação de armazenamento e retry. 14/14 mocks de orquestração/bytes; sem backend ou IndexedDB real. F0 permanece 4/10; backup, versão instalada, suíte integral, aparelho e auditoria Astra pendentes. Nenhum item fechado.
