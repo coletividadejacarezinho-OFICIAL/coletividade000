@@ -1,5 +1,5 @@
-# R-0021: execução autorizada pelo proprietário em 10/12/2026. Somente laboratório.
-name: Coletividade000 - regressao isolada R020
+# R-0023: regressão autorizada, hipótese Blob/JSDOM. Somente laboratório.
+name: Coletividade000 - regressao isolada R023
 on:
   push:
     branches: [laboratorio-regressao-20261210]
@@ -18,7 +18,7 @@ jobs:
           - alvo: original
             sha: '1726c73c33ace63a593501547c0dec811513e791'
           - alvo: candidata
-            sha: '093f83f146df072d2715291497cd461ec81217c7'
+            sha: '4f9277a6128461dbdf4cb95588f06c261ce13dcd'
     steps:
       - name: Preparar e testar SHA fixo
         shell: bash
@@ -28,7 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           case "$TARGET_SHA" in
-            1726c73c33ace63a593501547c0dec811513e791|093f83f146df072d2715291497cd461ec81217c7) ;;
+            1726c73c33ace63a593501547c0dec811513e791|4f9277a6128461dbdf4cb95588f06c261ce13dcd) ;;
             *) exit 2 ;;
           esac
           work=$(mktemp -d)
@@ -70,10 +70,19 @@ jobs:
                 echo "RESULT $name EXIT=$code"
                 if [ "$code" -ne 0 ]; then failed=1; fi
               }
+              check blob-api node -e "const {JSDOM}=require(\"jsdom\"); const {Blob}=require(\"node:buffer\"); const d=new JSDOM(); console.log(\"BLOB_API jsdom=\"+typeof d.window.Blob.prototype.arrayBuffer+\" node=\"+typeof Blob.prototype.arrayBuffer); d.window.close();"
               check vitest bun run test
               check types ./node_modules/.bin/tsc --noEmit
               check lint bun run lint
               check build bun run build
+              for directory in dist/client .output/public; do
+                if [ -d "$directory" ]; then
+                  echo "BUILD_DIR $directory files=$(find "$directory" -type f | wc -l)"
+                  echo "BUILD_ASSETS $directory js_css=$(find "$directory" -type f \( -name "*.js" -o -name "*.css" \) | wc -l)"
+                else
+                  echo "BUILD_DIR $directory absent"
+                fi
+              done
               exit "$failed"
             '
           sha256sum -c "$work/locks.sha256"
