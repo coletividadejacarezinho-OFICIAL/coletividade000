@@ -914,7 +914,7 @@
     "completedStages": 0,
     "statuses": [
       "bloqueada — confirmação de hosting",
-      "pacote pronto — aguardando envio pelo proprietário",
+      "revisão interna iniciada — Astra indisponível; independência pendente",
       "pendente",
       "pendente"
     ],
@@ -934,6 +934,19 @@
       "independentAuditStarted": false,
       "candidate": "ba880ebe4d54a1dbf3d89827561723d3642ff403",
       "reportReceived": false
+    },
+    "internalReview": {
+      "authorized": true,
+      "started": true,
+      "candidate": "ba880ebe4d54a1dbf3d89827561723d3642ff403",
+      "independent": false,
+      "verifiedMainFunctionalChanges": 0,
+      "verifiedCandidateChanges": 22,
+      "testFiles": 25,
+      "targetedSourceFiles": 8,
+      "fullReviewCompleted": false,
+      "independenceWaived": false,
+      "releaseAuthorized": false
     }
   }
 }

@@ -25,3 +25,5 @@ Fechamento 1/4: consulta pública CI 48595795404 retornou HTTP 403 em /sw.js. Co
 ## Encaminhamento autorizado pelo proprietário
 
 Este é um parecer preliminar com a etapa 1/4 bloqueada, não uma autorização de release. Priorize fechar a lacuna PWA/hosting e classificar os riscos críticos e as pendências de lint preexistentes; consolide todos os achados em um único relatório. Mantenha a candidata congelada; se faltar acesso à hospedagem, ambiente físico ou backup, declare exatamente o que o proprietário precisa fornecer. Não iniciar melhorias opcionais. Preserve os quatro marcos fixos e as condições de aceite do protocolo. Se sua execução não for possível, declare BLOQUEADO. Nenhum acesso a outros projetos, gasto, merge, deploy ou escrita em dados reais.
+
+D-11: Astra indisponível por falta de tokens. Usar este roteiro como checklist para revisão interna nesta conversa; não confundir com auditoria independente e não exigir reenvio pelo proprietário enquanto indisponível.

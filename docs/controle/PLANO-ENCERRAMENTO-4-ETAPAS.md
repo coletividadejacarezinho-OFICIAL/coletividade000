@@ -7,7 +7,7 @@ Decisão D-10, 10/12/2026, por solicitação expressa do proprietário: limitar 
 | Etapa fixa | Entrega | Estado atual |
 |---|---|---|
 | 1/4 | Fechamento técnico | BLOQUEADA — confirmação de hosting |
-| 2/4 | Auditoria independente Astra | PACOTE PRONTO — aguardando envio pelo proprietário |
+| 2/4 | Revisão técnica / auditoria | REVISÃO INTERNA INICIADA — Astra indisponível; independência pendente |
 | 3/4 | Backup e teste prático | PENDENTE |
 | 4/4 | Integração, publicação e conferência | PENDENTE |
 
@@ -54,3 +54,9 @@ Progresso 0/4 concluídas. Próxima ação objetiva: evidência do hosting auten
 Proprietário autorizou encaminhar pacote para parecer preliminar independente Astra, sem dispensar resolução da etapa 1/4. Candidata congelada ba880ebe4d54a1dbf3d89827561723d3642ff403 (166/166 Vitest, tipos e build exit 0; lint global exit 1, 294 erros preexistentes/18 avisos). CI PWA 48593213766: alternativa local 36/36 recursos, não incorporada; consulta ao hosting 48595795404 retornou HTTP 403. A etapa 1 permanece bloqueada; etapa 2 tem pacote pronto para envio pelo proprietário, NÃO iniciada pela Astra nesta sessão. Não há capacidade de abrir ou invocar sessão independente Astra por este agente. Sem aprovação independente, backup, provas práticas, resolução de bloqueadores e autorização expressa de integração/publicação. Proposta de adiamento de lint não aprovada. Não repetir testes nem ampliar escopo.
 
 Ação única: copiar o [prompt atualizado](PROMPT-ASTRA.md) na sessão independente Astra. 0/4 concluídas; não declarar a etapa 2 iniciada antes de evidência de execução independente.
+
+## D-11 — continuidade nesta conversa
+
+D-11 — proprietário informou novamente que Astra está sem tokens/créditos e determinou prosseguir por aqui. A solicitação autoriza revisão técnica interna pelo agente implementador e continuidade das verificações possíveis no mesmo ambiente, sem esperar a Astra ou exigir que o proprietário copie prompt. Não é execução independente e não representa aprovação Astra. Não se presume revogação de D-09 para publicação: se revisão interna for a única disponível, eventual substituição definitiva da exigência de independência deve ser aceita expressamente pelo proprietário, com risco registrado, antes da etapa 4/4; não dispensar testes práticos, backup, segurança e autorização de release. Sem contratação, sem novas etapas. Verificação inicial desta revisão: três árvores Git completas comparadas, main sem alterações funcionais frente ao original, candidata ba880ebe4d54a1dbf3d89827561723d3642ff403 com 22 arquivos src alterados e 25 arquivos de teste. Inspeção dirigida de oito fontes mostrou guardas de compartilhamento, finalização/recuperação, comparação de bytes antes de finish/removeLocal, limite 200, marcadores densos e bloqueios de edição. É inspeção parcial, não reexecução nem parecer completo. Evidência CI do SHA: 166/166, TypeScript/build exit 0, lint exit 1 com 294 erros preexistentes/18 avisos. PWA/hosting ainda inconclusivo, teste físico e backup pendentes. Candidata congelada, nenhuma alteração funcional.
+
+A regra de quatro etapas permanece. A revisão interna não é bloqueada pela falta de tokens da Astra. A aprovação independente prevista em D-09 não é falsificada ou dispensada implicitamente; eventual decisão de substituí-la será registrada antes da publicação. Não pedir novamente o envio do prompt enquanto Astra estiver indisponível.
