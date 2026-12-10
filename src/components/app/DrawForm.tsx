@@ -118,6 +118,7 @@ export function DrawForm({ open, onOpenChange, editing, onSubmit }: DrawFormProp
               value={values.merchantId}
               onChange={(merchantId) => setValues((v) => ({ ...v, merchantId }))}
               resetKey={open}
+              allowLogoChange={open && !!editing}
             />
 
             <div className="space-y-1.5">
