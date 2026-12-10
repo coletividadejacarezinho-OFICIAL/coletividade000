@@ -3,12 +3,13 @@ import { afterEach, expect, it } from "vitest";
 import { EnigmaConferencePanel } from "@/components/app/EnigmaConferencePanel";
 afterEach(()=>{cleanup();localStorage.clear();});
 const open=()=>render(<EnigmaConferencePanel scope="teste-ficticio" onClose={()=>{}}/>);
-const analyze=()=>fireEvent.click(screen.getByRole("button",{name:"Analisar respostas"}));
+const analyze=()=>fireEvent.click(screen.getByRole("button",{name:"Analisar automaticamente"}));
 it("tutorial e exemplo funcionam sem rede ou IA",()=>{
   open();
   expect(screen.getByText("Como usar — passo a passo")).toBeInTheDocument();
-  expect(screen.getByRole("button",{name:"Consultar IA (não ativada)"})).toBeDisabled();
-  expect(screen.getByRole("button",{name:"Analisar respostas"})).toBeDisabled();
+  expect(screen.getByText(/IA externa ainda não ativada/)).toBeInTheDocument();
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  expect(screen.getByRole("button",{name:"Analisar automaticamente"})).toBeDisabled();
   fireEvent.click(screen.getByRole("button",{name:"Experimentar com exemplo fictício"}));
   analyze();
   expect(screen.getByText(/Davi Exemplo — Para conferir/)).toBeInTheDocument();
@@ -35,3 +36,5 @@ it("nome de telefone só fica armazenado após confirmação e sem histórico",(
   expect(saved).toContain("Pessoa Fictícia");expect(saved).not.toContain("Carla Exemplo");
   expect(screen.queryByText("3. Conferir resultado")).not.toBeInTheDocument();
 });
+
+it("fluxo mostra arquivo carregado e dispensa caixas de confirmação",()=>{open();fireEvent.click(screen.getByRole("button",{name:"Experimentar com exemplo fictício"}));expect(screen.getByText("Arquivo carregado: Exemplo fictício")).toBeInTheDocument();expect(screen.getByText("Opções avançadas (se necessário)")).toBeInTheDocument();expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();analyze();expect(screen.getByText("3. Conferir resultado")).toBeInTheDocument();});
