@@ -41,15 +41,6 @@ export function VideoLibrary({ drawId }: { drawId?: string }) {
         message: shareMessage(video.drawTitle, video.winnerName, video.prize),
       });
   };
-  const download = (file: File) => {
-    const url = URL.createObjectURL(file);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = file.name;
-    a.click();
-    toast("Procure o vídeo na pasta Downloads");
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
-  };
   return (
     <section className="mt-4 space-y-3">
       <h3 className="font-display text-xl text-gold">{drawId ? "Vídeos" : "Meus vídeos"}</h3>
@@ -106,10 +97,7 @@ export function VideoLibrary({ drawId }: { drawId?: string }) {
               size="touch"
               className="min-w-0 whitespace-normal px-2 text-sm leading-tight"
               disabled={busy === video.id}
-              onClick={async () => {
-                const file = await prepare(video);
-                if (file) download(file);
-              }}
+              onClick={() => void openVideo(video)}
             >
               <Download /> Salvar no celular
             </Button>

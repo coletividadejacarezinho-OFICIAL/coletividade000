@@ -11,14 +11,9 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { isMp4, formatElapsed } from "@/lib/video";
-import {
-  inspectVideo,
-  finalizationFromFileName,
-  audioExpectationFromFileName,
-  type Probe,
-  type IntegrityResult,
-} from "@/lib/video-integrity";
+import { formatElapsed } from "@/lib/video";
+import { prepareCompatibleMp4, verifyCompatiblePlayback } from "@/lib/video-export";
+import { finalizationFromFileName, audioExpectationFromFileName } from "@/lib/video-integrity";
 import { uploadText, useVideos } from "@/lib/video-store";
 
 export interface ReadyVideo {
@@ -49,25 +44,48 @@ function download(url: string, fileName: string) {
 
 export function VideoReadySheet({ video, onClose }: Props) {
   const { statuses, retry, videos } = useVideos();
-  const url = useMemo(() => (video ? URL.createObjectURL(video.blob) : null), [video]);
+  const [prepared, setPrepared] = useState<{
+    video: ReadyVideo;
+    blob?: Blob;
+    duration?: number;
+    error?: string;
+  } | null>(null);
+  const [progress, setProgress] = useState(0);
+  const result = prepared?.video === video ? prepared : null;
+  const exportBlob = result?.blob;
+  const exportName = video?.fileName.replace(/\.(webm|mp4)$/i, "") + "-whatsapp.mp4";
+  const url = useMemo(
+    () => (video ? URL.createObjectURL(exportBlob ?? video.blob) : null),
+    [video, exportBlob],
+  );
   useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
 
-  const [checked, setChecked] = useState<{
-    video: ReadyVideo;
-    result: Probe & IntegrityResult;
-  } | null>(null);
-  const result = checked?.video === video ? checked?.result : undefined;
   useEffect(() => {
     if (!video) return;
     let active = true;
-    void inspectVideo(
-      video.blob,
-      video.expectedDuration ?? null,
-      video.expectedBytes,
-      video.interrupted ? "interrupted" : finalizationFromFileName(video.fileName),
-      audioExpectationFromFileName(video.fileName),
-    ).then((value) => {
-      if (active) setChecked({ video, result: value });
+    setProgress(0);
+    const expected = video.expectedDuration;
+    const prepare = async () => {
+      if (video.interrupted || finalizationFromFileName(video.fileName) !== "normal" || !expected)
+        throw Error("gravação não concluída normalmente");
+      const blob = await prepareCompatibleMp4(
+        video.blob,
+        expected,
+        video.expectedBytes,
+        audioExpectationFromFileName(video.fileName),
+        (n) => {
+          if (active) setProgress(Math.round(n * 100));
+        },
+      );
+      const duration = await verifyCompatiblePlayback(blob, expected);
+      if (active) setPrepared({ video, blob, duration });
+    };
+    void prepare().catch((error) => {
+      if (active)
+        setPrepared({
+          video,
+          error: error instanceof Error ? error.message : "conversão não concluída",
+        });
     });
     return () => {
       active = false;
@@ -75,10 +93,8 @@ export function VideoReadySheet({ video, onClose }: Props) {
   }, [video]);
 
   const share = async () => {
-    if (!video || !url || video.interrupted || result?.allowShare !== true) return;
-    const file = new File([video.blob], video.fileName, {
-      type: video.mimeType.split(";")[0] ?? "video/mp4",
-    });
+    if (!video || !url || !exportBlob) return;
+    const file = new File([exportBlob], exportName, { type: "video/mp4" });
     try {
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], text: video.message, title: video.message });
@@ -87,7 +103,7 @@ export function VideoReadySheet({ video, onClose }: Props) {
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") return;
     }
-    download(url, video.fileName);
+    download(url, exportName);
     try {
       await navigator.clipboard?.writeText(video.message);
     } catch {
@@ -112,8 +128,8 @@ export function VideoReadySheet({ video, onClose }: Props) {
         <DrawerHeader className="pb-2 text-left">
           <DrawerTitle className="font-display text-2xl font-normal text-gold">
             {!result
-              ? "Conferindo vídeo…"
-              : result.allowShare
+              ? "Preparando MP4 para WhatsApp…"
+              : !!result.blob
                 ? "Vídeo conferido"
                 : "Vídeo não validado — recuperação"}
           </DrawerTitle>
@@ -128,11 +144,13 @@ export function VideoReadySheet({ video, onClose }: Props) {
           {video && (
             <p role="status" className="mb-2 text-center text-sm font-bold text-gold">
               {!result
-                ? "Verificando duração, estrutura e trilha de áudio…"
-                : result.allowShare
+                ? "Convertendo e conferindo o vídeo… " + progress + "%"
+                : !!result.blob
                   ? "Conferência básica de vídeo e áudio aprovada. Confira a reprodução antes de enviar."
-                  : "Não foi possível confirmar vídeo e áudio completos. Salve o arquivo para recuperação; o envio automático está bloqueado."}
-              {result?.observed != null && <> · duração medida: {formatElapsed(result.observed)}</>}
+                  : "Não foi possível preparar uma cópia compatível: " +
+                    result.error +
+                    ". O original permanece salvo para recuperação."}
+              {result?.duration != null && <> · duração medida: {formatElapsed(result.duration)}</>}
               {video.expectedDuration != null && (
                 <> · esperada: {formatElapsed(video.expectedDuration)}</>
               )}
@@ -154,11 +172,6 @@ export function VideoReadySheet({ video, onClose }: Props) {
               playsInline
               className="mx-auto max-h-[52dvh] w-auto rounded-2xl border border-border bg-night"
             />
-          )}
-          {video && !isMp4(video.mimeType) && (
-            <p className="mt-2 text-center text-sm font-bold text-muted-foreground">
-              Este celular só grava em WebM, não em MP4. O WhatsApp pode não aceitar.
-            </p>
           )}
           <p className="mt-2 text-center text-xs text-muted-foreground">
             Quando salvo na nuvem, este vídeo fica disponível por 7 dias. Guarde uma cópia no
@@ -183,7 +196,7 @@ export function VideoReadySheet({ video, onClose }: Props) {
             variant="gold"
             size="xl"
             className="w-full"
-            disabled={!!video?.interrupted || result?.allowShare !== true}
+            disabled={!exportBlob}
             onClick={() => void share()}
           >
             <Share2 /> Mandar no WhatsApp
@@ -192,9 +205,11 @@ export function VideoReadySheet({ video, onClose }: Props) {
             <Button
               variant="soft"
               size="touch"
-              onClick={() => url && video && download(url, video.fileName)}
+              onClick={() =>
+                url && video && download(url, exportBlob ? exportName : video.fileName)
+              }
             >
-              <Download /> {result?.allowShare ? "Salvar no celular" : "Salvar para recuperação"}
+              <Download /> {exportBlob ? "Salvar MP4 no celular" : "Salvar para recuperação"}
             </Button>
             <Button variant="soft" size="touch" onClick={onClose}>
               <X /> Fechar
