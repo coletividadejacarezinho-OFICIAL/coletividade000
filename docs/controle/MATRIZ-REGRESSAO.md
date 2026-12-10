@@ -1,6 +1,6 @@
 # Matriz de regressão e aceite — entrega à Astra
 
-Data 10/12/2026. Candidata de referência 093f83f146df072d2715291497cd461ec81217c7. Controle documental em main; todos os 80 critérios permanecem oficialmente abertos. Estados nesta matriz são triagem do implementador, não aceite: Parcial = existe código/ensaio/inspeção mas falta prova; Pendente = sem validação suficiente; Bloqueado = falta recurso/gate; Condicional = decisão do proprietário necessária. Não há item aprovado nem adiamento autorizado. O aceite original permanece no plano.
+Data 10/12/2026. Candidata de referência 4f9277a6128461dbdf4cb95588f06c261ce13dcd. Controle documental em main; todos os 80 critérios permanecem oficialmente abertos. Estados nesta matriz são triagem do implementador, não aceite: Parcial = existe código/ensaio/inspeção mas falta prova; Pendente = sem validação suficiente; Bloqueado = falta recurso/gate; Condicional = decisão do proprietário necessária. Não há item aprovado nem adiamento autorizado. O aceite original permanece no plano.
 
 - Parcial: 38
 - Pendente: 32

@@ -2,8 +2,8 @@
   "repo": "coletividadejacarezinho-OFICIAL/coletividade000",
   "repoId": 1491315674,
   "original": "1726c73c33ace63a593501547c0dec811513e791",
-  "mainAtVerification": "90b85f695ee9e8cd2508a45e7b73281f01b636ae",
-  "candidate": "093f83f146df072d2715291497cd461ec81217c7",
+  "mainAtVerification": "ebb9a94bb960b1b08f76bb99071d489bd72763b3",
+  "candidate": "4f9277a6128461dbdf4cb95588f06c261ce13dcd",
   "branch": "correcao-urgente-20261210",
   "treesTruncated": false,
   "mainNonDocumentaryChanges": [],
@@ -86,7 +86,7 @@
     {
       "path": "src/test/video-store.test.tsx",
       "old": "8166fcb3256b2c7eed461d198fb6e7058d1c7bfc",
-      "new": "7cc9cd20466f74b81ed7b33117b863221132e40f"
+      "new": "c613044c617b82f2a377754b9ab3ce407d4d8f9a"
     },
     {
       "path": "src/lib/capture-audio-health.ts",
@@ -805,9 +805,26 @@
     }
   ],
   "approved": 0,
-  "fullSuiteExecuted": true,
+  "fullSuiteExecuted": false,
   "fullSuiteApproved": false,
   "ciRun": {
+    "id": 48585719947,
+    "workflowCommit": "b0e2c5dc5de456e5a0e9f7ac5ec4ed5b7a65d5c0",
+    "candidate": "4f9277a6128461dbdf4cb95588f06c261ce13dcd",
+    "status": "in_progress",
+    "conclusion": null,
+    "resultsReviewed": false
+  },
+  "previousCiRun": {
+    "candidate": {
+      "passed": 164,
+      "failed": 1,
+      "types": 0,
+      "lint": 1,
+      "build": 0,
+      "lintErrors": 651,
+      "lintWarnings": 18
+    },
     "id": 48584106264,
     "original": {
       "passed": 141,
@@ -816,15 +833,6 @@
       "lint": 1,
       "build": 0,
       "lintErrors": 312,
-      "lintWarnings": 18
-    },
-    "candidate": {
-      "passed": 164,
-      "failed": 1,
-      "types": 0,
-      "lint": 1,
-      "build": 0,
-      "lintErrors": 651,
       "lintWarnings": 18
     }
   }
