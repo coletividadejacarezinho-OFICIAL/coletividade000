@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { ShareImagesSheet } from "@/components/app/ShareImagesSheet";
 import { reportImage, reportText, transferPlan, type ConferenceReport } from "@/lib/enigma-report";
+import { consultFiscalAi } from "@/lib/enigma-fiscal-ai.functions";
 import { EnigmaConferencePanel } from "@/components/app/EnigmaConferencePanel";
 import { useAccount } from "@/lib/account";
 import { ConfirmButton } from "@/components/app/ConfirmButton";
@@ -68,7 +69,7 @@ function ConferenceForAccount({ onClose, onReport }: { onClose: () => void; onRe
     } catch (e) { toast.error(e instanceof Error?e.message:"Falha na importação."); }
     finally { lock.current = false; }
   };
-  return <EnigmaConferencePanel key={userId} scope={userId} onClose={onClose} onReport={onReport} onTransfer={r=>void transfer(r)} />;
+  return <EnigmaConferencePanel key={userId} scope={userId} onClose={onClose} onReport={onReport} onTransfer={r=>void transfer(r)} consultAi={items=>consultFiscalAi({data:items})} />;
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
