@@ -1,5 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { ParticipantAgenda, loadAgenda } from "@/components/app/ParticipantAgenda";
+import { forgetDeviceAccount } from "@/lib/device-cache";
 import { EnigmaConferencePanel } from "@/components/app/EnigmaConferencePanel";
 afterEach(()=>{cleanup();localStorage.clear();});
 const open=()=>render(<EnigmaConferencePanel scope="teste-ficticio" onClose={()=>{}}/>);
@@ -88,5 +90,38 @@ it("importa agenda VCF local por conta, usa nome na análise real sem IA e não 
   expect(screen.queryByText("Número final 0001 — Classificados")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button",{name:"Remover agenda"}));
   expect(localStorage.getItem("roleta-coletividade:ep-c-contacts:teste-ficticio")).toBeNull();
+ }finally{confirm.mockRestore();}
+});
+
+it("agenda de Ajustes preserva contatos antigos, substitui sem duplicar, registra data e fica disponível na conferência",async()=>{
+ const key="roleta-coletividade:ep-c-contacts:teste-ficticio";
+ localStorage.setItem(key,JSON.stringify({"phone:5543900000001":"Nome anterior"}));
+ const confirm=vi.spyOn(window,"confirm").mockReturnValue(true);
+ const file=(name:string,tel:string)=>{const f=new File([""],"contatos.vcf");Object.defineProperty(f,"text",{value:async()=>["BEGIN:VCARD","VERSION:3.0","FN:"+name,"TEL:"+tel,"END:VCARD"].join("\n")});return f;};
+ try{
+  const settings=render(<ParticipantAgenda scope="teste-ficticio"/>);
+  expect(screen.getByText(/Data não registrada/)).toBeInTheDocument();
+  expect(screen.getByRole("button",{name:"Atualizar agenda de participantes"})).toBeEnabled();
+  await act(async()=>{fireEvent.change(screen.getByLabelText("Arquivo VCF de contatos"),{target:{files:[file("Nome atualizado","+5543900000002")]}});});
+  expect(loadAgenda("teste-ficticio").names).toEqual({"phone:5543900000002":"Nome atualizado"});
+  expect(loadAgenda("teste-ficticio").updatedAt).not.toBeNull();
+  expect(loadAgenda("outra-conta").names).toEqual({});
+  expect(screen.queryByText(/Data não registrada/)).not.toBeInTheDocument();
+  confirm.mockReturnValue(false);
+  await act(async()=>{fireEvent.change(screen.getByLabelText("Arquivo VCF de contatos"),{target:{files:[file("Não salvar","+5543900000003")]}});});
+  expect(loadAgenda("teste-ficticio").names).toEqual({"phone:5543900000002":"Nome atualizado"});
+  settings.unmount();open();expect(screen.getByText("Agenda de participantes (1 números)")).toBeInTheDocument();
+  forgetDeviceAccount("teste-ficticio");expect(localStorage.getItem(key)).toBeNull();
+ }finally{confirm.mockRestore();}
+});
+it("arquivo lido após desmontar não grava agenda",async()=>{
+ const confirm=vi.spyOn(window,"confirm").mockReturnValue(true);
+ let finish!:(s:string)=>void;
+ try{
+  const view=render(<ParticipantAgenda scope="teste-ficticio"/>);
+  const f=new File([""],"contatos.vcf");Object.defineProperty(f,"text",{value:()=>new Promise<string>(resolve=>{finish=resolve;})});
+  fireEvent.change(screen.getByLabelText("Arquivo VCF de contatos"),{target:{files:[f]}});view.unmount();
+  await act(async()=>{finish("BEGIN:VCARD\nFN:Pessoa Fictícia\nTEL:+5543900000002\nEND:VCARD");});
+  expect(loadAgenda("teste-ficticio").names).toEqual({});expect(confirm).not.toHaveBeenCalled();
  }finally{confirm.mockRestore();}
 });
