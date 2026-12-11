@@ -92,11 +92,19 @@ function NomesPage() {
   const [pasteText, setPasteText] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
   const [conferenceOpen, setConferenceOpen] = useState(false);
-  const openedShare=useRef(false);
+  const openedShare=useRef("");
   useEffect(()=>{
-    if(!openedShare.current&&!spinning&&!recording&&(sharedToken(window.location.hash)||window.location.hash==="#wa-share-error")){
-      openedShare.current=true;setConferenceOpen(true);
-    }
+    const openShare=()=>{
+      const hash=window.location.hash;
+      if(!sharedToken(hash)&&hash!=="#wa-share-error"){openedShare.current="";return;}
+      if(openedShare.current!==hash&&!spinning&&!recording){
+        openedShare.current=hash;setConferenceOpen(true);
+      }
+    };
+    openShare();
+    window.addEventListener("hashchange",openShare);
+    window.addEventListener("pageshow",openShare);
+    return ()=>{window.removeEventListener("hashchange",openShare);window.removeEventListener("pageshow",openShare);};
   },[spinning,recording]);
   const [conferenceReport,setConferenceReport] = useState<ConferenceReport|null>(null);
   const merchant = findMerchant(data, current.merchantId);

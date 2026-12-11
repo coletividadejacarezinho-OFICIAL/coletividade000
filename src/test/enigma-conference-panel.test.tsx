@@ -1,9 +1,11 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { ParticipantAgenda, loadAgenda } from "@/components/app/ParticipantAgenda";
 import { forgetDeviceAccount } from "@/lib/device-cache";
 import { EnigmaConferencePanel } from "@/components/app/EnigmaConferencePanel";
-afterEach(()=>{cleanup();localStorage.clear();});
+import * as directImport from "@/lib/direct-import";
+import { StrictMode } from "react";
+afterEach(()=>{cleanup();localStorage.clear();window.history.replaceState(null,"",window.location.pathname);vi.restoreAllMocks();});
 const open=()=>render(<EnigmaConferencePanel scope="teste-ficticio" onClose={()=>{}}/>);
 const analyze=()=>fireEvent.click(screen.getByRole("button",{name:"Analisar automaticamente"}));
 it("tutorial e exemplo funcionam sem rede ou IA",()=>{
@@ -133,4 +135,56 @@ it("cadastro de administradores persiste por conta e não inclui números no rel
  expect(localStorage.getItem("roleta-coletividade:ep-c-alias:teste-ficticio")).toContain("phone:5543900000012");
  view.unmount();open();
  expect((screen.getByLabelText("Telefones dos administradores, um por linha") as HTMLTextAreaElement).value).toBe("43900000012\n43900000013");
+});
+
+const shareHash="#wa-share=12345678-1234-1234-1234-123456789abc";
+function sharedFixture(name="conversa.txt",value="10/12/2026 19:01 - Pessoa Fictícia: B"){
+  const f=new File([value],name);
+  Object.defineProperty(f,"arrayBuffer",{value:async()=>new TextEncoder().encode(value).buffer});
+  return f;
+}
+it("recebe automaticamente a conversa compartilhada, sem análise ou gravação automática",async()=>{
+  window.history.replaceState(null,"",window.location.pathname+shareHash);
+  const receive=vi.spyOn(directImport,"receiveSharedChat").mockResolvedValue(sharedFixture());
+  const transfer=vi.fn(),consult=vi.fn(async()=>({status:"disabled" as const}));
+  render(<StrictMode><EnigmaConferencePanel scope="teste-ficticio" onClose={()=>{}} onTransfer={transfer} consultAi={consult}/></StrictMode>);
+  expect(await screen.findByText("Arquivo carregado: conversa.txt")).toBeInTheDocument();
+  expect(receive).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("button",{name:"Receber conversa compartilhada"})).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Texto da conversa")).toHaveValue("10/12/2026 19:01 - Pessoa Fictícia: B");
+  expect(screen.getByLabelText("Resposta correta")).toHaveValue("");
+  expect(screen.getByRole("button",{name:"Analisar automaticamente"})).toBeDisabled();
+  expect(window.location.hash).toBe("");
+  expect(transfer).not.toHaveBeenCalled();expect(consult).not.toHaveBeenCalled();
+  expect(localStorage.length).toBe(0);
+});
+it("erro de compartilhamento mantém importação manual utilizável",async()=>{
+  window.history.replaceState(null,"",window.location.pathname+shareHash);
+  vi.spyOn(directImport,"receiveSharedChat").mockRejectedValue(Error("Conversa expirada. Exporte novamente."));
+  open();
+  expect(await screen.findByText("Conversa expirada. Exporte novamente.")).toBeInTheDocument();
+  expect(screen.getByRole("button",{name:"Escolher arquivo do WhatsApp"})).toBeEnabled();
+  expect(screen.getByRole("button",{name:"Analisar automaticamente"})).toBeDisabled();
+});
+it("novo compartilhamento na tela aberta invalida a resposta e o arquivo anteriores",async()=>{
+  const receive=vi.spyOn(directImport,"receiveSharedChat").mockResolvedValue(sharedFixture("novo.txt"));
+  open();
+  fireEvent.click(screen.getByRole("button",{name:"Experimentar com exemplo fictício"}));
+  analyze();
+  await act(async()=>{window.history.replaceState(null,"",window.location.pathname+shareHash);window.dispatchEvent(new Event("hashchange"));});
+  expect(await screen.findByText("Arquivo carregado: novo.txt")).toBeInTheDocument();
+  expect(screen.getByLabelText("Resposta correta")).toHaveValue("");
+  expect(screen.queryByText("3. Conferir resultado")).not.toBeInTheDocument();
+  expect(receive).toHaveBeenCalledTimes(1);
+});
+it("resultado tardio de compartilhamento não aparece após fechar a conferência",async()=>{
+  let resolve!:(file:File)=>void;
+  const receive=vi.spyOn(directImport,"receiveSharedChat").mockImplementation(()=>new Promise<File>(r=>{resolve=r;}));
+  window.history.replaceState(null,"",window.location.pathname+shareHash);
+  const view=open();
+  await waitFor(()=>expect(receive).toHaveBeenCalledTimes(1));
+  view.unmount();
+  await act(async()=>resolve(sharedFixture()));
+  expect(screen.queryByText("Arquivo carregado: conversa.txt")).not.toBeInTheDocument();
+  expect(localStorage.length).toBe(0);
 });

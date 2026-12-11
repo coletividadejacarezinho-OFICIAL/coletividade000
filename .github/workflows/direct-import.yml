@@ -1,7 +1,7 @@
 name: Importacao direta - validacao
 on:
   push:
-    branches: [ep-c-compartilhamento-direto-20261210]
+    branches: [ep-c-compartilhamento-direto-20261210, ep-c-recepcao-automatica-20261210]
 permissions:
   contents: read
 jobs:
