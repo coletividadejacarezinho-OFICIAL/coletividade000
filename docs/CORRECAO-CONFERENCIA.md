@@ -1,0 +1,12 @@
+# Fonte da Verdade — Correção da conferência (11/12/2026)
+Base publicada protegida: 7c6178f49a33feeb741d0ea94170eb5442733903. Branch isolada correcao-conferencia-etapa-1. Não mesclar ou publicar até autorização final e encerramento do sorteio em uso.
+Origem: relatório textual da auditoria independente da Astra, 114 cenários, 21 divergências, nota 54/100. PDF/CSV/ZIP completos não foram anexados a esta conversa; devem ser obtidos para confronto integral na etapa 4.
+## Quatro etapas, escopo fechado
+1. Regras fundamentais: primeira resposta válida dentro do horário, tentativas adicionais apenas informativas, encerramento sem segundos em revisão por padrão, edição comprovada de resposta como infração, exclusão sem prova em pendência/sem resposta verificável, impedir promoção manual de evidência impeditiva. Em implementação.
+2. Identificação e interpretação: limpar configurações da conversa anterior, telefone com/sem +55, caracteres invisíveis, administradores, respostas confundidas com texto ignorado, avisos de sistema. Pendente.
+3. Prova real da IA com conta e orçamento autorizados, sem expor segredos nem contratar serviços. Pendente.
+4. Auditoria independente, regressão completa, confronto dos 114 cenários e autorização de publicação. Pendente.
+## Critérios da etapa 1
+Gabarito B: B→B e B→A = correto; A→B e A→A = errado. Ordem da primeira tentativa reconhecida preservada. Mensagens de edição comprovada de resposta desclassificam independentemente do acerto. Exclusão sem conteúdo não constitui infração comprovada; se coexistir com tentativa, revisão manual. Evidência ambígua mantém pendência; não inventar o conteúdo. Minuto final sem segundos em revisão por padrão; política explícita de inclusão/exclusão ainda disponível. Segundo final exato aceito. Revisão não pode promover atraso comprovado, erro explícito da primeira tentativa ou edição comprovada. Revisões legítimas de ambiguidade exigem motivo e evidência dentro do horário ou no limite sem segundos.
+A categoria histórica repeat é mantida por compatibilidade; tentativas adicionais não são exclusão por si sós. Informar repetição separadamente, sem somar como categoria exclusiva.
+Não alterar roleta, gravação, histórico, agenda VCF, persistência, importação de arquivos, serviço de IA, dependências, produção, dados ou segredos. Corrigir expectativas dos testes que codificavam a regra antiga e adicionar casos adversariais, sem remover cobertura. Sem alegação de aprovação até execução comprovada.
