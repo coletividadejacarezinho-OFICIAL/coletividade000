@@ -8,7 +8,7 @@ export interface ConferenceReport { date:string; start:string; end:string; corre
 // A preliminary report is never represented as the final result.
 export function reportAllowed(result:Result):boolean{
   if(result.issues.length || result.ready !== (result.counts.review===0) || Object.values(result.counts).reduce((a,b)=>a+b,0)!==result.people.length || result.counts.correct>MAX_NAMES)return false;
-  if(result.people.some(p=>isOrganizerName(p.label)||p.evidence.some(e=>isOrganizerName(e.message.author))))return false;
+  if(result.people.some(p=>p.category==="correct"&&(isOrganizerName(p.label)||p.evidence.some(e=>isOrganizerName(e.message.author))||!!promotionEvidenceBlock(p))))return false;
   const keys=new Set(result.people.map(p=>p.key));
   return keys.size===result.people.length && Object.keys(reportLabels).every(k=>result.counts[k as keyof typeof reportLabels]===result.people.filter(p=>p.category===k).length);
 }
