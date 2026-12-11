@@ -2,12 +2,13 @@ import { prepareFiscalBatch, verifiedInterpretations, type FiscalItem } from "@/
 import type { FiscalGatewayResult } from "@/lib/enigma-fiscal-gateway.server";
 import { useEffect, useRef, useState } from "react";
 import { receiveSharedChat, sharedToken } from "@/lib/direct-import";
-import { ParticipantAgenda, loadAgenda } from "@/components/app/ParticipantAgenda";
+import { ParticipantAgenda, loadAgenda, persistParticipantAgenda } from "@/components/app/ParticipantAgenda";
+import { manualEntry, saveManualContact, contactLabelsForAuthors } from "@/lib/participant-agenda-manual";
 import { reportText, reportAllowed, safeTransferAllowed, type ConferenceReport } from "@/lib/enigma-report";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { analyze, parseChat, readChatFile, review, type Rules, type Result, type Category, type Person } from "@/lib/enigma-conference";
+import { analyze, parseChat, readChatFile, review, identity, isOrganizerName, type Rules, type Result, type Category, type Person } from "@/lib/enigma-conference";
 
 const labels: Record<Category,string> = {correct:"Classificados",wrong:"Resposta errada",repeat:"Responderam mais de uma vez",violation:"Exclusão ou edição confirmada",unverifiable:"Sem resposta verificável",outside:"Fora do horário",review:"Para conferir"};
 const categories = Object.keys(labels) as Category[];
@@ -31,7 +32,7 @@ function loadAliases(scope:string):AliasMap {
   }catch{return {};}
 }
 function storeAliases(scope:string,aliases:AliasMap){try{localStorage.setItem(aliasKey(scope),JSON.stringify(aliases));return true;}catch{return false;}}
-function PersonReview({person,onReview,onAlias}:{person:Person;onReview:(category:Exclude<Category,"review">,reason:string)=>void;onAlias:(key:string,name:string)=>void}){
+function PersonReview({person,onReview,onAlias,onAgenda}:{person:Person;onReview:(category:Exclude<Category,"review">,reason:string)=>void;onAlias:(key:string,name:string)=>void;onAgenda:(person:Person,name:string)=>void}){
   const [choice,setChoice]=useState<Exclude<Category,"review">>("wrong");
   const [reason,setReason]=useState("");
   const [name,setName]=useState("");
@@ -50,6 +51,11 @@ function PersonReview({person,onReview,onAlias}:{person:Person;onReview:(categor
       {person.key.startsWith("phone:")||person.key.startsWith("name:")?<div className="space-y-2">
         <label className="block text-sm">Nome confirmado para este identificador</label>
         <Input aria-label={"Nome confirmado de "+person.label} value={name} onChange={e=>setName(e.target.value)} maxLength={120}/>
+        {person.key.startsWith("phone:")&&<>
+          <p className="text-xs text-muted-foreground">Telefone do remetente: {person.evidence[0]?.message.author}. Confira o nome antes de salvar.</p>
+          <Button variant="gold" size="touch" disabled={!name.trim()} onClick={()=>onAgenda(person,name.trim())}>Salvar contato na agenda</Button>
+          <p className="text-xs">Use a agenda para cadastrar ou corrigir este número. A identificação antiga abaixo é destinada a vincular origens da mesma pessoa.</p>
+        </>}
         <Button variant="soft" size="touch" disabled={!name.trim()} onClick={()=>onAlias(person.key,name.trim())}>Salvar identificação neste aparelho</Button>
       </div>:null}
     </div>
@@ -126,7 +132,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
   const run=async()=>{
     const id=++generation.current;
     const chat=parseChat(raw);
-    const rules:Rules={date,start,end,correct,alternatives:split(alternatives),acceptedAliases:split(accepted),endMinute,contextMinutes:context,ambiguousAuthors:split(ambiguous),confirmedAliases:aliases,contactNames:isDemo?{}:contacts};
+    const rules:Rules={date,start,end,correct,alternatives:split(alternatives),acceptedAliases:split(accepted),endMinute,contextMinutes:context,ambiguousAuthors:split(ambiguous),confirmedAliases:aliases,contactNames:isDemo?{}:contactLabelsForAuthors(contacts,chat.messages.map(m=>m.author))};
     const local=analyze(chat,rules);
     setResult(local);setFilter("review");setLimit(30);setAiStatus("");
     if(!aiAllowed||!consultAi||local.issues.length||isDemo)return;
@@ -150,6 +156,25 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
     const next={...aliases,[key]:name};
     setAliases(next);invalidate();
     setError(storeAliases(scope,next)?"Identificação salva. Analise novamente.":"Identificação disponível apenas nesta sessão.");
+  };
+  const saveAgendaIdentity=(person:Person,name:string)=>{
+    if(busy||!result?.people.some(p=>p===person)||!person.key.startsWith("phone:"))return;
+    if(isDemo){setError("Exemplo fictício: use um TXT real para salvar contatos.");return;}
+    try{
+      const author=person.evidence[0]?.message.author;
+      if(!author||identity(author).key!==person.key)throw Error("Não foi possível confirmar o telefone do remetente.");
+      const entry=manualEntry(name,author);
+      if(isOrganizerName(entry.name))throw Error("Use o cadastro de administradores para identificar a organização.");
+      const latest=loadAgenda(scope).names;
+      const previous=latest[entry.key];
+      if(person.key!==entry.key && Object.prototype.hasOwnProperty.call(latest,person.key))
+        throw Error("Há um cadastro anterior com outro formato de telefone. Confira em Ajustes antes de salvar.");
+      if(previous && previous!==entry.name && !window.confirm("Alterar o nome deste telefone de "+previous+" para "+entry.name+"?"))return;
+      const next=saveManualContact(latest,entry,previous?{key:entry.key,name:previous}:undefined);
+      persistParticipantAgenda(scope,next);
+      setContacts(next);invalidate();
+      setError("Contato salvo na agenda. Analise novamente para conferir a identificação.");
+    }catch(err){setError(err instanceof Error?err.message:"Não foi possível salvar o contato na agenda.");}
   };
   const saveAdmins=()=>{
     const values=split(adminPhones);
@@ -232,7 +257,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
       {result.issues.map(i=><p key={i} role="alert" className="text-sm text-gold">{i}</p>)}
       <details className="space-y-2"><summary className="cursor-pointer font-bold">Ver participantes e evidências</summary>
       <label className="block text-sm">Exibir<select className={selectClass} value={filter} onChange={e=>{setFilter(e.target.value as Category|"all");setLimit(30);}}><option value="all">Todos</option>{categories.map(c=><option key={c} value={c}>{labels[c]}</option>)}</select></label>
-      {shown.slice(0,limit).map(p=><PersonReview key={p.key} person={p} onReview={(c,r)=>{if(!busy)setResult(prev=>prev?review(prev,p.key,c,r):prev);}} onAlias={(k,n)=>{if(!busy)setAlias(k,n);}}/>)}
+      {shown.slice(0,limit).map(p=><PersonReview key={p.key} person={p} onReview={(c,r)=>{if(!busy)setResult(prev=>prev?review(prev,p.key,c,r):prev);}} onAlias={(k,n)=>{if(!busy)setAlias(k,n);}} onAgenda={saveAgendaIdentity}/>)}
       {shown.length>limit&&<Button variant="soft" onClick={()=>setLimit(x=>x+30)}>Mostrar mais</Button>}
       </details>
       <p className="text-sm">{result.ready?"Revisão local pronta. Confira antes de compartilhar ou importar.":"Resultado preliminar — revise as pendências. Somente classificados seguros podem ser transferidos."}</p>
