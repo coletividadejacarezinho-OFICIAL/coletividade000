@@ -1,6 +1,7 @@
 import { describe,it,expect } from "vitest";
-import { analyze,parseChat,type Rules } from "./enigma-conference";
+import { analyze,parseChat,review,type Rules } from "./enigma-conference";
 import { safeExcerpt,prepareFiscalBatch,validateFiscalBatch,validateFiscalSuggestions,compareFiscalSuggestions,corroboratedAnswer,verifiedInterpretations,type FiscalItem } from "./enigma-fiscal-ai";
+import { transferPlan } from "./enigma-report";
 const rules:Rules={date:"2026-12-10",start:"19:00",end:"19:30",correct:"B"};
 const items:FiscalItem[]=[{id:"E1",excerpt:"acho que e b"},{id:"E2",excerpt:"b ou c"}];
 const valid=[{id:"E1",kind:"answer",quote:"acho que e b",answer:"b"},{id:"E2",kind:"uncertain",quote:"b ou c",answer:null}];
@@ -61,3 +62,39 @@ it("transporte desligado não faz requisição; duas verificações divergentes 
 });
 
 it("diagnóstico de falha não contém corpo, chave ou histórico",async()=>{const {fiscalGateway}=await import("./enigma-fiscal-gateway.server");const config={enabled:true,budgetConfirmed:true,key:"ficticia"};for(const status of [400,401,402,403,404,429,500]){const transport:typeof fetch=async()=>new Response("conteudo privado ficticio",{status});expect(await fiscalGateway(items,config,transport)).toEqual({status:"unavailable",diagnostic:"GW-"+status});}const transport:typeof fetch=async()=>{throw new Error("segredo ficticio");};expect(await fiscalGateway(items,config,transport)).toEqual({status:"unavailable",diagnostic:"GW-TRANSPORT"});});
+
+describe("Contraprova de integração do fiscal após correções de elegibilidade",()=>{
+ const line=(time:string,name:string,text:string)=>"10/12/2026 "+time+" - "+name+": "+text;
+ const chat=(rows:string[])=>parseChat([line("18:59","Organização","Boa noite"),...rows,line("19:40","Organização","Obrigado")].join("\n"));
+ const simulate=(c:ReturnType<typeof chat>,opts:Rules=rules)=>{
+  const local=analyze(c,opts),batch=prepareFiscalBatch(local);
+  const suggestions=batch.items.map(i=>({id:i.id,kind:"answer",quote:i.excerpt,answer:"b"}));
+  return {local,batch,result:analyze(c,{...opts,verifiedAnswers:verifiedInterpretations(local,batch.items,suggestions)})};
+ };
+ it("IA corroborando acerto posterior não substitui primeiro erro",()=>{
+  const {result,batch}=simulate(chat([line("19:01","Lua","A"),line("19:02","Lua","acho que e b"),line("19:03","Sol","B")]));
+  expect(batch.items).toHaveLength(1);
+  expect(result.people.find(p=>p.label==="Lua")?.category).toBe("wrong");
+  expect(transferPlan({names:[]},result).names).toEqual(["Sol"]);
+ });
+ it("IA não resolve horário impreciso nem libera segunda tentativa no limite",()=>{
+  const {result,batch}=simulate(chat([line("19:30","Lua","A"),line("19:30","Lua","acho que e b")]));
+  expect(batch.items).toHaveLength(0);
+  expect(result.counts.review).toBe(1);
+  expect(()=>review(result,result.people[0]!.key,"correct","Confirmação fictícia")).toThrow();
+  expect(()=>transferPlan({names:[]},result)).toThrow();
+ });
+ it("IA não resolve conflito de identidade nem libera administrador não confirmado",()=>{
+  const {result,batch}=simulate(chat([line("19:01","43 90000-0001","acho que e b"),line("19:02","Sol","B")]),{...rules,confirmedAliases:{"phone:43900000001":"Administrador da Coletividade","phone:5543900000001":"Participante"}});
+  expect(batch.items).toHaveLength(1);
+  const p=result.people.find(p=>p.phone)!;
+  expect(p.category).toBe("review");
+  expect(()=>review(result,p.key,"correct","Sem resolver identidade")).toThrow();
+  expect(()=>transferPlan({names:[]},result)).toThrow();
+ });
+ it("palpites textuais livres não são enviados como se o fiscal fosse interpretador semântico geral",()=>{
+  const {local,batch}=simulate(chat([line("19:01","Lua","pernas e letras")]),{...rules,correct:"letras e pernas"});
+  expect(local.counts.review).toBe(1);
+  expect(batch.items).toHaveLength(0);
+ });
+});
