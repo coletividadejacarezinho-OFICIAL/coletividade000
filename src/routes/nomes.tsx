@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ClipboardPaste, Pencil, Search, X } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { sharedToken } from "@/lib/direct-import";
 import { toast } from "sonner";
 
 import { ShareImagesSheet } from "@/components/app/ShareImagesSheet";
@@ -91,6 +92,12 @@ function NomesPage() {
   const [pasteText, setPasteText] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
   const [conferenceOpen, setConferenceOpen] = useState(false);
+  const openedShare=useRef(false);
+  useEffect(()=>{
+    if(!openedShare.current&&!spinning&&!recording&&(sharedToken(window.location.hash)||window.location.hash==="#wa-share-error")){
+      openedShare.current=true;setConferenceOpen(true);
+    }
+  },[spinning,recording]);
   const [conferenceReport,setConferenceReport] = useState<ConferenceReport|null>(null);
   const merchant = findMerchant(data, current.merchantId);
   const listInfo = useMemo(

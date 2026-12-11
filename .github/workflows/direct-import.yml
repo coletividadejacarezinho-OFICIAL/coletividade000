@@ -1,0 +1,34 @@
+name: Importacao direta - validacao
+on:
+  push:
+    branches: [ep-c-compartilhamento-direto-20261210]
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.repository == 'coletividadejacarezinho-OFICIAL/coletividade000'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run test
+      - run: bunx tsc --noEmit
+      - name: Verify share receiver behavior
+        run: node --test scripts/share-worker.test.mjs
+      - run: bun run build
+      - run: node --check public/whatsapp-share-worker.js
+      - name: Verify actual deployment assets
+        run: |
+          set -euxo pipefail
+          for root in dist/client .output/public; do
+            test -f "$root/whatsapp-share-worker.js"
+            cmp public/whatsapp-share-worker.js "$root/whatsapp-share-worker.js"
+            grep -q 'whatsapp-share-worker.js' "$root/sw.js"
+            grep -q 'receber-whatsapp' "$root/manifest.webmanifest"
+            node --check "$root/sw.js"
+            find "$root" -maxdepth 1 -name 'workbox-*.js' | grep -q .
+          done

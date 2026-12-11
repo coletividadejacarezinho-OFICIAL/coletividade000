@@ -1,6 +1,7 @@
 import { prepareFiscalBatch, verifiedInterpretations, type FiscalItem } from "@/lib/enigma-fiscal-ai";
 import type { FiscalGatewayResult } from "@/lib/enigma-fiscal-gateway.server";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { receiveSharedChat, sharedToken } from "@/lib/direct-import";
 import { ParticipantAgenda, loadAgenda } from "@/components/app/ParticipantAgenda";
 import { reportText, reportAllowed, safeTransferAllowed, type ConferenceReport } from "@/lib/enigma-report";
 import { Button } from "@/components/ui/button";
@@ -80,7 +81,21 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
   const generation=useRef(0);
   const loadId=useRef(0);
   const fileInput=useRef<HTMLInputElement>(null);
+  const [shareHash,setShareHash]=useState("");
+  useEffect(()=>{setShareHash(window.location.hash);return ()=>{loadId.current++;};},[]);
+  const token=sharedToken(shareHash);
   const invalidate=()=>{generation.current++;setAiBusy(false);setResult(null);setError("");setAiStatus("");};
+  const importShared=async()=>{
+    if(!token||busy)return;
+    const id=++loadId.current;setBusy(true);invalidate();
+    try{
+      const file=await receiveSharedChat(token);
+      const text=await readChatFile(file);
+      if(id!==loadId.current)return;
+      setRaw(text);setFileName(file.name);setIsDemo(false);setShareHash("");
+    }catch(err){if(id===loadId.current)setError(err instanceof Error?err.message:"Não foi possível receber a conversa.");}
+    finally{if(id===loadId.current)setBusy(false);}
+  };
   const changeRaw=(value:string)=>{setIsDemo(false);loadId.current++;setBusy(false);setRaw(value);invalidate();};
   const run=async()=>{
     const id=++generation.current;
@@ -126,15 +141,18 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
       <summary className="cursor-pointer font-bold text-gold">Como usar — passo a passo</summary>
       <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm">
         <li>Após encerrar o enigma, abra o grupo no WhatsApp. Toque em ⋮, Mais, Exportar conversa, Sem mídia.</li>
-        <li>Salve o TXT ou ZIP no celular e selecione abaixo. Não precisa descompactar. Se preferir, cole o texto. A exportação pode incluir outros dias.</li>
+        <li>Escolha Roleta Coletividade no menu de compartilhamento, se disponível. Caso contrário, salve o TXT ou ZIP e selecione abaixo. Não precisa descompactar. Se preferir, cole o texto. A exportação pode incluir outros dias.</li>
         <li>Informe a resposta correta. A data de hoje e o horário 19h–19h30 já vêm preenchidos; ajuste apenas se a rodada for diferente.</li>
         <li>Toque em Analisar automaticamente. O sistema confere as regras objetivas. Somente casos sem prova suficiente exigem intervenção.</li>
         <li>Mensagens apagadas ou editadas sem vestígio não são detectáveis. Confira diretamente no grupo.</li>
       </ol>
-      <p className="mt-2 text-xs">O TXT fica em memória, não vai à nuvem. Fechar a tela descarta a análise. Somente identificações confirmadas podem ficar neste aparelho, até sair da conta.</p>
+      <p className="mt-2 text-xs">A conversa fica em memória, não vai à nuvem. O compartilhamento direto expira após 90 segundos. Fechar a tela descarta a análise. Somente identificações confirmadas podem ficar neste aparelho, até sair da conta.</p>
     </details>
     <div className="space-y-2 rounded-2xl border border-border p-3">
       <h3 className="font-bold text-gold">1. Importar conversa (TXT ou ZIP)</h3>
+      {token&&<Button variant="gold" size="touch" className="w-full" disabled={busy} onClick={()=>void importShared()}>Receber conversa compartilhada</Button>}
+      {shareHash==="#wa-share-error"&&<p role="status">Arquivo compartilhado inválido. Exporte sem mídia ou use a importação manual.</p>}
+      <p className="text-sm">WhatsApp → Exportar conversa → Sem mídia → Roleta Coletividade (app instalado).</p>
         <input ref={fileInput} className="hidden" type="file" accept=".txt,.zip,text/plain,application/zip,application/x-zip-compressed" aria-label="Arquivo TXT ou ZIP do WhatsApp" onChange={async e=>{
           const file=e.target.files?.[0];e.target.value="";if(!file)return;
           const id=++loadId.current;setBusy(true);setIsDemo(false);invalidate();setRaw("");setFileName("");

@@ -9,6 +9,36 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { VitePWA } from "vite-plugin-pwa";
+import { copyFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import type { Plugin } from "vite";
+
+// Nitro/Vite 8 stages public files separately from the configured Workbox output.
+// Keep the generated worker and its imported scripts together in both deployment layouts.
+function stageShareWorker(): Plugin {
+  return {
+    name: "coletividade-stage-share-worker",
+    apply: "build",
+    closeBundle: {
+      order: "post",
+      sequential: true,
+      handler() {
+        const workerDir = "dist/client";
+        const publicDir = ".output/public";
+        mkdirSync(workerDir, { recursive: true });
+        for (const asset of ["whatsapp-share-worker.js", "manifest.webmanifest"]) {
+          copyFileSync(join("public", asset), join(workerDir, asset));
+          if (existsSync(publicDir)) copyFileSync(join("public", asset), join(publicDir, asset));
+        }
+        if (existsSync(publicDir) && existsSync(join(workerDir, "sw.js"))) {
+          for (const asset of readdirSync(workerDir).filter(name => name === "sw.js" || /^workbox-.*\\.js$/.test(name))) {
+            copyFileSync(join(workerDir, asset), join(publicDir, asset));
+          }
+        }
+      },
+    },
+  };
+}
 
 // Changes every build so the cached start page ("/") refreshes after each publish.
 const BUILD_ID = new Date().toISOString();
@@ -39,6 +69,8 @@ export default defineConfig({
         navigateFallback: null,
         additionalManifestEntries: [{ url: "/", revision: BUILD_ID }],
         cleanupOutdatedCaches: true,
+        // Receive shared files locally before any server request.
+        importScripts: ["/whatsapp-share-worker.js"],
         clientsClaim: false,
         skipWaiting: false,
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
@@ -70,5 +102,6 @@ export default defineConfig({
         ],
       },
     }),
+    stageShareWorker(),
   ],
 });

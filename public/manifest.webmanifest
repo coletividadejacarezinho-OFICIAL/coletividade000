@@ -8,11 +8,17 @@
   "start_url": "/",
   "scope": "/",
   "display": "fullscreen",
-  "display_override": ["fullscreen", "standalone"],
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
   "orientation": "portrait",
   "background_color": "#1a1033",
   "theme_color": "#1a1033",
-  "categories": ["entertainment", "utilities"],
+  "categories": [
+    "entertainment",
+    "utilities"
+  ],
   "prefer_related_applications": false,
   "icons": [
     {
@@ -39,5 +45,24 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "share_target": {
+    "action": "/receber-whatsapp",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "conversation",
+          "accept": [
+            ".txt",
+            ".zip",
+            "text/plain",
+            "application/zip",
+            "application/x-zip-compressed"
+          ]
+        }
+      ]
+    }
+  }
 }
