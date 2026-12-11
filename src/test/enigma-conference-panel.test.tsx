@@ -31,7 +31,7 @@ it("nome de telefone só fica armazenado após confirmação e sem histórico",(
   open();fireEvent.click(screen.getByRole("button",{name:"Experimentar com exemplo fictício"}));
   const raw=screen.getByLabelText("Texto da conversa") as HTMLTextAreaElement; const fixture=raw.value;
   fireEvent.click(screen.getByRole("button",{name:"Limpar exemplo e usar conversa real"}));
-  fireEvent.change(raw,{target:{value:fixture}});analyze();
+  fireEvent.change(raw,{target:{value:fixture}});fireEvent.change(screen.getByLabelText("Resposta correta"),{target:{value:"B"}});analyze();
   fireEvent.click(screen.getByRole("button",{name:"3 Classificados"}));
   const row=screen.getByText("Número final 0001 — Classificados").closest("details")!;
   fireEvent.change(within(row).getByLabelText("Nome confirmado de Número final 0001"),{target:{value:"Pessoa Fictícia"}});
@@ -51,7 +51,7 @@ it("consulta antiga não sobrescreve a nova análise nem libera seu bloqueio",as
  const raw=screen.getByLabelText("Texto da conversa") as HTMLTextAreaElement;
  const fixture=raw.value;
  fireEvent.click(screen.getByRole("button",{name:"Limpar exemplo e usar conversa real"}));
- fireEvent.change(raw,{target:{value:fixture}});
+ fireEvent.change(raw,{target:{value:fixture}});fireEvent.change(screen.getByLabelText("Resposta correta"),{target:{value:"B"}});
  fireEvent.click(screen.getByRole("checkbox"));
  analyze();
  expect(consult).toHaveBeenCalledTimes(1);
@@ -86,7 +86,7 @@ it("importa agenda VCF local por conta, usa nome na análise real sem IA e não 
   view.unmount();open();
   fireEvent.click(screen.getByRole("button",{name:"Experimentar com exemplo fictício"}));
   const raw=screen.getByLabelText("Texto da conversa") as HTMLTextAreaElement;const fixture=raw.value;
-  fireEvent.click(screen.getByRole("button",{name:"Limpar exemplo e usar conversa real"}));fireEvent.change(raw,{target:{value:fixture}});
+  fireEvent.click(screen.getByRole("button",{name:"Limpar exemplo e usar conversa real"}));fireEvent.change(raw,{target:{value:fixture}});fireEvent.change(screen.getByLabelText("Resposta correta"),{target:{value:"B"}});
   analyze();fireEvent.click(screen.getByRole("button",{name:"3 Classificados"}));
   expect(screen.getByText("Pessoa da Agenda — Classificados")).toBeInTheDocument();
   expect(screen.queryByText("Número final 0001 — Classificados")).not.toBeInTheDocument();
