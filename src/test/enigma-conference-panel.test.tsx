@@ -210,3 +210,23 @@ it("trocar arquivo limpa gabarito e opções da rodada anterior, preserva admini
  expect(loadAgenda(scope).names).toEqual({"phone:5543900000001":"Pessoa"});
  expect(screen.getByLabelText("Telefones dos administradores, um por linha")).toHaveValue("43900000012");
 });
+
+it("revisão exige seleção explícita do limite e atualiza filtro, resumo e transferência",()=>{
+ const transfer=vi.fn();
+ render(<EnigmaConferencePanel scope="teste-ficticio" onClose={()=>{}} onTransfer={transfer}/>);
+ fireEvent.change(screen.getByLabelText("Texto da conversa"),{target:{value:"10/12/2026 18:59 - Organização: Boa noite\n10/12/2026 19:29 - Lua: B\n10/12/2026 19:30 - Lua: B\n10/12/2026 19:40 - Organização: Obrigado"}});
+ fireEvent.change(screen.getByLabelText("Data",{exact:true}),{target:{value:"2026-12-10"}});
+ fireEvent.change(screen.getByLabelText("Resposta correta"),{target:{value:"B"}});
+ analyze();
+ const row=screen.getByText("Lua — Para conferir").closest("details")!;
+ fireEvent.change(within(row).getByLabelText("Decisão manual"),{target:{value:"correct"}});
+ fireEvent.change(within(row).getByLabelText("Motivo de Lua"),{target:{value:"Conferido no WhatsApp"}});
+ expect(within(row).getByRole("button",{name:"Registrar decisão"})).toBeDisabled();
+ fireEvent.change(within(row).getByLabelText(/Mensagens confirmadas no minuto final/),{target:{value:"1"}});
+ fireEvent.click(within(row).getByRole("button",{name:"Registrar decisão"}));
+ fireEvent.click(screen.getByRole("button",{name:"1 Repetiram (informativo)"}));
+ expect(screen.getByText("Lua — Classificados")).toBeInTheDocument();
+ fireEvent.click(screen.getByRole("button",{name:"Importar classificados e abrir resumo"}));
+ expect(transfer).toHaveBeenCalledTimes(1);
+ expect(transfer.mock.calls[0]?.[0].result.people[0].boundaryAdmission).toHaveLength(1);
+});
