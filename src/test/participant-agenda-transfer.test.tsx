@@ -26,7 +26,7 @@ it("mescla sem apagar, só altera conflitos escolhidos e é idempotente",()=>{
 });
 it("não excede o limite nem grava resultado parcial",()=>{
  const full=Object.fromEntries(Array.from({length:5000},(_,i)=>["phone:5543900"+String(i).padStart(6,"0"),"Pessoa "+i]));
- expect(()=>planAgendaImport(full,{[a]:"Ana"})).toThrow(/5.000/);
+ expect(()=>planAgendaImport(full,{"phone:5511900000001":"Ana"})).toThrow(/5.000/);
  expect(Object.keys(full)).toHaveLength(5000);
 });
 it("exporta VCF 3.0 reimportável sem perda, com acentos, vírgulas, ponto e vírgula e linhas UTF-8 longas",()=>{
