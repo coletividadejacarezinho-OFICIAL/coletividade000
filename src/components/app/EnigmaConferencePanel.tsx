@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { receiveSharedChat, sharedToken } from "@/lib/direct-import";
 import { ParticipantAgenda, loadAgenda, readAgendaForWrite, persistParticipantAgenda } from "@/components/app/ParticipantAgenda";
 import { manualEntry, saveManualContact } from "@/lib/participant-agenda-manual";
-import { reportText, reportAllowed, safeTransferAllowed, repeatedParticipants, type ConferenceReport } from "@/lib/enigma-report";
+import { reportText, reportAllowed, safeTransferAllowed, repeatedParticipants, hasConfirmedRepetition, possibleRepeatedParticipants, type ConferenceReport } from "@/lib/enigma-report";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { analyze, parseChat, readChatFile, review, identity, isOrganizerName, type Rules, type Result, type Category, type Person } from "@/lib/enigma-conference";
+import { analyze, parseChat, readChatFile, review, identity, isOrganizerName, boundaryMessages, type Rules, type Result, type Category, type Person } from "@/lib/enigma-conference";
 
 const labels: Record<Category,string> = {correct:"Classificados",wrong:"Resposta errada",repeat:"Repetiram (informativo)",violation:"Exclusão ou edição confirmada",unverifiable:"Sem resposta verificável",outside:"Fora do horário",review:"Para conferir"};
 const categories = Object.keys(labels) as Category[];
@@ -32,22 +32,26 @@ function loadAliases(scope:string):AliasMap {
   }catch{return {};}
 }
 function storeAliases(scope:string,aliases:AliasMap){try{localStorage.setItem(aliasKey(scope),JSON.stringify(aliases));return true;}catch{return false;}}
-function PersonReview({person,onReview,onAlias,onAgenda}:{person:Person;onReview:(category:Exclude<Category,"review">,reason:string)=>void;onAlias:(key:string,name:string)=>void;onAgenda:(person:Person,name:string)=>void}){
+function PersonReview({person,onReview,onAlias,onAgenda}:{person:Person;onReview:(category:Exclude<Category,"review">,reason:string,admittedBoundaryCount?:number)=>void;onAlias:(key:string,name:string)=>void;onAgenda:(person:Person,name:string)=>void}){
   const [choice,setChoice]=useState<Exclude<Category,"review">>("wrong");
   const [reason,setReason]=useState("");
   const [name,setName]=useState("");
+  const boundary=boundaryMessages(person);
+  const [admission,setAdmission]=useState(person.boundaryAdmission===undefined?"":String(person.boundaryAdmission.length));
   return <details className="rounded-xl border border-border p-3">
     <summary className="cursor-pointer font-bold break-words">{person.label} — {labels[person.category]}</summary>
     <p className="mt-2 text-sm">{person.reason}</p>
     {person.evidence.map(e=><div key={e.message.id} className="mt-1 break-words text-sm text-muted-foreground">{e.message.time} · {e.timing==="outside"?"Fora do horário · ":e.timing==="boundary"?"Limite do horário · ":""}{e.message.text || "[Mensagem sem conteúdo no TXT]"}</div>)}
     <div className="mt-3 space-y-2">
+      {person.promotionBlocked&&<p className="text-xs text-gold">{person.promotionBlocked}</p>}
+      {boundary.length>0&&<label className="block text-sm">Mensagens confirmadas no minuto final — {person.label}<select className={selectClass} value={admission} onChange={e=>setAdmission(e.target.value)}><option value="">Confira a ordem no WhatsApp</option><option value="0">Nenhuma dentro do horário</option>{boundary.map((e,i)=><option key={e.message.id} value={String(i+1)}>{i+1===boundary.length?"Todas dentro do horário": "Somente as primeiras "+(i+1)} · até linha {e.message.id} · {e.message.text.slice(0,50)}</option>)}</select><span className="block text-xs">Confirme somente as mensagens anteriores ao encerramento, na ordem original. Não é possível pular uma tentativa.</span></label>}
       <label className="block text-sm">Decisão manual
         <select className={selectClass} value={choice} onChange={e=>setChoice(e.target.value as Exclude<Category,"review">)}>
           {categories.filter(c=>c!=="review"&&c!=="repeat"&&!(c==="correct"&&person.promotionBlocked)).map(c=><option key={c} value={c}>{labels[c]}</option>)}
         </select>
       </label>
       <Input aria-label={"Motivo de "+person.label} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Motivo observado no WhatsApp"/>
-      <Button variant="soft" size="touch" disabled={!reason.trim()} onClick={()=>{onReview(choice,reason);setReason("");}}>Registrar decisão</Button>
+      <Button variant="soft" size="touch" disabled={!reason.trim()||(boundary.length>0&&admission==="")} onClick={()=>{onReview(choice,reason,boundary.length?Number(admission):undefined);setReason("");}}>Registrar decisão</Button>
       {person.key.startsWith("phone:")||person.key.startsWith("name:")?<div className="space-y-2">
         <label className="block text-sm">Nome confirmado para este identificador</label>
         <Input aria-label={"Nome confirmado de "+person.label} value={name} onChange={e=>setName(e.target.value)} maxLength={120}/>
@@ -188,7 +192,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
     setError(storeAliases(scope,next)?"Administradores salvos neste aparelho. Analise novamente.":"Administradores disponíveis somente nesta sessão.");
   };
   const report=result && reportAllowed(result) && !busy ? {date,start,end,correct,result}:null;
-  const shown=result?.people.filter(p=>filter==="all"||(filter==="repeat"?p.evidence.filter(e=>e.timing==="inside"&&(e.kind==="correct"||e.kind==="wrong")).length>1:p.category===filter))??[];
+  const shown=result?.people.filter(p=>filter==="all"||(filter==="repeat"?hasConfirmedRepetition(p):p.category===filter))??[];
   return <section className="space-y-4 pb-4" aria-label="Conferência inteligente">
     <details className="rounded-2xl border border-border p-3">
       <summary className="cursor-pointer font-bold text-gold">Como usar — passo a passo</summary>
@@ -255,15 +259,15 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
       <div className="grid grid-cols-2 gap-2">
         {categories.map(c=><button key={c} type="button" className="rounded-xl border border-border p-2 text-left" onClick={()=>{setFilter(c);setLimit(30);}} aria-pressed={filter===c}><strong className="block text-2xl text-gold">{c==="repeat"?repeatedParticipants(result):result.counts[c]}</strong><span className="text-xs">{labels[c]}</span></button>)}
       </div>
-      <p className="text-xs">Vale a primeira resposta válida no horário. Identificadores com tentativas adicionais: {repeatedParticipants(result)} (informativo; não se soma ao total e não desclassifica automaticamente).</p>
+      <p className="text-xs">Vale a primeira resposta válida no horário. Identificadores com tentativas adicionais: {repeatedParticipants(result)} (informativo; não se soma ao total e não desclassifica automaticamente). Possíveis repetições no limite ainda sem confirmação: {possibleRepeatedParticipants(result)}.</p>
       <p className="text-xs">Identificadores com palpite fora do horário: {result.people.filter(p=>p.evidence.some(e=>e.timing==="outside"&&(e.kind==="correct"||e.kind==="wrong"))).length}. A categoria Fora do horário conta somente quem não tem outra classificação na rodada; os demais mantêm sua categoria principal.</p>
       {result.issues.map(i=><p key={i} role="alert" className="text-sm text-gold">{i}</p>)}
       <details className="space-y-2"><summary className="cursor-pointer font-bold">Ver participantes e evidências</summary>
       <label className="block text-sm">Exibir<select className={selectClass} value={filter} onChange={e=>{setFilter(e.target.value as Category|"all");setLimit(30);}}><option value="all">Todos</option>{categories.map(c=><option key={c} value={c}>{labels[c]}</option>)}</select></label>
-      {shown.slice(0,limit).map(p=><PersonReview key={p.key} person={p} onReview={(c,r)=>{if(busy||!result)return;try{setResult(review(result,p.key,c,r));setError("");}catch(err){setError(err instanceof Error?err.message:"Revisão não permitida.");}}} onAlias={(k,n)=>{if(!busy)setAlias(k,n);}} onAgenda={saveAgendaIdentity}/>)}
+      {shown.slice(0,limit).map(p=><PersonReview key={p.key} person={p} onReview={(c,r,n)=>{if(busy||!result)return;try{setResult(review(result,p.key,c,r,n));setError("");}catch(err){setError(err instanceof Error?err.message:"Revisão não permitida.");}}} onAlias={(k,n)=>{if(!busy)setAlias(k,n);}} onAgenda={saveAgendaIdentity}/>)}
       {shown.length>limit&&<Button variant="soft" onClick={()=>setLimit(x=>x+30)}>Mostrar mais</Button>}
       </details>
-      <p className="text-sm">{result.ready?"Revisão local pronta. Confira antes de compartilhar ou importar.":"Resultado preliminar — revise as pendências. Somente classificados seguros podem ser transferidos."}</p>
+      <p className="text-sm">{busy?"Aguarde a análise em andamento.":!report?"Relatório e transferência bloqueados — confira os avisos e a consistência das identificações.":result.ready?"Revisão local pronta. Confira antes de compartilhar ou importar.":"Resultado preliminar — revise as pendências. Não gire antes de conferir a lista completa."}</p>
       {report && <div className="space-y-2">
         {isDemo && <p className="text-sm text-gold">Simulação fictícia: não pode ser transferida ao sorteio.</p>}
         <Button variant="soft" className="w-full" onClick={async()=>{try{await navigator.clipboard.writeText((isDemo?"SIMULAÇÃO FICTÍCIA\n":"")+reportText(report));setError("Resumo copiado.");}catch{setError("Não foi possível copiar. Use a prévia de texto.");}}}>Copiar resumo</Button>
