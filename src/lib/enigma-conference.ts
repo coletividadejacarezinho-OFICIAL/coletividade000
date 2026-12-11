@@ -33,7 +33,7 @@ export interface Rules {
     | { classification: "answer"; answer: string }
   >;
 }
-export interface Evidence { message: Message; kind: "correct" | "wrong" | "uncertain" | "deleted" | "edited" | "boundary"; timing?: "inside" | "outside" | "boundary"; }
+export interface Evidence { message: Message; kind: "correct" | "wrong" | "uncertain" | "deleted" | "edited" | "boundary"; timing?: "inside" | "outside" | "boundary"; boundaryKind?: Evidence["kind"]; }
 export interface Person { key: string; label: string; phone: boolean; category: Category; evidence: Evidence[]; reason: string; promotionBlocked?: string; }
 export interface Result {
   people: Person[]; counts: Record<Category, number>; issues: string[];
@@ -219,7 +219,7 @@ export function analyze(chat:Chat, rules:Rules): Result {
     p.ambiguous ||= conflict||ambiguous.has(raw.key)||ambiguous.has(m.author);
     const boundary=m.at===end&&m.precision==="minute"&&(rules.endMinute??"review")==="review";
     const inTime=m.at>=start&&(m.at<end||(m.at===end&&m.precision==="second")||(m.at===end&&m.precision==="minute"&&rules.endMinute==="include"));
-    const ev:Evidence={message:m,kind:boundary?"boundary":kind,timing:boundary?"boundary":inTime?"inside":"outside"};
+    const ev:Evidence={message:m,kind:boundary?"boundary":kind,timing:boundary?"boundary":inTime?"inside":"outside",...(boundary?{boundaryKind:kind}:{})};
     if(boundary||inTime)p.inside.push(ev);
     else if(context>0 && m.at<=end+context*60000)p.outside.push(ev);
     groups.set(key,p);
@@ -234,7 +234,9 @@ export function analyze(chat:Chat, rules:Rules): Result {
     // A deletion/edit marker alone is not proof it was an answer.
     // Edited message whose retained content is an explicit answer is attributable evidence.
     const confirmedEdit=inside.some(e=>e.kind==="edited"&&["correct","wrong"].includes(classifyText(e.message.text.replace(/(?:<mensagem editada>|<this message was edited>|\(mensagem editada\))\s*$/i,""),correct,options)??""));
-    if(confirmedEdit)p.promotionBlocked="Resposta editada com conteúdo identificável.";
+    const boundaryEdit=inside.some(e=>e.kind==="boundary"&&e.boundaryKind==="edited"&&["correct","wrong"].includes(classifyText(e.message.text.replace(/(?:<mensagem editada>|<this message was edited>|\(mensagem editada\))\s*$/i,""),correct,options)??""));
+    if(confirmedEdit||boundaryEdit)p.promotionBlocked="Resposta editada com conteúdo identificável.";
+    else if(!attempts.length&&inside.length>0&&inside.every(e=>e.kind==="boundary"&&["wrong","deleted","edited"].includes(e.boundaryKind??"uncertain")))p.promotionBlocked="Nenhuma resposta correta ou ambígua verificável no limite do horário.";
     else if(attempts[0]?.kind==="wrong" && !inside.some(e=>e.message.id<attempts[0]!.message.id&&["uncertain","boundary","deleted","edited"].includes(e.kind)))p.promotionBlocked="Primeira resposta identificável incorreta.";
     else if(!inside.length)p.promotionBlocked="Não há resposta dentro do horário.";
     if(amb){p.category="review";p.reason="Identidade ambígua";}
@@ -269,7 +271,7 @@ export function review(result:Result,key:string,category:Exclude<Category,"revie
   if(!reason.trim()||!person)throw Error("Decisão precisa de participante e motivo.");
   if(category==="correct"){
     if(person.promotionBlocked)throw Error("Não é possível classificar: "+person.promotionBlocked);
-    if(!person.evidence.some(e=>(e.timing==="inside"||e.timing==="boundary")&&["correct","uncertain","boundary"].includes(e.kind)&&!!e.message.text.trim()))throw Error("Não há evidência de resposta elegível para classificar.");
+    if(!person.evidence.some(e=>(e.timing==="inside"||e.timing==="boundary")&&(e.kind==="correct"||e.kind==="uncertain"||(e.kind==="boundary"&&["correct","uncertain"].includes(e.boundaryKind??""))) && !!e.message.text.trim()))throw Error("Não há evidência de resposta elegível para classificar.");
   }
   const people=result.people.map(p=>p.key===key?{...p,category,reason:"Revisão manual: "+reason.trim()}:{...p});
   const labels=new Map<string,Person[]>();
