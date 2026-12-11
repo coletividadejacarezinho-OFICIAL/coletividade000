@@ -3,9 +3,9 @@ import { analyze,parseChat,identity,type Rules } from "./enigma-conference";
 const rules:Rules={date:"2026-12-11",start:"19:00",end:"19:30",correct:"B"};
 const run=(rows:string[],extra:Partial<Rules>={})=>analyze(parseChat(["11/12/2026 18:59 - Organização: Boa noite",...rows,"11/12/2026 19:40 - Organização: Obrigado"].join("\n")),{...rules,...extra});
 const row=(n:string,t:string,h="19:01")=>"11/12/2026 "+h+" - "+n+": "+t;
-it("Rafael sem sobrenome não é administrador, nomes completos e telefones confirmados são excluídos",()=>{
+it("Rafael sem sobrenome exige revisão, nomes completos e telefones confirmados são excluídos",()=>{
  const r=run([row("Rafael","B"),row("Rafael Atencia","B"),row("Mônica Hazama","B"),row("43 90000-0012","B"),row("+55 43 90000-0012","B")],{confirmedAliases:{"phone:5543900000012":"Administrador da Coletividade"}});
- expect(r.people.map(p=>p.label)).toEqual(["Rafael"]);expect(r.counts.correct).toBe(1);
+ expect(r.people.map(p=>p.label)).toEqual(["Rafael"]);expect(r.counts.review).toBe(1);
 });
 it("mesmo número com e sem +55 tem uma primeira resposta e nome da agenda",()=>{
  const r=run([row("43 90000-0001","A"),row("+55 43 90000-0001","B","19:02")],{contactNames:{"phone:5543900000001":"Pessoa"}});
