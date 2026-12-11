@@ -50,7 +50,7 @@ it("ensaio integrado de 100 pessoas: sete categorias, relatório e transferênci
  expect(plan.names).toEqual(Array.from({length:55},(_,i)=>"Pessoa Fictícia "+String(i+1).padStart(3,"0")));
  expect(transferPlan({names:plan.names},result).added).toBe(0);
  const report=reportText({date:"2026-12-10",start:"19:00",end:"19:30",correct:"B",result});
- expect(report).toContain("Classificados: 55");expect(report).toContain("Sem resposta verificável: 5");expect(report).not.toContain("Pessoa Fictícia");
+ expect(report).toContain("Classificados: 55");expect(report).toContain("Repetiram (informativo): 15");expect(report).toContain("Repetição é informativa e não se soma ao total.");expect(report).toContain("Sem resposta verificável: 5");expect(report).not.toContain("Pessoa Fictícia");
 });
 
 it("defesa da transferência rejeita administradora até em resultado adulterado",()=>{const r=result();const person=r.people.find(p=>p.category==="correct")!;const people=r.people.map(p=>p===person?{...p,label:"Mônica Hazama"}:p);expect(()=>transferPlan({names:[]},{...r,people})).toThrow();});
