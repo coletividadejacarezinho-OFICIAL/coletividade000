@@ -8,19 +8,26 @@ import { planAgendaImport, resolveAgendaImport, sameAgenda, exportAgendaVcf, typ
 type Names = Record<string,string>;
 type Agenda = {names:Names; updatedAt:string|null};
 const keyFor = (scope:string) => "roleta-coletividade:ep-c-contacts:"+scope;
+/** Mutations must never treat unreadable or damaged storage as an empty agenda. */
+export function readAgendaForWrite(scope:string):Agenda {
+  const raw=localStorage.getItem(keyFor(scope));
+  if(raw===null)return {names:{},updatedAt:null};
+  const data:unknown=JSON.parse(raw);
+  if(!data||typeof data!=="object"||Array.isArray(data))throw Error("Agenda ilegível. Nenhum contato foi alterado.");
+  const entries=Object.entries(data).filter(([key])=>key!=="_updatedAt");
+  if(entries.length>MAX_CONTACTS||entries.some(([k,v])=>!/^phone:\d{10,15}$/.test(k)||typeof v!=="string"||!v.trim()||v.length>120))
+    throw Error("Agenda contém dados inválidos. Nenhum contato foi alterado.");
+  const names=Object.fromEntries(entries) as Names;
+  const stamp=Object.entries(data).find(([k])=>k==="_updatedAt")?.[1];
+  return {names,updatedAt:typeof stamp==="string"&&Number.isFinite(Date.parse(stamp))&&entries.length?stamp:null};
+}
 export function loadAgenda(scope:string):Agenda {
-  try {
-    const data:unknown=JSON.parse(localStorage.getItem(keyFor(scope))??"{}");
-    if(!data||typeof data!=="object"||Array.isArray(data))return {names:{},updatedAt:null};
-    const entries=Object.entries(data);
-    const names=Object.fromEntries(entries.filter(([k,v])=>/^phone:\d{10,15}$/.test(k)&&typeof v==="string"&&v.trim()&&v.length<=120).slice(0,MAX_CONTACTS)) as Names;
-    const stamp=entries.find(([k])=>k==="_updatedAt")?.[1];
-    return {names,updatedAt:typeof stamp==="string"&&Number.isFinite(Date.parse(stamp))&&Object.keys(names).length?stamp:null};
-  }catch{return {names:{},updatedAt:null};}
+  try{return readAgendaForWrite(scope);}catch{return {names:{},updatedAt:null};}
 }
 
 const AGENDA_CHANGED = "roleta-coletividade:agenda-changed";
 export function persistParticipantAgenda(scope:string,names:Names):void {
+  readAgendaForWrite(scope);
   const updatedAt=new Date().toISOString();
   localStorage.setItem(keyFor(scope),JSON.stringify({...names,_updatedAt:updatedAt}));
   window.dispatchEvent(new CustomEvent(AGENDA_CHANGED,{detail:scope}));
@@ -59,7 +66,7 @@ export function ParticipantAgenda({scope,disabled=false,onChange,manualManagemen
   useEffect(()=>{setPickerAvailable(!!contactPicker());},[]);
   const count=Object.keys(agenda.names).length;
   const applyPlan=(base:Names,plan:AgendaImportPlan,chosen:string[],conflicts:number,skipped:number)=>{
-    if(!sameAgenda(base,loadAgenda(scope).names))throw Error("A agenda mudou em outra tela. Importe novamente para evitar perda de contatos.");
+    if(!sameAgenda(base,readAgendaForWrite(scope).names))throw Error("A agenda mudou em outra tela. Importe novamente para evitar perda de contatos.");
     const names=resolveAgendaImport(plan,chosen);
     if(!sameAgenda(base,names))persistParticipantAgenda(scope,names);
     setPending(null);setAccepted([]);
@@ -67,7 +74,7 @@ export function ParticipantAgenda({scope,disabled=false,onChange,manualManagemen
   };
   const prepareImport=(parsed:{names:Names;conflicts:number;skipped:number})=>{
     if(!Object.keys(parsed.names).length)throw Error("Nenhum número com nome inequívoco encontrado.");
-    const base=loadAgenda(scope).names, plan=planAgendaImport(base,parsed.names);
+    const base=readAgendaForWrite(scope).names, plan=planAgendaImport(base,parsed.names);
     if(plan.conflicts.length){
       setPending({base,plan,conflicts:parsed.conflicts,skipped:parsed.skipped});setAccepted([]);setConflictLimit(30);
       setStatus("Confira os conflitos. Por padrão, os nomes já cadastrados serão mantidos.");
@@ -101,7 +108,7 @@ export function ParticipantAgenda({scope,disabled=false,onChange,manualManagemen
     if(disabledRef.current||lock.current||pending)return;
     let url:string|undefined;
     try{
-      const text=exportAgendaVcf(loadAgenda(scope).names);
+      const text=exportAgendaVcf(readAgendaForWrite(scope).names);
       url=URL.createObjectURL(new Blob([text],{type:"text/vcard;charset=utf-8"}));
       const a=document.createElement("a");a.href=url;a.download="Agenda_Roleta_Coletividade.vcf";
       document.body.appendChild(a);try{a.click();}finally{a.remove();}
@@ -122,7 +129,7 @@ export function ParticipantAgenda({scope,disabled=false,onChange,manualManagemen
     {pickerAvailable?<Button variant="gold" className="w-full" disabled={disabled||busy||!!pending} onClick={()=>void importDevice()}>Importar contatos do celular</Button>:<p className="text-sm">Seleção direta indisponível neste navegador. Use o arquivo VCF.</p>}
     <input ref={input} type="file" accept=".vcf,text/vcard,text/x-vcard" className="hidden" aria-label="Arquivo VCF de contatos" onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void importFile(file);}}/>
     <Button variant="soft" className="w-full" disabled={disabled||busy||!!pending} onClick={()=>input.current?.click()}>{busy?"Lendo agenda…":count?"Atualizar agenda de participantes":"Importar agenda (.vcf)"}</Button>
-    {count>0&&<Button variant="soft" className="w-full" disabled={disabled||busy||!!pending} onClick={()=>{if(!window.confirm("Remover a agenda local? Os sorteios existentes não serão alterados."))return;try{localStorage.removeItem(keyFor(scope));generation.current++;setAgenda({names:{},updatedAt:null});changeRef.current?.({});setStatus("Agenda removida.");}catch{setStatus("Não foi possível remover a agenda.");}}}>Remover agenda</Button>}
+    {count>0&&<Button variant="soft" className="w-full" disabled={disabled||busy||!!pending} onClick={()=>{if(!window.confirm("Remover a agenda local? Os sorteios existentes não serão alterados."))return;try{readAgendaForWrite(scope);localStorage.removeItem(keyFor(scope));window.dispatchEvent(new CustomEvent(AGENDA_CHANGED,{detail:scope}));setStatus("Agenda removida.");}catch{setStatus("Não foi possível remover a agenda.");}}}>Remover agenda</Button>}
     {pending&&<div className="space-y-2 rounded-xl border border-border p-3" aria-label="Conflitos da importação">
       <h4 className="font-bold text-gold">Conferir {pending.plan.conflicts.length} conflitos de nome</h4>
       <p className="text-sm">{pending.plan.added} novos contatos serão acrescentados. Marque apenas os nomes novos que você confirma. Os demais permanecem como estão.</p>
@@ -136,7 +143,7 @@ export function ParticipantAgenda({scope,disabled=false,onChange,manualManagemen
     </div>}
     {manualManagement&&count>0&&<Button type="button" variant="soft" className="w-full" disabled={disabled||busy||!!pending} onClick={downloadAgenda}>Exportar agenda atualizada (.vcf)</Button>}
     {manualManagement&&<Button type="button" variant="soft" className="w-full" disabled={disabled||busy||!!pending} onClick={()=>void protectStorage()}>Proteger armazenamento neste aparelho</Button>}
-    {manualManagement&&<ManualAgendaManager names={agenda.names} disabled={disabled||busy||!!pending} readLatest={()=>loadAgenda(scope).names} persist={names=>{if(disabledRef.current||lock.current)throw Error("Agenda ocupada. Tente novamente.");const updatedAt=new Date().toISOString();localStorage.setItem(keyFor(scope),JSON.stringify({...names,_updatedAt:updatedAt}));setAgenda({names,updatedAt});changeRef.current?.(names);setStatus("");}}/>}
+    {manualManagement&&<ManualAgendaManager names={agenda.names} disabled={disabled||busy||!!pending} readLatest={()=>readAgendaForWrite(scope).names} persist={names=>{if(disabledRef.current||lock.current)throw Error("Agenda ocupada. Tente novamente.");persistParticipantAgenda(scope,names);setStatus("");}}/>}
     {status&&<p role="status" className="text-sm">{status}</p>}
   </div>;
 }
