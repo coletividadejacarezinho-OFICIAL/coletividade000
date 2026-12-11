@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ManualAgendaManager } from "@/components/app/ManualAgendaManager";
 import { MAX_CONTACTS, parseContactVcf } from "@/lib/enigma-conference";
 import { contactPicker, parseSelectedContacts, mergeSelectedContacts } from "@/lib/direct-import";
 
@@ -17,7 +18,7 @@ export function loadAgenda(scope:string):Agenda {
   }catch{return {names:{},updatedAt:null};}
 }
 
-export function ParticipantAgenda({scope,disabled=false,onChange}:{scope:string;disabled?:boolean;onChange?:(names:Names)=>void}){
+export function ParticipantAgenda({scope,disabled=false,onChange,manualManagement=false}:{scope:string;disabled?:boolean;onChange?:(names:Names)=>void;manualManagement?:boolean}){
   const [agenda,setAgenda]=useState(()=>loadAgenda(scope));
   const [status,setStatus]=useState("");
   const [busy,setBusy]=useState(false);
@@ -83,6 +84,7 @@ export function ParticipantAgenda({scope,disabled=false,onChange}:{scope:string;
     <input ref={input} type="file" accept=".vcf,text/vcard,text/x-vcard" className="hidden" aria-label="Arquivo VCF de contatos" onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void importFile(file);}}/>
     <Button variant="soft" className="w-full" disabled={disabled||busy} onClick={()=>input.current?.click()}>{busy?"Lendo agenda…":count?"Atualizar agenda de participantes":"Importar agenda (.vcf)"}</Button>
     {count>0&&<Button variant="soft" className="w-full" disabled={disabled||busy} onClick={()=>{if(!window.confirm("Remover a agenda local? Os sorteios existentes não serão alterados."))return;try{localStorage.removeItem(keyFor(scope));generation.current++;setAgenda({names:{},updatedAt:null});changeRef.current?.({});setStatus("Agenda removida.");}catch{setStatus("Não foi possível remover a agenda.");}}}>Remover agenda</Button>}
+    {manualManagement&&<ManualAgendaManager names={agenda.names} disabled={disabled||busy} readLatest={()=>loadAgenda(scope).names} persist={names=>{if(disabledRef.current||lock.current)throw Error("Agenda ocupada. Tente novamente.");const updatedAt=new Date().toISOString();localStorage.setItem(keyFor(scope),JSON.stringify({...names,_updatedAt:updatedAt}));setAgenda({names,updatedAt});changeRef.current?.(names);setStatus("");}}/>}
     {status&&<p role="status" className="text-sm">{status}</p>}
   </div>;
 }
