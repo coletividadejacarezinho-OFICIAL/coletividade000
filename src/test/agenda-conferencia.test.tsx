@@ -18,7 +18,7 @@ function setup(real=true,local=false){
 }
 function analyze(){
  fireEvent.click(screen.getByRole("button",{name:"Analisar automaticamente"}));
- fireEvent.click(screen.getByRole("button",{name:"2 Classificados"}));
+ fireEvent.click(screen.getByRole("button",{name:"3 Classificados"}));
 }
 function save(label:string,name:string){
  const row=screen.getByText(label+" — Classificados").closest("details")!;
