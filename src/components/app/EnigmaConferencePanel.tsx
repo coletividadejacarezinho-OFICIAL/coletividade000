@@ -4,13 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { receiveSharedChat, sharedToken } from "@/lib/direct-import";
 import { ParticipantAgenda, loadAgenda, readAgendaForWrite, persistParticipantAgenda } from "@/components/app/ParticipantAgenda";
 import { manualEntry, saveManualContact } from "@/lib/participant-agenda-manual";
-import { reportText, reportAllowed, safeTransferAllowed, type ConferenceReport } from "@/lib/enigma-report";
+import { reportText, reportAllowed, safeTransferAllowed, repeatedParticipants, type ConferenceReport } from "@/lib/enigma-report";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { analyze, parseChat, readChatFile, review, identity, isOrganizerName, type Rules, type Result, type Category, type Person } from "@/lib/enigma-conference";
 
-const labels: Record<Category,string> = {correct:"Classificados",wrong:"Resposta errada",repeat:"Responderam mais de uma vez",violation:"Exclusão ou edição confirmada",unverifiable:"Sem resposta verificável",outside:"Fora do horário",review:"Para conferir"};
+const labels: Record<Category,string> = {correct:"Classificados",wrong:"Resposta errada",repeat:"Repetiram (informativo)",violation:"Exclusão ou edição confirmada",unverifiable:"Sem resposta verificável",outside:"Fora do horário",review:"Para conferir"};
 const categories = Object.keys(labels) as Category[];
 const today = () => new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const dates = (d:string) => d.split("-").reverse().join("/");
@@ -187,7 +187,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
     setError(storeAliases(scope,next)?"Administradores salvos neste aparelho. Analise novamente.":"Administradores disponíveis somente nesta sessão.");
   };
   const report=result && reportAllowed(result) && !busy ? {date,start,end,correct,result}:null;
-  const shown=result?.people.filter(p=>filter==="all"||p.category===filter)??[];
+  const shown=result?.people.filter(p=>filter==="all"||(filter==="repeat"?p.evidence.filter(e=>e.timing==="inside"&&(e.kind==="correct"||e.kind==="wrong")).length>1:p.category===filter))??[];
   return <section className="space-y-4 pb-4" aria-label="Conferência inteligente">
     <details className="rounded-2xl border border-border p-3">
       <summary className="cursor-pointer font-bold text-gold">Como usar — passo a passo</summary>
@@ -252,9 +252,9 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
       <p className="text-xs">Histórico lido: {stamp(result.first)} até {stamp(result.last)}</p>
       <p className="text-xs">Busca de palpites fora do horário: {context===0?"desativada":context+" min antes e depois"}.</p>
       <div className="grid grid-cols-2 gap-2">
-        {categories.map(c=><button key={c} type="button" className="rounded-xl border border-border p-2 text-left" onClick={()=>{setFilter(c);setLimit(30);}} aria-pressed={filter===c}><strong className="block text-2xl text-gold">{result.counts[c]}</strong><span className="text-xs">{labels[c]}</span></button>)}
+        {categories.map(c=><button key={c} type="button" className="rounded-xl border border-border p-2 text-left" onClick={()=>{setFilter(c);setLimit(30);}} aria-pressed={filter===c}><strong className="block text-2xl text-gold">{c==="repeat"?repeatedParticipants(result):result.counts[c]}</strong><span className="text-xs">{labels[c]}</span></button>)}
       </div>
-      <p className="text-xs">Vale a primeira resposta válida no horário. Identificadores com tentativas adicionais: {result.people.filter(p=>p.evidence.filter(e=>e.timing==="inside"&&(e.kind==="correct"||e.kind==="wrong")).length>1).length} (informativo; não é desclassificação automática).</p>
+      <p className="text-xs">Vale a primeira resposta válida no horário. Identificadores com tentativas adicionais: {repeatedParticipants(result)} (informativo; não se soma ao total e não desclassifica automaticamente).</p>
       <p className="text-xs">Identificadores com palpite fora do horário: {result.people.filter(p=>p.evidence.some(e=>e.timing==="outside"&&(e.kind==="correct"||e.kind==="wrong"))).length}. A categoria Fora do horário conta somente quem não tem outra classificação na rodada; os demais mantêm sua categoria principal.</p>
       {result.issues.map(i=><p key={i} role="alert" className="text-sm text-gold">{i}</p>)}
       <details className="space-y-2"><summary className="cursor-pointer font-bold">Ver participantes e evidências</summary>
