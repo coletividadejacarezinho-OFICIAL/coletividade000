@@ -38,3 +38,14 @@ it("ambiguidade anterior à resposta é mantida para revisão",()=>{
  const r=run([line("19:01","Ana","B ou C"),line("19:02","Ana","B")]);
  expect(r.counts.review).toBe(1);
 });
+
+it.each(["A","B <Mensagem editada>","A <Mensagem editada>","Mensagem apagada"])("minuto final não converte %s em acerto por revisão",text=>{
+ const r=run([line("19:30","Pessoa",text)]);
+ expect(r.counts.review).toBe(1);
+ expect(()=>review(r,r.people[0]!.key,"correct","Conferência")).toThrow();
+});
+it("edição comprovada no minuto final não pode ser ignorada por revisão",()=>{
+ const r=run([line("19:01","Pessoa","B"),line("19:30","Pessoa","B <Mensagem editada>")]);
+ expect(r.counts.review).toBe(1);
+ expect(()=>review(r,r.people[0]!.key,"correct","Conferência")).toThrow();
+});
