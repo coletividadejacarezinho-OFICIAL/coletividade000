@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
+    "@lovable.dev/ai-gateway": "^0.2.1",
     "@lovable.dev/cloud-auth-js": "^1.1.2",
     "@mediabunny/aac-encoder": "1.66.5",
     "@radix-ui/react-accordion": "^1.2.12",

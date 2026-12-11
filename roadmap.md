@@ -1,3 +1,12 @@
+# Conferência Inteligente EP-C — simplificação neste draft
+
+- [ ] Simplificar TXT, resposta/data/horário e remover confirmações redundantes.
+- [ ] Validar formato/cobertura automaticamente e separar resposta ausente de infração.
+- [ ] Consultar IA nativa uma vez por análise, só com trechos ambíguos redigidos.
+- [ ] Permitir importar somente classificados seguros e compartilhar relatório com exceções.
+- [ ] Testar UX, falha de IA, duplicidade, exclusão e todas as regressões.
+- [ ] Registrar revisão na fonte EP-C; não aceitar, publicar ou alterar produção.
+
 # Login Google e nuvem
 
 # Correções finais — pedido 22

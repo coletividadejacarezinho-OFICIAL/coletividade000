@@ -27,6 +27,11 @@ export interface Rules {
   coverageConfirmed?: boolean;
   identityConfirmed?: boolean;
   verifiedAnswers?: Record<number,string>;
+  // Sugestões da IA só reinterpretam texto; cobertura, horário e exclusões ficam de fora.
+  aiInterpretations?: Record<number,
+    | { classification: "not_answer" }
+    | { classification: "answer"; answer: string }
+  >;
 }
 export interface Evidence { message: Message; kind: "correct" | "wrong" | "uncertain" | "deleted" | "edited" | "boundary"; }
 export interface Person { key: string; label: string; phone: boolean; category: Category; evidence: Evidence[]; reason: string; }
@@ -132,6 +137,8 @@ const ignored=/^(?:obrigad[oa](?: pessoal)?|valeu|boa sorte(?: a todos)?|boa noi
 function answerForm(s:string) {
   return normalized(s).replace(/^(?:(?:a |minha )?resposta\s*(?:[:=-]|e\b)\s*|(?:letra|alternativa|opcao|numero)\s+)/,"").replace(/[.!]$/,"").trim();
 }
+// Usada para conferir se a IA preservou a resposta inteira, sem escolher parte do texto.
+export const answerFormForAi = (s:string) => answerForm(s);
 function classifyText(text:string, correct:Set<string>, options:Set<string>): Evidence["kind"] | null {
   const s=normalized(text);
   if(/^(?:<)?(?:esta mensagem foi apagada|mensagem apagada|this message was deleted|voce apagou esta mensagem)(?:>)?[.!]?$/.test(s))return "deleted";
@@ -144,6 +151,18 @@ function classifyText(text:string, correct:Set<string>, options:Set<string>): Ev
   if(correct.has(a))return "correct";
   if(options.has(a)||/^[a-z]$|^\d+$/.test(a))return "wrong";
   return "uncertain";
+}
+function classifyWithAi(text:string, messageId:number, correct:Set<string>, options:Set<string>, rules:Rules): Evidence["kind"] | null {
+  const interpretation=rules.aiInterpretations?.[messageId];
+  if(interpretation?.classification==="not_answer")return null;
+  if(interpretation?.classification==="answer"){
+    const a=answerForm(interpretation.answer);
+    if(a!==answerForm(text))return "uncertain";
+    if(correct.has(a))return "correct";
+    if(options.has(a)||/^[a-z]$|^\d+$/.test(a))return "wrong";
+    return "uncertain";
+  }
+  return classifyText(text,correct,options);
 }
 export function analyze(chat:Chat, rules:Rules): Result {
   const issues=[...chat.issues];
@@ -164,7 +183,7 @@ export function analyze(chat:Chat, rules:Rules): Result {
   const groups=new Map<string,{person:Person;inside:Evidence[];outside:Evidence[];ambiguous:boolean}>();
   for(const m of chat.messages){
     if(m.at<start-context*60000||m.at>end+Math.max(context*60000,59999))continue;
-    let kind=classifyText(m.text,correct,options);
+    let kind=classifyWithAi(m.text,m.id,correct,options,rules);
     const suggested=rules.verifiedAnswers?.[m.id];
     if(kind==="uncertain"&&suggested&&explicitCandidate(safeExcerpt(m.text)??"")===suggested)kind=correct.has(suggested)?"correct":"wrong";
     if(!kind)continue;
