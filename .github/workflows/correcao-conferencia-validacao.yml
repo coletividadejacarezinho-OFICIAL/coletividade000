@@ -1,0 +1,20 @@
+name: Correção conferência - validação isolada
+on:
+  push:
+    branches: [correcao-conferencia-etapa-1]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run test
+      - run: bunx tsc --noEmit
+      - run: bun run build
+      - run: node --test scripts/share-worker.test.mjs
