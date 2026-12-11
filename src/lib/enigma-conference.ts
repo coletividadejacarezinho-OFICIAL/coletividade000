@@ -34,7 +34,7 @@ export interface Rules {
   >;
 }
 export interface Evidence { message: Message; kind: "correct" | "wrong" | "uncertain" | "deleted" | "edited" | "boundary"; timing?: "inside" | "outside" | "boundary"; boundaryKind?: Evidence["kind"]; }
-export interface Person { key: string; label: string; phone: boolean; category: Category; evidence: Evidence[]; reason: string; promotionBlocked?: string; }
+export interface Person { key: string; label: string; phone: boolean; category: Category; evidence: Evidence[]; reason: string; promotionBlocked?: string; boundaryAdmission?: number[]; }
 export interface Result {
   people: Person[]; counts: Record<Category, number>; issues: string[];
   ready: boolean; first: number | null; last: number | null;
@@ -202,10 +202,24 @@ function indexedLabels(source:Record<string,string>|undefined, legacyAliases=fal
  }
  return {labels,conflicts,admins};
 }
+// A manual cutoff is a prefix of the original ordered boundary messages.
+export function boundaryMessages(person:Pick<Person,"evidence">):Evidence[] {
+  return person.evidence.filter(e=>e.timing==="boundary").sort((a,b)=>a.message.id-b.message.id);
+}
+export function boundaryAdmissionValid(person:Pick<Person,"evidence"|"boundaryAdmission">):boolean {
+  const admitted=person.boundaryAdmission;
+  if(admitted===undefined)return true;
+  const boundary=boundaryMessages(person);
+  return Array.isArray(admitted)&&admitted.length<=boundary.length&&admitted.every((id,i)=>id===boundary[i]?.message.id);
+}
+export function reviewEvidence(person:Pick<Person,"evidence"|"boundaryAdmission">):Evidence[] {
+  return person.evidence.filter(e=>e.timing==="inside"||(e.timing==="boundary"&&(person.boundaryAdmission===undefined||person.boundaryAdmission.includes(e.message.id))));
+}
 // Conservatively evaluate the entire ordered evidence, including the original
 // kind of an uncertain final-minute message. Admission at the closing boundary
 // is a prefix of that minute, never permission to select a later answer.
-export function promotionEvidenceBlock(person:Pick<Person,"evidence"|"promotionBlocked">):string|undefined {
+export function promotionEvidenceBlock(person:Pick<Person,"evidence"|"promotionBlocked"|"boundaryAdmission">):string|undefined {
+  if(!boundaryAdmissionValid(person))return "Decisão de horário incompatível com a ordem original das mensagens.";
   if(person.promotionBlocked)return person.promotionBlocked;
   const eligible=person.evidence.filter(e=>e.timing==="inside"||e.timing==="boundary");
   const kind=(e:Evidence)=>e.kind==="boundary"?e.boundaryKind:e.kind;
@@ -213,7 +227,7 @@ export function promotionEvidenceBlock(person:Pick<Person,"evidence"|"promotionB
   const first=attempts[0];
   if(first&&kind(first)==="wrong")return "Primeira resposta identificável incorreta; uma tentativa posterior não pode substituí-la.";
   if(first?.timing==="boundary"&&attempts.some(e=>e.timing==="inside"&&kind(e)==="wrong"&&e.message.at===first.message.at))return "Ordem entre minuto sem segundos e resposta com segundos exatos inconclusiva.";
-  if(!eligible.length)return "Não há resposta dentro do horário.";
+  if(!reviewEvidence(person).length)return "Não há resposta dentro do horário confirmado.";
   return undefined;
 }
 export function analyze(chat:Chat, rules:Rules): Result {
@@ -306,15 +320,18 @@ export function analyze(chat:Chat, rules:Rules): Result {
   return finish(people);
 }
 // Manual decision is explicit and evidence-linked; no data is written to the draw.
-export function review(result:Result,key:string,category:Exclude<Category,"review">,reason:string):Result {
+export function review(result:Result,key:string,category:Exclude<Category,"review">,reason:string,admittedBoundaryCount?:number):Result {
   const person=result.people.find(p=>p.key===key);
   if(!reason.trim()||!person)throw Error("Decisão precisa de participante e motivo.");
+  const boundary=boundaryMessages(person);
+  if(admittedBoundaryCount!==undefined&&(!Number.isInteger(admittedBoundaryCount)||admittedBoundaryCount<0||admittedBoundaryCount>boundary.length))throw Error("Confirme apenas mensagens do limite na ordem original.");
+  const revised:Person=admittedBoundaryCount===undefined?person:{...person,boundaryAdmission:boundary.slice(0,admittedBoundaryCount).map(e=>e.message.id)};
   if(category==="correct"){
-    const blocked=promotionEvidenceBlock(person);
+    const blocked=promotionEvidenceBlock(revised);
     if(blocked)throw Error("Não é possível classificar: "+blocked);
-    if(!person.evidence.some(e=>(e.timing==="inside"||e.timing==="boundary")&&(e.kind==="correct"||e.kind==="uncertain"||(e.kind==="boundary"&&["correct","uncertain"].includes(e.boundaryKind??""))) && !!e.message.text.trim()))throw Error("Não há evidência de resposta elegível para classificar.");
+    if(!reviewEvidence(revised).some(e=>(e.kind==="correct"||e.kind==="uncertain"||(e.kind==="boundary"&&["correct","uncertain"].includes(e.boundaryKind??""))) && !!e.message.text.trim()))throw Error("Não há evidência de resposta elegível para classificar.");
   }
-  const people=result.people.map(p=>p.key===key?{...p,category,reason:"Revisão manual: "+reason.trim()}:{...p});
+  const people=result.people.map(p=>p.key===key?{...revised,category,reason:"Revisão manual: "+reason.trim()}:{...p});
   const labels=new Map<string,Person[]>();
   for(const p of people){if(p.category!=="correct")continue;const k=normalized(p.label);const same=labels.get(k)??[];same.push(p);labels.set(k,same);}
   for(const same of labels.values())if(same.length>1)for(const p of same){p.category="review";p.reason="Identificações distintas com rótulo igual; não é possível distingui-las na roleta";}
