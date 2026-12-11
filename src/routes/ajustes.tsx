@@ -165,7 +165,7 @@ function AjustesPage() {
       <div className="space-y-6 p-4 pb-8">
         <AccountSettings />
         <AppVersionSettings />
-        <ParticipantAgenda key={userId} scope={userId} />
+        <ParticipantAgenda key={userId} scope={userId} manualManagement />
         <VideoLibrary />
         <Section title="Instalar no celular">
           <div className="space-y-3 p-4">
