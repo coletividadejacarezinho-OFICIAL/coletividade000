@@ -17,11 +17,13 @@ jobs:
       - run: bun install --frozen-lockfile --ignore-scripts
       - run: bun run test
       - run: bunx tsc --noEmit
+      - name: Verify share receiver behavior
+        run: node --test scripts/share-worker.test.mjs
       - run: bun run build
       - run: node --check public/whatsapp-share-worker.js
       - name: Verify actual deployment assets
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           for root in dist/client .output/public; do
             test -f "$root/whatsapp-share-worker.js"
             cmp public/whatsapp-share-worker.js "$root/whatsapp-share-worker.js"
@@ -30,4 +32,3 @@ jobs:
             node --check "$root/sw.js"
             find "$root" -maxdepth 1 -name 'workbox-*.js' | grep -q .
           done
-      - run: node --test scripts/share-worker.test.mjs
