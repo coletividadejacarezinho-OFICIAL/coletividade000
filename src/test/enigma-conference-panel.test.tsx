@@ -95,7 +95,7 @@ it("importa agenda VCF local por conta, usa nome na análise real sem IA e não 
  }finally{confirm.mockRestore();}
 });
 
-it("agenda de Ajustes preserva contatos antigos, substitui sem duplicar, registra data e fica disponível na conferência",async()=>{
+it("agenda de Ajustes acrescenta contatos sem duplicar, registra data e fica disponível na conferência",async()=>{
  const key="roleta-coletividade:ep-c-contacts:teste-ficticio";
  localStorage.setItem(key,JSON.stringify({"phone:5543900000001":"Nome anterior"}));
  const confirm=vi.spyOn(window,"confirm").mockReturnValue(true);
@@ -105,14 +105,14 @@ it("agenda de Ajustes preserva contatos antigos, substitui sem duplicar, registr
   expect(screen.getByText(/Data não registrada/)).toBeInTheDocument();
   expect(screen.getByRole("button",{name:"Atualizar agenda de participantes"})).toBeEnabled();
   await act(async()=>{fireEvent.change(screen.getByLabelText("Arquivo VCF de contatos"),{target:{files:[file("Nome atualizado","+5543900000002")]}});});
-  expect(loadAgenda("teste-ficticio").names).toEqual({"phone:5543900000002":"Nome atualizado"});
+  expect(loadAgenda("teste-ficticio").names).toEqual({"phone:5543900000001":"Nome anterior","phone:5543900000002":"Nome atualizado"});
   expect(loadAgenda("teste-ficticio").updatedAt).not.toBeNull();
   expect(loadAgenda("outra-conta").names).toEqual({});
   expect(screen.queryByText(/Data não registrada/)).not.toBeInTheDocument();
   confirm.mockReturnValue(false);
   await act(async()=>{fireEvent.change(screen.getByLabelText("Arquivo VCF de contatos"),{target:{files:[file("Não salvar","+5543900000003")]}});});
-  expect(loadAgenda("teste-ficticio").names).toEqual({"phone:5543900000002":"Nome atualizado"});
-  settings.unmount();open();expect(screen.getByText("Agenda de participantes (1 números)")).toBeInTheDocument();
+  expect(loadAgenda("teste-ficticio").names).toEqual({"phone:5543900000001":"Nome anterior","phone:5543900000002":"Nome atualizado"});
+  settings.unmount();open();expect(screen.getByText("Agenda de participantes (2 números)")).toBeInTheDocument();
   forgetDeviceAccount("teste-ficticio");expect(localStorage.getItem(key)).toBeNull();
  }finally{confirm.mockRestore();}
 });
