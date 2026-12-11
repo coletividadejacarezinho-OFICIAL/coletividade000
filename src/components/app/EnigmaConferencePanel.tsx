@@ -43,7 +43,7 @@ function PersonReview({person,onReview,onAlias,onAgenda}:{person:Person;onReview
     <div className="mt-3 space-y-2">
       <label className="block text-sm">Decisão manual
         <select className={selectClass} value={choice} onChange={e=>setChoice(e.target.value as Exclude<Category,"review">)}>
-          {categories.filter(c=>c!=="review").map(c=><option key={c} value={c}>{labels[c]}</option>)}
+          {categories.filter(c=>c!=="review"&&c!=="repeat"&&!(c==="correct"&&person.promotionBlocked)).map(c=><option key={c} value={c}>{labels[c]}</option>)}
         </select>
       </label>
       <Input aria-label={"Motivo de "+person.label} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Motivo observado no WhatsApp"/>
@@ -69,7 +69,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
   const [isDemo,setIsDemo]=useState(false);
   const [fileName,setFileName]=useState("");
   const [alternatives,setAlternatives]=useState(""),[accepted,setAccepted]=useState("");
-  const [endMinute,setEndMinute]=useState<NonNullable<Rules["endMinute"]>>("include");
+  const [endMinute,setEndMinute]=useState<NonNullable<Rules["endMinute"]>>("review");
   const [context,setContext]=useState(5);
   const [ambiguous,setAmbiguous]=useState("");
   const [aliases,setAliases]=useState<AliasMap>(()=>loadAliases(scope));
@@ -253,11 +253,12 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
       <div className="grid grid-cols-2 gap-2">
         {categories.map(c=><button key={c} type="button" className="rounded-xl border border-border p-2 text-left" onClick={()=>{setFilter(c);setLimit(30);}} aria-pressed={filter===c}><strong className="block text-2xl text-gold">{result.counts[c]}</strong><span className="text-xs">{labels[c]}</span></button>)}
       </div>
+      <p className="text-xs">Vale a primeira resposta válida no horário. Identificadores com tentativas adicionais: {result.people.filter(p=>p.evidence.filter(e=>e.timing==="inside"&&(e.kind==="correct"||e.kind==="wrong")).length>1).length} (informativo; não é desclassificação automática).</p>
       <p className="text-xs">Identificadores com palpite fora do horário: {result.people.filter(p=>p.evidence.some(e=>e.timing==="outside"&&(e.kind==="correct"||e.kind==="wrong"))).length}. A categoria Fora do horário conta somente quem não tem outra classificação na rodada; os demais mantêm sua categoria principal.</p>
       {result.issues.map(i=><p key={i} role="alert" className="text-sm text-gold">{i}</p>)}
       <details className="space-y-2"><summary className="cursor-pointer font-bold">Ver participantes e evidências</summary>
       <label className="block text-sm">Exibir<select className={selectClass} value={filter} onChange={e=>{setFilter(e.target.value as Category|"all");setLimit(30);}}><option value="all">Todos</option>{categories.map(c=><option key={c} value={c}>{labels[c]}</option>)}</select></label>
-      {shown.slice(0,limit).map(p=><PersonReview key={p.key} person={p} onReview={(c,r)=>{if(!busy)setResult(prev=>prev?review(prev,p.key,c,r):prev);}} onAlias={(k,n)=>{if(!busy)setAlias(k,n);}} onAgenda={saveAgendaIdentity}/>)}
+      {shown.slice(0,limit).map(p=><PersonReview key={p.key} person={p} onReview={(c,r)=>{if(busy||!result)return;try{setResult(review(result,p.key,c,r));setError("");}catch(err){setError(err instanceof Error?err.message:"Revisão não permitida.");}}} onAlias={(k,n)=>{if(!busy)setAlias(k,n);}} onAgenda={saveAgendaIdentity}/>)}
       {shown.length>limit&&<Button variant="soft" onClick={()=>setLimit(x=>x+30)}>Mostrar mais</Button>}
       </details>
       <p className="text-sm">{result.ready?"Revisão local pronta. Confira antes de compartilhar ou importar.":"Resultado preliminar — revise as pendências. Somente classificados seguros podem ser transferidos."}</p>
