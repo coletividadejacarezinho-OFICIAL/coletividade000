@@ -202,21 +202,22 @@ export function analyze(chat:Chat, rules:Rules): Result {
   const aliasIndex=indexedLabels(rules.confirmedAliases), contactIndex=indexedLabels(rules.contactNames);
   const groups=new Map<string,{person:Person;inside:Evidence[];outside:Evidence[];ambiguous:boolean}>();
   for(const m of chat.messages){
-    if(m.at<start-context*60000||m.at>end+Math.max(context*60000,59999))continue;
+    if(m.date!==rules.date||m.at<start-context*60000||m.at>end+Math.max(context*60000,59999))continue;
     let kind=classifyWithAi(m.text,m.id,correct,options,rules);
     const suggested=rules.verifiedAnswers?.[m.id];
     if(kind==="uncertain"&&suggested&&explicitCandidate(safeExcerpt(m.text)??"")===suggested)kind=correct.has(suggested)?"correct":"wrong";
     if(!kind)continue;
     // Nearby ordinary chat or missing media is not proof of a late answer.
-    if((m.at<start||m.at>=end+60000)&&kind!=="correct"&&kind!=="wrong")continue;
+    if((m.at<start||m.at>end||(m.at===end&&m.precision==="minute"&&rules.endMinute==="exclude"))&&kind!=="correct"&&kind!=="wrong")continue;
     const raw=identity(m.author);
     const conflict=aliasIndex.conflicts.has(raw.key)||contactIndex.conflicts.has(raw.key);
     const alias=conflict?undefined:aliasIndex.labels.get(raw.key);
     const contact=raw.phone&&!conflict?contactIndex.labels.get(raw.key):undefined;
-    if(isOrganizerName(m.author)||aliasIndex.admins.has(raw.key)||(!conflict&&contact&&isOrganizerName(contact)))continue;
+    if(isOrganizerName(m.author)||aliasIndex.admins.has(raw.key))continue;
+    const possibleAdmin=!!contact&&isOrganizerName(contact)||["rafael","monica"].includes(normalized(m.author))||isOrganizerName(m.author.replace(/[.!]+$/,""));
     const key=alias?"confirmed:"+alias:raw.key;
     const p=groups.get(key)??{person:{...raw,key,label:alias??contact??raw.label,category:"review",reason:"",evidence:[]},inside:[],outside:[],ambiguous:false};
-    p.ambiguous ||= conflict||ambiguous.has(raw.key)||ambiguous.has(m.author);
+    p.ambiguous ||= possibleAdmin||conflict||ambiguous.has(raw.key)||ambiguous.has(m.author);
     const boundary=m.at===end&&m.precision==="minute"&&(rules.endMinute??"review")==="review";
     const inTime=m.at>=start&&(m.at<end||(m.at===end&&m.precision==="second")||(m.at===end&&m.precision==="minute"&&rules.endMinute==="include"));
     const ev:Evidence={message:m,kind:boundary?"boundary":kind,timing:boundary?"boundary":inTime?"inside":"outside",...(boundary?{boundaryKind:kind}:{})};
