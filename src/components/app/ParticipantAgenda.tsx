@@ -18,6 +18,13 @@ export function loadAgenda(scope:string):Agenda {
   }catch{return {names:{},updatedAt:null};}
 }
 
+const AGENDA_CHANGED = "roleta-coletividade:agenda-changed";
+export function persistParticipantAgenda(scope:string,names:Names):void {
+  const updatedAt=new Date().toISOString();
+  localStorage.setItem(keyFor(scope),JSON.stringify({...names,_updatedAt:updatedAt}));
+  window.dispatchEvent(new CustomEvent(AGENDA_CHANGED,{detail:scope}));
+}
+
 export function ParticipantAgenda({scope,disabled=false,onChange,manualManagement=false}:{scope:string;disabled?:boolean;onChange?:(names:Names)=>void;manualManagement?:boolean}){
   const [agenda,setAgenda]=useState(()=>loadAgenda(scope));
   const [status,setStatus]=useState("");
@@ -34,8 +41,15 @@ export function ParticipantAgenda({scope,disabled=false,onChange,manualManagemen
       const next=loadAgenda(scope);setAgenda(next);changeRef.current?.(next.names);
       setStatus("Agenda atualizada em outra tela.");
     };
+    const receiveLocal=(event:Event)=>{
+      if((event as CustomEvent<string>).detail!==scope)return;
+      generation.current++;lock.current=false;setBusy(false);
+      const next=loadAgenda(scope);setAgenda(next);changeRef.current?.(next.names);
+      setStatus("Agenda atualizada.");
+    };
     window.addEventListener("storage",receive);
-    return ()=>{generation.current++;lock.current=false;window.removeEventListener("storage",receive);};
+    window.addEventListener(AGENDA_CHANGED,receiveLocal);
+    return ()=>{generation.current++;lock.current=false;window.removeEventListener("storage",receive);window.removeEventListener(AGENDA_CHANGED,receiveLocal);};
   },[scope]);
   const [pickerAvailable,setPickerAvailable]=useState(false);
   useEffect(()=>{setPickerAvailable(!!contactPicker());},[]);
