@@ -1,4 +1,4 @@
-import { expect,it } from "vitest";
+import { describe,expect,it } from "vitest";
 import { analyze,parseChat,review,type Rules } from "./enigma-conference";
 import { transferPlan } from "./enigma-report";
 const rules:Rules={date:"2026-12-11",start:"19:00",end:"19:30",correct:"B"};
@@ -48,4 +48,48 @@ it("edição comprovada no minuto final não pode ser ignorada por revisão",()=
  const r=run([line("19:01","Pessoa","B"),line("19:30","Pessoa","B <Mensagem editada>")]);
  expect(r.counts.review).toBe(1);
  expect(()=>review(r,r.people[0]!.key,"correct","Conferência")).toThrow();
+});
+
+describe("Contraprova de primeira resposta: 496 combinações reconstruídas",()=>{
+  const conditions=[{name:"normal",time:"19:15",policy:"review",initial:"first"},{name:"limite incluído",time:"19:30",policy:"include",initial:"first"},{name:"limite excluído",time:"19:30",policy:"exclude",initial:"outside"},{name:"limite em revisão",time:"19:30",policy:"review",initial:"review"}] as const;
+  const sequences=Array.from({length:5},(_,i)=>i+2).flatMap(n=>Array.from({length:2**n},(_,bits)=>Array.from({length:n},(_,j)=>bits&(1<<(n-j-1))?"B":"A").join("")));
+  for(const c of conditions)for(const seq of sequences){
+    it(c.name+" / "+seq,()=>{
+      const r=run([...seq].map(answer=>line(c.time,"Lua",answer)),{endMinute:c.policy});
+      const p=r.people[0]!;
+      const first=seq[0]==="B"?"correct":"wrong";
+      expect(p.category).toBe(c.initial==="first"?first:c.initial);
+      const canPromote=first==="correct"&&c.policy!=="exclude";
+      if(canPromote){
+        const resolved=review(r,p.key,"correct","Confirmação fictícia do limite");
+        expect(transferPlan({names:[]},resolved).names).toEqual(["Lua"]);
+      }else{
+        expect(()=>review(r,p.key,"correct","Tentativa de promoção")).toThrow();
+        const intermediate=review(r,p.key,"wrong","Decisão intermediária");
+        expect(()=>review(intermediate,p.key,"correct","Nova tentativa")).toThrow();
+        const tampered={...r,people:[{...p,category:"correct" as const,promotionBlocked:undefined}],counts:{correct:1,wrong:0,repeat:0,violation:0,unverifiable:0,outside:0,review:0},ready:true};
+        expect(()=>transferPlan({names:[]},tampered)).toThrow();
+      }
+    });
+  }
+});
+it("linha vazia não comprova acerto anterior a A e B",()=>{
+  const r=run([line("19:01","Lua",""),line("19:02","Lua","A"),line("19:03","Lua","B")]);
+  expect(r.counts.review).toBe(1);
+  expect(()=>review(r,r.people[0]!.key,"correct","Não há prova do conteúdo vazio")).toThrow();
+});
+it("primeira resposta errada no limite não pode ser substituída por resposta com segundo explícito",()=>{
+  const r=run([line("19:30","Lua","A"),line("19:30:00","Lua","B")]);
+  expect(r.counts.review).toBe(1);
+  expect(()=>review(r,r.people[0]!.key,"correct","Ordem imprecisa")).toThrow();
+});
+it("primeira resposta certa imprecisa não supera um erro com segundo explícito de ordem incerta",()=>{
+  const r=run([line("19:30","Lua","B"),line("19:30:00","Lua","A")]);
+  expect(r.counts.review).toBe(1);
+  expect(()=>review(r,r.people[0]!.key,"correct","Ordem imprecisa")).toThrow();
+});
+it("acerto inequívoco anterior ao limite não é substituído por erro posterior",()=>{
+  const r=run([line("19:29","Lua","B"),line("19:30","Lua","A")]);
+  const accepted=review(r,r.people[0]!.key,"correct","Primeira resposta dentro do horário");
+  expect(transferPlan({names:[]},accepted).names).toEqual(["Lua"]);
 });
