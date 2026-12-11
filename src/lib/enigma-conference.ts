@@ -34,7 +34,7 @@ export interface Rules {
   >;
 }
 export interface Evidence { message: Message; kind: "correct" | "wrong" | "uncertain" | "deleted" | "edited" | "boundary"; timing?: "inside" | "outside" | "boundary"; }
-export interface Person { key: string; label: string; phone: boolean; category: Category; evidence: Evidence[]; reason: string; }
+export interface Person { key: string; label: string; phone: boolean; category: Category; evidence: Evidence[]; reason: string; promotionBlocked?: string; }
 export interface Result {
   people: Person[]; counts: Record<Category, number>; issues: string[];
   ready: boolean; first: number | null; last: number | null;
@@ -212,17 +212,17 @@ export function analyze(chat:Chat, rules:Rules): Result {
   for(const {person:p,inside,outside,ambiguous:amb} of groups.values()){
     if(!inside.length&&!outside.length)continue;
     p.evidence=[...inside,...outside].sort((a,b)=>a.message.id-b.message.id);
-    const attempts=inside.filter(e=>e.kind==="correct"||e.kind==="wrong");
+    const attempts=inside.filter(e=>e.kind==="correct"||e.kind==="wrong").sort((a,b)=>a.message.at-b.message.at||a.message.id-b.message.id);
     const deleted=inside.some(e=>e.kind==="deleted");
     const uncertain=inside.some(e=>["uncertain","boundary","edited"].includes(e.kind));
     // A deletion/edit marker alone is not proof it was an answer.
     // Edited message whose retained content is an explicit answer is attributable evidence.
     const confirmedEdit=inside.some(e=>e.kind==="edited"&&["correct","wrong"].includes(classifyText(e.message.text.replace(/(?:<mensagem editada>|<this message was edited>|\(mensagem editada\))\s*$/i,""),correct,options)??""));
-    const wrongEdit=inside.length===1&&inside.some(e=>e.kind==="edited"&&classifyText(e.message.text.replace(/(?:<mensagem editada>|<this message was edited>|\(mensagem editada\))\s*$/i,""),correct,options)==="wrong");
+    if(confirmedEdit)p.promotionBlocked="Resposta editada com conteúdo identificável.";
+    else if(attempts[0]?.kind==="wrong" && !inside.some(e=>e.message.id<attempts[0]!.message.id&&["uncertain","boundary","deleted","edited"].includes(e.kind)))p.promotionBlocked="Primeira resposta identificável incorreta.";
+    else if(!inside.length)p.promotionBlocked="Não há resposta dentro do horário.";
     if(amb){p.category="review";p.reason="Identidade ambígua";}
-    else if(wrongEdit){p.category="wrong";p.reason="Resposta incorreta com edição identificável (não classificado; contagem única)";}
     else if(confirmedEdit){p.category="violation";p.reason="Resposta com edição identificável";}
-    else if(attempts.length>=2){p.category="repeat";p.reason="Mais de uma resposta identificável";}
     else if(uncertain || (deleted && attempts.length>0)){
       p.category="review";
       const reasons:string[]=[];
@@ -235,7 +235,7 @@ export function analyze(chat:Chat, rules:Rules): Result {
       p.reason=reasons.join("; ")||"Resposta, horário ou exclusão/edição inconclusiva";
     }
     else if(deleted){p.category="unverifiable";p.reason="Mensagem apagada sem resposta verificável; não é infração confirmada";}
-    else if(attempts.length===1){p.category=attempts[0]!.kind==="correct"?"correct":"wrong";p.reason=p.category==="correct"?"Única resposta correta":"Resposta incorreta";}
+    else if(attempts.length>=1){p.category=attempts[0]!.kind==="correct"?"correct":"wrong";p.reason=(p.category==="correct"?"Primeira resposta correta":"Primeira resposta incorreta")+(attempts.length>1?"; "+(attempts.length-1)+" tentativa(s) adicional(is) ignorada(s)":"");}
     else if(outside.some(e=>e.kind==="correct"||e.kind==="wrong")){p.category="outside";p.reason="Resposta identificável fora do horário";}
     else {p.category="review";p.reason="Contexto fora do horário ambíguo";}
     counts[p.category]++;people.push(p);
@@ -249,7 +249,12 @@ export function analyze(chat:Chat, rules:Rules): Result {
 }
 // Manual decision is explicit and evidence-linked; no data is written to the draw.
 export function review(result:Result,key:string,category:Exclude<Category,"review">,reason:string):Result {
-  if(!reason.trim()||!result.people.some(p=>p.key===key))throw Error("Decisão precisa de participante e motivo.");
+  const person=result.people.find(p=>p.key===key);
+  if(!reason.trim()||!person)throw Error("Decisão precisa de participante e motivo.");
+  if(category==="correct"){
+    if(person.promotionBlocked)throw Error("Não é possível classificar: "+person.promotionBlocked);
+    if(!person.evidence.some(e=>(e.timing==="inside"||e.timing==="boundary")&&["correct","uncertain","boundary"].includes(e.kind)&&!!e.message.text.trim()))throw Error("Não há evidência de resposta elegível para classificar.");
+  }
   const people=result.people.map(p=>p.key===key?{...p,category,reason:"Revisão manual: "+reason.trim()}:{...p});
   const labels=new Map<string,Person[]>();
   for(const p of people){if(p.category!=="correct")continue;const k=normalized(p.label);const same=labels.get(k)??[];same.push(p);labels.set(k,same);}
