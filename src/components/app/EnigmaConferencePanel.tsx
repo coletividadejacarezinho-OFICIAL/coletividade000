@@ -154,7 +154,9 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
   const setAlias=(key:string,name:string)=>{
     if(isDemo){setError("Exemplo fictício: use um TXT real para salvar identificações.");return;}
     if(Object.entries(aliases).some(([k,v])=>k!==key&&v===name)&&!window.confirm("Este nome já identifica outra origem. Você confirma que são a mesma pessoa?"))return;
-    const next={...aliases,[key]:name};
+    // Explicit international aliases use a qualified key, not ambiguous legacy digits.
+    const storedKey=/^phone:[1-9]\d{9,10}$/.test(key)?"phone:+"+key.slice(6):key;
+    const next={...aliases,[storedKey]:name};
     setAliases(next);invalidate();
     setError(storeAliases(scope,next)?"Identificação salva. Analise novamente.":"Identificação disponível apenas nesta sessão.");
   };
@@ -168,8 +170,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
       if(isOrganizerName(entry.name))throw Error("Use o cadastro de administradores para identificar a organização.");
       const latest=readAgendaForWrite(scope).names;
       const previous=latest[entry.key];
-      const legacy=entry.key.startsWith("phone:55")? "phone:"+entry.key.slice(8):entry.key;
-      if(legacy!==entry.key&&Object.prototype.hasOwnProperty.call(latest,legacy))throw Error("Há um cadastro anterior com outro formato de telefone. Confira em Ajustes antes de salvar.");
+      if(entry.key!==person.key)throw Error("Telefone informado não corresponde à identidade conferida.");
       if(previous && previous!==entry.name && !window.confirm("Alterar o nome deste telefone de "+previous+" para "+entry.name+"?"))return;
       const next=saveManualContact(latest,entry,previous?{key:entry.key,name:previous}:undefined);
       persistParticipantAgenda(scope,next);
@@ -182,7 +183,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
     const phones=values.map(v=>v.replace(/\D/g,"")).map(v=>/^55\d{10,11}$/.test(v)?v.slice(2):v);
     if(values.some(v=>!/^\+?[\d ().-]+$/.test(v))||phones.some(v=>!/^\d{10,11}$/.test(v))){setError("Informe um telefone com DDD por linha, com ou sem +55.");return;}
     const next=Object.fromEntries(Object.entries(aliases).filter(([,v])=>v!=="Administrador da Coletividade"));
-    for(const phone of phones){next["phone:55"+phone]="Administrador da Coletividade";next["phone:"+phone]="Administrador da Coletividade";}
+    for(const phone of phones){const key="phone:55"+phone;if(next[key]&&!isOrganizerName(next[key]!)&&!window.confirm("Este telefone tem uma identificação de participante. Confirma que pertence à administração?"))return;next[key]="Administrador da Coletividade";}
     setAliases(next);invalidate();
     setError(storeAliases(scope,next)?"Administradores salvos neste aparelho. Analise novamente.":"Administradores disponíveis somente nesta sessão.");
   };
@@ -273,7 +274,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
     </div>}
     <ParticipantAgenda key={scope} scope={scope} disabled={busy} onChange={names=>{setContacts(names);invalidate();}}/>
     <details className="rounded-xl border border-border p-3"><summary className="cursor-pointer text-gold">Identificações salvas neste aparelho ({Object.keys(aliases).length})</summary>
-      {Object.entries(aliases).map(([key,name])=><div key={key} className="mt-2 flex flex-wrap items-center justify-between gap-2"><span className="break-words text-sm">{name} · {key.startsWith("phone:")?"final "+key.slice(-4):key.slice(5)}</span><Button variant="soft" onClick={()=>{const next={...aliases};delete next[key];setAliases(next);storeAliases(scope,next);invalidate();}}>Excluir</Button></div>)}
+      {Object.entries(aliases).map(([key,name])=><div key={key} className="mt-2 flex flex-wrap items-center justify-between gap-2"><span className="break-words text-sm">{name} · {key.startsWith("phone:")?"final "+key.slice(-4):key.slice(5)}</span><Button variant="soft" onClick={()=>{const next={...aliases};delete next[key];if(name==="Administrador da Coletividade"){const digits=key.slice(6);const pair=/^55\d{10,11}$/.test(digits)?"phone:"+digits.slice(2):/^\d{10,11}$/.test(digits)?"phone:55"+digits:"";if(pair&&next[pair]===name)delete next[pair];}setAliases(next);storeAliases(scope,next);setAdminPhones(Object.entries(next).filter(([k,v])=>k.startsWith("phone:55")&&v==="Administrador da Coletividade").map(([k])=>k.slice(8)).join("\n"));invalidate();}}>Excluir</Button></div>)}
     </details>
     <p className="text-xs text-muted-foreground">Fiscal local automático · {consultAi?(aiAllowed?"IA externa autorizada; disponibilidade verificada durante a análise.":"IA externa ainda não autorizada neste aparelho."):"IA externa ainda não ativada neste ambiente."} O histórico permanece no aparelho.</p>
     <Button variant="soft" size="touch" className="w-full" onClick={()=>{loadId.current++;generation.current++;onClose();}}>Fechar conferência</Button>
