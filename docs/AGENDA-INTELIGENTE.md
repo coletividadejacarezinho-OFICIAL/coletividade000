@@ -1,0 +1,15 @@
+# Fonte da Verdade — Agenda Inteligente (11/12/2026)
+
+Base protegida: main em 55d8721eb4fea927c343775567cd87b2c496590e.
+Branch de trabalho: agenda-inteligente-etapa-1. Não publicar, não mesclar e não alterar a versão em uso antes do sorteio de hoje e da autorização final.
+
+## Escopo fechado
+1. Gerenciamento manual em Ajustes: adicionar, pesquisar, editar nome/telefone, excluir com confirmação. Manter a chave e o formato local existentes, sem migração destrutiva. Não inserir contatos reais no Git. Estado: em implementação.
+2. Incorporar identificações confirmadas na conferência à agenda sem alterar a lógica de classificação. Pendente.
+3. Importação cumulativa com conflitos explícitos, exportação VCF e proteção de persistência. Pendente.
+4. Testes completos e autorização de publicação. Pendente.
+
+## Limites da etapa 1
+Reutilizar a normalização VCF existente. Não juntar pessoas por nome, impedir colisões de telefone, preservar contatos não editados. Nome repetido deve ser explicitamente confirmado e diferenciado para a roleta, sem alterar a regra atual de conferência. Manter armazenamento local por conta e comportamento de saída de conta; exportação e persistência adicional são da etapa 3.
+Não alterar importação TXT/ZIP, parser, fiscal IA, critérios, transferência, roleta, vídeos, histórico, dados de produção ou dependências. A tela compartilhada de agenda só oferece gestão manual quando habilitada em Ajustes. O fluxo de conferência permanece sem essa opção nesta etapa.
+Testes unitários com dados fictícios, teste de integração da interface, regressão, verificação de tipos e build antes de aprovar. Nenhum teste pendente deve ser declarado aprovado.
