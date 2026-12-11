@@ -53,3 +53,18 @@ export function searchManualContacts(names: AgendaNames, query: string): AgendaE
     .map(([key, name]) => ({ key, name }))
     .sort((a,b) => a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" }) || a.key.localeCompare(b.key));
 }
+
+/** Use exact stored phone keys first. A BR number with DDD but no + or country
+ * prefix may use the matching +55 entry. Never infer missing digits or join identities. */
+export function contactLabelsForAuthors(names: AgendaNames, authors: string[]): AgendaNames {
+  const labels = { ...names };
+  for (const author of authors) {
+    const raw = author.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").trim();
+    if (!/^[\d ().-]+$/.test(raw)) continue;
+    const digits = raw.replace(/\D/g, "");
+    if (!/^[1-9]\d{9,10}$/.test(digits)) continue;
+    const localKey = "phone:" + digits, fullKey = "phone:55" + digits;
+    if (!has(labels, localKey) && has(names, fullKey)) labels[localKey] = names[fullKey]!;
+  }
+  return labels;
+}
