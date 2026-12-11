@@ -109,12 +109,12 @@ export function applyAiSuggestions(
   rules: Rules,
   rawSuggestions: unknown,
 ): Result {
-  const allowed = new Map(
+  const allowed = new Map<string, Chat["messages"][number]>(
     result.people
       .filter((person) => person.category === "review" && person.reason === "Texto ambíguo")
       .flatMap((person) => person.evidence)
       .filter((evidence) => evidence.kind === "uncertain")
-      .map((evidence) => [`M${evidence.message.id}`, evidence.message] as const),
+      .map((evidence) => [`M${evidence.message.id}`, evidence.message]),
   );
   const interpretations: Rules["aiInterpretations"] = {};
   for (const suggestion of validSuggestions(rawSuggestions)) {
