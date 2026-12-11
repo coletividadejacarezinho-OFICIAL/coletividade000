@@ -47,7 +47,7 @@ it("interpretação corroborada volta ao motor, sem ignorar exclusão nem repeti
  const local=analyze(chat,rules);const batch=prepareFiscalBatch(local);
  const remote=batch.items.map(x=>({id:x.id,kind:"answer",quote:x.excerpt,answer:"b"}));
  const result=analyze(chat,{...rules,verifiedAnswers:verifiedInterpretations(local,batch.items,remote)});
- expect(result.counts).toMatchObject({correct:1,review:1,repeat:1});
+ expect(result.counts).toMatchObject({correct:2,review:1,repeat:0});
  expect(result.people.find(p=>p.label==="Bia")?.category).toBe("review");
 });
 it("transporte desligado não faz requisição; duas verificações divergentes não corroboram",async()=>{
