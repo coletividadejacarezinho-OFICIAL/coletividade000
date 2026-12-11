@@ -16,7 +16,7 @@ describe("EP-C parser local",()=>{
 describe("EP-C regras",()=>{
   it("acerto, erro, repetição idêntica, erro seguido de acerto, acerto seguido de erro",()=>{
     const r=run([msg("A","b"),msg("B","A"),msg("C","B"),msg("C","B"),msg("D","A"),msg("D","B"),msg("E","B"),msg("E","A")]);
-    expect(r.counts).toEqual({correct:1,wrong:1,repeat:3,violation:0,unverifiable:0,outside:0,review:0});expect(r.ready).toBe(true);
+    expect(r.counts).toEqual({correct:3,wrong:2,repeat:0,violation:0,unverifiable:0,outside:0,review:0});expect(r.ready).toBe(true);
   });
   it("número exato, não substring",()=>expect(run([msg("A","4"),msg("B","14")],{correct:"4"}).counts).toMatchObject({correct:1,wrong:1}));
   it("palavra com acento, alternativa explícita e alias",()=>expect(run([msg("A","cafe"),msg("B","chá"),msg("C","café preto")],{correct:"Café",alternatives:["chá"],acceptedAliases:["café preto"]}).counts).toMatchObject({correct:2,wrong:1}));
@@ -32,11 +32,11 @@ describe("EP-C regras",()=>{
     expect(identity("+55 (43) 99999-1234").key).toBe(identity("+55 43 999991234").key);
     expect(identity("+55 43 999991234").label).toBe("Número final 1234");
     expect(run([msg("Ana","B"),msg("Âna","B")]).counts.review).toBe(2);
-    expect(run([msg("+55 (43) 99999-1234","B"),msg("+55 43 999991234","B")]).counts.repeat).toBe(1);
+    expect(run([msg("+55 (43) 99999-1234","B"),msg("+55 43 999991234","B")]).counts.correct).toBe(1);
   });
   it("homônimo sinalizado não é acusado; alias confirmado agrega",()=>{
     expect(run([msg("Ana","B"),msg("Ana","B")],{ambiguousAuthors:["Ana"]}).counts.review).toBe(1);
-    expect(run([msg("Ana","B"),msg("+55 43 999991234","B")],{confirmedAliases:{"name:Ana":"Ana identificada","phone:5543999991234":"Ana identificada"}}).counts.repeat).toBe(1);
+    expect(run([msg("Ana","B"),msg("+55 43 999991234","B")],{confirmedAliases:{"name:Ana":"Ana identificada","phone:5543999991234":"Ana identificada"}}).counts.correct).toBe(1);
   });
   it("cobertura não pode ser liberada por caixa de confirmação; ausência de confirmação global não bloqueia cobertura observável",()=>{expect(analyze(parseChat(msg("A","B")),rules).ready).toBe(false);expect(run([msg("A","B")],{coverageConfirmed:false,identityConfirmed:false}).ready).toBe(true);});
   it("200 permitidos e 201 bloqueados, análise idempotente",()=>{
@@ -104,7 +104,7 @@ it("aviso de duração de mensagens temporárias não invalida a exportação",(
 
 it("contagem exclusiva: resposta errada editada, atraso, vazio e edição correta",()=>{
  const r=run([msg("Errada editada","61 <Mensagem editada>"),msg("Errada","70"),msg("Correta editada","71 <Mensagem editada>"),msg("Pontual","71","19:30"),msg("Atrasada","71","19:31"),msg("Vazio",""),msg("Vazio com atraso","","19:25"),msg("Vazio com atraso","71","19:34"),msg("Moderado","Mensagem apagada por um admin"),msg("Moderado","71"),msg("Anúncio depois","Venda de bolo","19:33")],{correct:"71",endMinute:"include",contextMinutes:5});
- expect(r.counts).toEqual({correct:2,wrong:2,repeat:0,violation:1,unverifiable:0,outside:1,review:2});
+ expect(r.counts).toEqual({correct:2,wrong:1,repeat:0,violation:2,unverifiable:0,outside:1,review:2});
 });
 it("administradores por nomes ou telefones confirmados não entram em nenhuma categoria",()=>{
  const r=run([msg("Rafael","Mensagem apagada"),msg("Rafael Atencia","B"),msg("Mônica Hazama",""),msg("+55 43 90000-0012","B"),msg("43900000012","A"),msg("Outra Pessoa","B")],{confirmedAliases:{"phone:5543900000012":"Administrador da Coletividade","phone:43900000012":"Administrador da Coletividade"}});
@@ -113,7 +113,7 @@ it("administradores por nomes ou telefones confirmados não entram em nenhuma ca
 
 
 describe("regressão anonimizada da rodada de 10/12/2026",()=>{
- it("70 acertos seguros, 3 erros, 2 atrasados exclusivos e 3 identificadores com atraso",()=>{
+ it("71 acertos seguros, 2 erros, 2 atrasados exclusivos e 3 identificadores com atraso (regra revisada)",()=>{
   // Fixture sintética: apenas contagens e padrões, sem nomes, números ou histórico pessoal.
   const prefix="10/12/2026 ";
   const n=(h:string,a:string,t:string)=>prefix+h+" - "+a+": "+t;
@@ -137,7 +137,7 @@ describe("regressão anonimizada da rodada de 10/12/2026",()=>{
   const c=parseChat(lines.join("\n"));
   const r=analyze(c,{...rules,correct:"71",endMinute:"include"});
   expect(r.issues).toEqual([]);
-  expect(r.counts).toEqual({correct:70,wrong:3,repeat:2,violation:1,unverifiable:1,outside:2,review:8});
+  expect(r.counts).toEqual({correct:71,wrong:2,repeat:0,violation:2,unverifiable:1,outside:2,review:9});
   expect(r.people).toHaveLength(87);
   expect(r.people.filter(p=>p.evidence.some(e=>e.timing==="outside"&&(e.kind==="correct"||e.kind==="wrong")))).toHaveLength(3);
   expect(r.people.find(p=>p.label==="Vazio com atraso")?.reason).toContain("Palpite fora do horário");
