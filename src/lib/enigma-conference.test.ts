@@ -108,7 +108,7 @@ it("contagem exclusiva: resposta errada editada, atraso, vazio e edição corret
 });
 it("administradores por nomes ou telefones confirmados não entram em nenhuma categoria",()=>{
  const r=run([msg("Rafael","Mensagem apagada"),msg("Rafael Atencia","B"),msg("Mônica Hazama",""),msg("+55 43 90000-0012","B"),msg("43900000012","A"),msg("Outra Pessoa","B")],{confirmedAliases:{"phone:5543900000012":"Administrador da Coletividade","phone:43900000012":"Administrador da Coletividade"}});
- expect(r.people).toHaveLength(1);expect(r.counts.correct).toBe(1);
+ expect(r.people.map(p=>p.label)).toEqual(["Rafael","Outra Pessoa"]);expect(r.counts.correct).toBe(1);expect(r.counts.unverifiable).toBe(1);
 });
 
 
