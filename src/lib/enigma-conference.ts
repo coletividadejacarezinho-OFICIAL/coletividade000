@@ -43,7 +43,7 @@ const clean = (s: string) => s.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\
 const normalized = (s: string) => clean(s).normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR").replace(/\s+/g," ");
 // A apresentadora não participa, independentemente da resposta ou da IA.
 export function isOrganizerName(name:string):boolean {
-  return ["monica hazama","rafael atencia","rafael","administrador da coletividade"].includes(normalized(name).replace(/^~\s*/,""));
+  return ["monica hazama","rafael atencia","administrador da coletividade"].includes(normalized(name).replace(/^~\s*/,""));
 }
 const pad = (n:number) => String(n).padStart(2,"0");
 function stamp(y:number,m:number,d:number,h:number,min:number,sec:number) {
@@ -108,8 +108,9 @@ export function parseChat(raw:string): Chat {
     chat.first=chat.first===null?at:Math.min(chat.first,at);chat.last=chat.last===null?at:Math.max(chat.last,at);
     const body=h[15]!;
     previous=undefined;
-    if(isGroupNotice(body)){chat.systemCount++;continue;}
     const colon=body.indexOf(": ");
+    // Never discard a recognizable authored message as a system notice.
+    if(colon<0&&!body.endsWith(":")&&isGroupNotice(body)){chat.systemCount++;continue;}
     if(colon<=0 && !body.endsWith(":")){bad++;continue;}
     const splitAt=colon>0?colon:body.length-1;
     if(lastAt!==null&&at<lastAt)chat.orderConflicts!.push({from:at,to:lastAt});
@@ -125,11 +126,11 @@ export function parseChat(raw:string): Chat {
   return chat;
 }
 export function identity(author:string): {key:string;label:string;phone:boolean} {
-  const a=clean(author).replace(/\s+/g," ");
+  const a=clean(author).replace(/\p{Cf}/gu,"").normalize("NFC").replace(/\s+/g," ").trim();
   // Only format actual phone-shaped strings; never infer missing country/area code.
   const digits=a.replace(/\D/g,"");
   if(/^\+?[\d ().-]+$/.test(a)&&digits.length>=10&&digits.length<=15)
-    return {key:"phone:"+digits,label:"Número final "+digits.slice(-4),phone:true};
+    return {key:"phone:"+(!a.startsWith("+")&&/^[1-9]\d{9,10}$/.test(digits)?"55"+digits:digits),label:"Número final "+digits.slice(-4),phone:true};
   // Preserve case and accents of author to avoid joining similar names.
   return {key:"name:"+a,label:a,phone:false};
 }
@@ -144,12 +145,13 @@ function classifyText(text:string, correct:Set<string>, options:Set<string>): Ev
   if(/^(?:<)?(?:esta mensagem foi apagada|mensagem apagada|this message was deleted|voce apagou esta mensagem)(?:>)?[.!]?$/.test(s))return "deleted";
   if(/(?:<mensagem editada>|<this message was edited>|\(mensagem editada\))\s*$/.test(s))return "edited";
   if(!s)return "uncertain";
-  if(ignored.test(s))return null;
+  // Explicit answer/alternative wins over generic conversational ignore words, not deletion or moderation markers.
   // Explicit moderation notices describe removal by an admin, not an answer attempt.
   if(/^(?:<)?(?:mensagem apagada (?:por|pelo|pela) (?:um |uma |o |a )?(?:admin(?:istrador(?:a)?)?|monica hazama|rafael(?: atencia)?)(?:\b.*)?|this message was deleted by an admin)(?:>)?[.!]?$/.test(s))return null;
   const a=answerForm(s);
   if(correct.has(a))return "correct";
   if(options.has(a)||/^[a-z]$|^\d+$/.test(a))return "wrong";
+  if(ignored.test(s))return null;
   return "uncertain";
 }
 function classifyWithAi(text:string, messageId:number, correct:Set<string>, options:Set<string>, rules:Rules): Evidence["kind"] | null {
@@ -166,6 +168,18 @@ function classifyWithAi(text:string, messageId:number, correct:Set<string>, opti
     return "uncertain";
   }
   return local;
+}
+// Read old local phone keys without changing persisted data. Conflicting labels require review.
+function indexedLabels(source:Record<string,string>|undefined){
+ const labels=new Map<string,string>(), conflicts=new Set<string>(), admins=new Set<string>();
+ for(const [key,value] of Object.entries(source??{})){
+   const canonical=key.startsWith("phone:")?identity(key.slice(6)).key:key.startsWith("name:")?identity(key.slice(5)).key:key;
+   if(isOrganizerName(value))admins.add(canonical);
+   const previous=labels.get(canonical);
+   if(previous!==undefined&&previous!==value)conflicts.add(canonical);
+   else labels.set(canonical,value);
+ }
+ return {labels,conflicts,admins};
 }
 export function analyze(chat:Chat, rules:Rules): Result {
   const issues=[...chat.issues];
@@ -184,7 +198,8 @@ export function analyze(chat:Chat, rules:Rules): Result {
   }
   if(chat.orderConflicts?.some(c=>c.from<=end+Math.max(context*60000,59999)&&c.to>=start-context*60000))issues.push("Ordem de horários inconsistente no período da rodada; confira o arquivo.");
   // Identidades textuais não são prova de identidade única. Só conflitos observáveis são sinalizados.
-  const ambiguous=new Set(rules.ambiguousAuthors??[]);
+  const ambiguous=new Set((rules.ambiguousAuthors??[]).flatMap(v=>[v,identity(v).key]));
+  const aliasIndex=indexedLabels(rules.confirmedAliases), contactIndex=indexedLabels(rules.contactNames);
   const groups=new Map<string,{person:Person;inside:Evidence[];outside:Evidence[];ambiguous:boolean}>();
   for(const m of chat.messages){
     if(m.at<start-context*60000||m.at>end+Math.max(context*60000,59999))continue;
@@ -195,12 +210,13 @@ export function analyze(chat:Chat, rules:Rules): Result {
     // Nearby ordinary chat or missing media is not proof of a late answer.
     if((m.at<start||m.at>=end+60000)&&kind!=="correct"&&kind!=="wrong")continue;
     const raw=identity(m.author);
-    const alias=rules.confirmedAliases && Object.prototype.hasOwnProperty.call(rules.confirmedAliases,raw.key)?rules.confirmedAliases[raw.key]:undefined;
-    const contact=raw.phone && rules.contactNames && Object.prototype.hasOwnProperty.call(rules.contactNames,raw.key)?rules.contactNames[raw.key]:undefined;
-    if(isOrganizerName(m.author)||(alias&&isOrganizerName(alias))||(contact&&isOrganizerName(contact)))continue;
+    const conflict=aliasIndex.conflicts.has(raw.key)||contactIndex.conflicts.has(raw.key);
+    const alias=conflict?undefined:aliasIndex.labels.get(raw.key);
+    const contact=raw.phone&&!conflict?contactIndex.labels.get(raw.key):undefined;
+    if(isOrganizerName(m.author)||aliasIndex.admins.has(raw.key)||(!conflict&&contact&&isOrganizerName(contact)))continue;
     const key=alias?"confirmed:"+alias:raw.key;
     const p=groups.get(key)??{person:{...raw,key,label:alias??contact??raw.label,category:"review",reason:"",evidence:[]},inside:[],outside:[],ambiguous:false};
-    p.ambiguous ||= ambiguous.has(raw.key)||ambiguous.has(m.author);
+    p.ambiguous ||= conflict||ambiguous.has(raw.key)||ambiguous.has(m.author);
     const boundary=m.at===end&&m.precision==="minute"&&(rules.endMinute??"review")==="review";
     const inTime=m.at>=start&&(m.at<end||(m.at===end&&m.precision==="second")||(m.at===end&&m.precision==="minute"&&rules.endMinute==="include"));
     const ev:Evidence={message:m,kind:boundary?"boundary":kind,timing:boundary?"boundary":inTime?"inside":"outside"};
