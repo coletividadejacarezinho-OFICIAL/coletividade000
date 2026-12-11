@@ -1,0 +1,72 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { ParticipantAgenda, loadAgenda } from "@/components/app/ParticipantAgenda";
+import { manualEntry, saveManualContact, removeManualContact, searchManualContacts } from "@/lib/participant-agenda-manual";
+const scope = "agenda-ficticia";
+const storage = "roleta-coletividade:ep-c-contacts:" + scope;
+const first = manualEntry("Ana Exemplo", "(43) 90000-0001");
+const second = manualEntry("Bruno Exemplo", "+55 43 90000-0002");
+const initial = { [first.key]: first.name, [second.key]: second.name };
+afterEach(() => { cleanup(); localStorage.clear(); vi.restoreAllMocks(); });
+it("normaliza sem inventar dígitos e rejeita telefone incompleto", () => {
+  expect(first.key).toBe("phone:5543900000001");
+  expect(manualEntry(" Ana  Exemplo ", "+55 (43) 90000-0001")).toEqual(first);
+  expect(() => manualEntry("Ana", "1234")).toThrow();
+  expect(() => manualEntry("Ana", "43 90000-0001\nTEL:123")).toThrow();
+  expect(() => manualEntry("❤️", "43 90000-0001")).toThrow();
+});
+it("preserva a agenda ao adicionar, bloqueia colisões de telefone", () => {
+  const third = manualEntry("Carla Exemplo", "43 90000-0003");
+  expect(saveManualContact(initial, third)).toEqual({ ...initial, [third.key]: third.name });
+  expect(() => saveManualContact(initial, { ...first, name: "Outro" })).toThrow(/cadastrado/);
+  expect(() => saveManualContact(initial, second, first)).toThrow(/cadastrado/);
+  expect(initial[first.key]).toBe(first.name);
+});
+it("edita nome e telefone sem tocar nos demais e protege contra dados desatualizados", () => {
+  const renamed = saveManualContact(initial, { ...first, name: "Ana Nova" }, first);
+  expect(renamed).toEqual({ ...initial, [first.key]: "Ana Nova" });
+  const moved = manualEntry("Ana Nova", "43 90000-0004");
+  expect(saveManualContact(renamed, moved, { ...first, name: "Ana Nova" })).toEqual({ [second.key]: second.name, [moved.key]: moved.name });
+  expect(() => saveManualContact(renamed, moved, first)).toThrow(/mudou/);
+  expect(() => removeManualContact(renamed, first)).toThrow(/mudou/);
+  expect(removeManualContact(initial, first)).toEqual({ [second.key]: second.name });
+});
+it("nomes iguais não mesclam telefones e pesquisa é insensível a acentos", () => {
+  const same = manualEntry("Ána Exemplo", "43 90000-0003");
+  expect(() => saveManualContact(initial, same)).toThrow(/nome igual/);
+  const result = saveManualContact(initial, same, undefined, true);
+  expect(Object.keys(result)).toHaveLength(3);
+  expect(searchManualContacts(result, "ana exemplo")).toHaveLength(2);
+  expect(searchManualContacts(result, "0003")).toEqual([same]);
+});
+it("Ajustes permite cadastro, edição, pesquisa, exclusão e mantém armazenamento após remontagem", () => {
+  localStorage.setItem(storage, JSON.stringify(initial));
+  const view = render(<ParticipantAgenda scope={scope} manualManagement />);
+  fireEvent.click(screen.getByRole("button", { name: "Gerenciar contatos" }));
+  fireEvent.click(screen.getByRole("button", { name: "Adicionar contato manualmente" }));
+  fireEvent.change(screen.getByLabelText("Nome do contato"), { target: { value: "Carla Exemplo" } });
+  fireEvent.change(screen.getByLabelText("Telefone do contato"), { target: { value: "43 90000-0003" } });
+  fireEvent.click(screen.getByRole("button", { name: "Salvar contato" }));
+  expect(screen.getByText("Agenda de participantes (3 números)")).toBeInTheDocument();
+  expect(loadAgenda(scope).names).toMatchObject(initial);
+  fireEvent.change(screen.getByLabelText("Pesquisar contatos"), { target: { value: "carla" } });
+  fireEvent.click(screen.getByRole("button", { name: "Editar Carla Exemplo" }));
+  fireEvent.change(screen.getByLabelText("Nome do contato"), { target: { value: "Carla Nova" } });
+  fireEvent.click(screen.getByRole("button", { name: "Salvar contato" }));
+  expect(screen.getByText("Carla Nova")).toBeInTheDocument();
+  view.unmount();
+  render(<ParticipantAgenda scope={scope} manualManagement />);
+  fireEvent.click(screen.getByRole("button", { name: "Gerenciar contatos" }));
+  expect(screen.getByText("Carla Nova")).toBeInTheDocument();
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+  fireEvent.click(screen.getByRole("button", { name: "Excluir Carla Nova" }));
+  expect(Object.keys(loadAgenda(scope).names)).toHaveLength(3);
+  confirm.mockReturnValue(true);
+  fireEvent.click(screen.getByRole("button", { name: "Excluir Carla Nova" }));
+  expect(loadAgenda(scope).names).toEqual(initial);
+  expect(loadAgenda("outra-conta").names).toEqual({});
+});
+it("não habilita cadastro manual na agenda da conferência existente", () => {
+  render(<ParticipantAgenda scope={scope} />);
+  expect(screen.queryByRole("button", { name: "Gerenciar contatos" })).not.toBeInTheDocument();
+});
