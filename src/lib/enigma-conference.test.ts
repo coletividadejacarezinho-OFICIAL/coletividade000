@@ -62,7 +62,7 @@ it("agenda VCF: telefone completo, acentos, DDD brasileiro, conflito e exclusão
  const c=parseContactVcf([card("Pessoa Á","(43) 90000-0001"),card("Mônica Hazama","+55 43 90000-0002"),card("Pessoa B","+55 43 90000-0003"),card("Pessoa C","+55 43 90000-0003"),card("Pessoa Á","+55 43 90000-0004")].join("\r\n"));
  expect(c.conflicts).toBe(1);expect(c.names["phone:5543900000001"]).toBe("Pessoa Á");
  const r=run([msg("+55 43 90000-0001","B"),msg("+55 43 90000-0002","B"),msg("+55 43 90000-0003","B"),msg("+55 43 90000-0004","B"),msg("+55 43 90000-0005","B")],{contactNames:c.names});
- expect(r.counts).toMatchObject({correct:2,review:2});expect(r.people).toHaveLength(4);expect(r.people.some(p=>p.label==="Mônica Hazama")).toBe(false);
+ expect(r.counts).toMatchObject({correct:2,review:3});expect(r.people).toHaveLength(5);expect(r.people.find(p=>p.label==="Mônica Hazama")?.category).toBe("review");
  expect(r.people.filter(p=>p.label==="Pessoa Á").map(p=>p.key)).toEqual(["phone:5543900000001","phone:5543900000004"]);
  expect(()=>parseContactVcf("BEGIN:VCARD\nFN:Incompleto")).toThrow();
 });
@@ -108,7 +108,7 @@ it("contagem exclusiva: resposta errada editada, atraso, vazio e edição corret
 });
 it("administradores por nomes ou telefones confirmados não entram em nenhuma categoria",()=>{
  const r=run([msg("Rafael","Mensagem apagada"),msg("Rafael Atencia","B"),msg("Mônica Hazama",""),msg("+55 43 90000-0012","B"),msg("43900000012","A"),msg("Outra Pessoa","B")],{confirmedAliases:{"phone:5543900000012":"Administrador da Coletividade","phone:43900000012":"Administrador da Coletividade"}});
- expect(r.people.map(p=>p.label)).toEqual(["Rafael","Outra Pessoa"]);expect(r.counts.correct).toBe(1);expect(r.counts.unverifiable).toBe(1);
+ expect(r.people.map(p=>p.label)).toEqual(["Rafael","Outra Pessoa"]);expect(r.counts.correct).toBe(1);expect(r.counts.review).toBe(1);
 });
 
 
