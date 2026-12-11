@@ -3,7 +3,7 @@ import type { FiscalGatewayResult } from "@/lib/enigma-fiscal-gateway.server";
 import { useEffect, useRef, useState } from "react";
 import { receiveSharedChat, sharedToken } from "@/lib/direct-import";
 import { ParticipantAgenda, loadAgenda, readAgendaForWrite, persistParticipantAgenda } from "@/components/app/ParticipantAgenda";
-import { manualEntry, saveManualContact, contactLabelsForAuthors } from "@/lib/participant-agenda-manual";
+import { manualEntry, saveManualContact } from "@/lib/participant-agenda-manual";
 import { reportText, reportAllowed, safeTransferAllowed, type ConferenceReport } from "@/lib/enigma-report";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -95,13 +95,14 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
     return ()=>{loadId.current++;window.removeEventListener("hashchange",sync);window.removeEventListener("pageshow",sync);};
   },[]);
   const invalidate=()=>{generation.current++;setAiBusy(false);setResult(null);setError("");setAiStatus("");};
+  const resetRound=()=>{setCorrect("");setAlternatives("");setAccepted("");setAmbiguous("");setEndMinute("review");setContext(5);setDate(today());setStart("19:00");setEnd("19:30");};
   useEffect(()=>{
     const token=sharedToken(shareHash);
     if(!token&&shareHash!=="#wa-share-error")return;
     const id=++loadId.current;
     // Sharing in WhatsApp is the user's explicit import action. Never run analysis or save a draw here.
     generation.current++;setAiBusy(false);setResult(null);setError("");setAiStatus("");
-    setRaw("");setFileName("");setIsDemo(false);setCorrect("");
+    setRaw("");setFileName("");setIsDemo(false);resetRound();
     const clearFragment=()=>{
       if(window.location.hash===shareHash){
         window.history.replaceState(window.history.state,"",window.location.pathname+window.location.search);
@@ -128,11 +129,11 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
     });
     return ()=>{if(id===loadId.current)loadId.current++;};
   },[shareHash]);
-  const changeRaw=(value:string)=>{setIsDemo(false);loadId.current++;setBusy(false);setRaw(value);invalidate();};
+  const changeRaw=(value:string)=>{setIsDemo(false);loadId.current++;setBusy(false);setRaw(value);resetRound();invalidate();};
   const run=async()=>{
     const id=++generation.current;
     const chat=parseChat(raw);
-    const rules:Rules={date,start,end,correct,alternatives:split(alternatives),acceptedAliases:split(accepted),endMinute,contextMinutes:context,ambiguousAuthors:split(ambiguous),confirmedAliases:aliases,contactNames:isDemo?{}:contactLabelsForAuthors(contacts,chat.messages.map(m=>m.author))};
+    const rules:Rules={date,start,end,correct,alternatives:split(alternatives),acceptedAliases:split(accepted),endMinute,contextMinutes:context,ambiguousAuthors:split(ambiguous),confirmedAliases:aliases,contactNames:isDemo?{}:contacts};
     const local=analyze(chat,rules);
     setResult(local);setFilter("review");setLimit(30);setAiStatus("");
     if(!aiAllowed||!consultAi||local.issues.length||isDemo)return;
@@ -167,8 +168,8 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
       if(isOrganizerName(entry.name))throw Error("Use o cadastro de administradores para identificar a organização.");
       const latest=readAgendaForWrite(scope).names;
       const previous=latest[entry.key];
-      if(person.key!==entry.key && Object.prototype.hasOwnProperty.call(latest,person.key))
-        throw Error("Há um cadastro anterior com outro formato de telefone. Confira em Ajustes antes de salvar.");
+      const legacy=entry.key.startsWith("phone:55")? "phone:"+entry.key.slice(8):entry.key;
+      if(legacy!==entry.key&&Object.prototype.hasOwnProperty.call(latest,legacy))throw Error("Há um cadastro anterior com outro formato de telefone. Confira em Ajustes antes de salvar.");
       if(previous && previous!==entry.name && !window.confirm("Alterar o nome deste telefone de "+previous+" para "+entry.name+"?"))return;
       const next=saveManualContact(latest,entry,previous?{key:entry.key,name:previous}:undefined);
       persistParticipantAgenda(scope,next);
@@ -205,7 +206,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
       <p className="text-sm">WhatsApp → Exportar conversa → Sem mídia → Roleta Coletividade (app instalado). A conversa é carregada automaticamente.</p>
         <input ref={fileInput} className="hidden" type="file" accept=".txt,.zip,text/plain,application/zip,application/x-zip-compressed" aria-label="Arquivo TXT ou ZIP do WhatsApp" onChange={async e=>{
           const file=e.target.files?.[0];e.target.value="";if(!file)return;
-          const id=++loadId.current;setBusy(true);setIsDemo(false);invalidate();setRaw("");setFileName("");
+          const id=++loadId.current;setBusy(true);setIsDemo(false);invalidate();setRaw("");setFileName("");resetRound();
           try{const text=await readChatFile(file);if(id!==loadId.current)return;setRaw(text);setFileName(file.name);
           }catch(err){if(id===loadId.current)setError(err instanceof Error?err.message:"Não foi possível ler o arquivo.");}
           finally{if(id===loadId.current)setBusy(false);}
@@ -216,7 +217,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
         <Textarea disabled={fileBusy} aria-label="Texto da conversa" value={raw} onChange={e=>{const wasDemo=isDemo;setFileName(wasDemo?"Exemplo fictício":"");changeRaw(e.target.value);if(wasDemo)setIsDemo(true);}} className="mt-2 h-28" maxLength={8000000}/>
       </details>
       {isDemo&&<Button variant="soft" size="touch" className="w-full" onClick={()=>{changeRaw("");setFileName("");}}>Limpar exemplo e usar conversa real</Button>}
-      <Button variant="soft" size="touch" className="w-full" disabled={fileBusy} onClick={()=>{changeRaw(demo(date));setIsDemo(true);setFileName("Exemplo fictício");setCorrect("B");setStart("19:00");setEnd("19:30");}}>Experimentar com exemplo fictício</Button>
+      <Button variant="soft" size="touch" className="w-full" disabled={fileBusy} onClick={()=>{changeRaw(demo(today()));setIsDemo(true);setFileName("Exemplo fictício");setCorrect("B");setStart("19:00");setEnd("19:30");}}>Experimentar com exemplo fictício</Button>
     </div>
     <div className="space-y-2 rounded-2xl border border-border p-3">
       <h3 className="font-bold text-gold">2. Resposta e período</h3>
