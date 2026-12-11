@@ -1,13 +1,18 @@
-import { isOrganizerName, promotionEvidenceBlock, type Result } from "./enigma-conference";
+import { isOrganizerName, promotionEvidenceBlock, boundaryAdmissionValid, type Person, type Result } from "./enigma-conference";
 import { addNames, nameKey, MAX_NAMES, type Draw } from "./roleta";
 
 export const reportLabels = { correct:"Classificados", wrong:"Respostas erradas", repeat:"Repetiram (informativo)", violation:"Exclusão/edição confirmada", unverifiable:"Sem resposta verificável", outside:"Fora do horário", review:"Pendências" } as const;
-export const repeatedParticipants=(result:Result)=>result.people.filter(p=>p.evidence.filter(e=>e.timing==="inside"&&(e.kind==="correct"||e.kind==="wrong")).length>1).length;
+export function hasConfirmedRepetition(p:Person):boolean {
+  return p.evidence.filter(e=>(e.timing==="inside"&&(e.kind==="correct"||e.kind==="wrong"))||(e.timing==="boundary"&&p.boundaryAdmission?.includes(e.message.id)&&(e.boundaryKind==="correct"||e.boundaryKind==="wrong"))).length>1;
+}
+export const repeatedParticipants=(result:Result)=>result.people.filter(hasConfirmedRepetition).length;
+export const possibleRepeatedParticipants=(result:Result)=>result.people.filter(p=>!hasConfirmedRepetition(p)&&p.boundaryAdmission===undefined&&p.evidence.filter(e=>(e.timing==="inside"&&(e.kind==="correct"||e.kind==="wrong"))||(e.timing==="boundary"&&(e.boundaryKind==="correct"||e.boundaryKind==="wrong"))).length>1).length;
 const shownCount=(result:Result,k:keyof typeof reportLabels)=>k==="repeat"?repeatedParticipants(result):result.counts[k];
 export interface ConferenceReport { date:string; start:string; end:string; correct:string; result:Result; }
 // A preliminary report is never represented as the final result.
 export function reportAllowed(result:Result):boolean{
   if(result.issues.length || result.ready !== (result.counts.review===0) || Object.values(result.counts).reduce((a,b)=>a+b,0)!==result.people.length || result.counts.correct>MAX_NAMES)return false;
+  if(result.people.some(p=>!boundaryAdmissionValid(p)))return false;
   if(result.people.some(p=>p.category==="correct"&&(isOrganizerName(p.label)||p.evidence.some(e=>isOrganizerName(e.message.author))||!!promotionEvidenceBlock(p))))return false;
   const keys=new Set(result.people.map(p=>p.key));
   return keys.size===result.people.length && Object.keys(reportLabels).every(k=>result.counts[k as keyof typeof reportLabels]===result.people.filter(p=>p.category===k).length);
@@ -19,7 +24,7 @@ export function safeTransferAllowed(result:Result):boolean{
 }
 export function reportText(r:ConferenceReport){
   if(!reportAllowed(r.result))throw Error("Conferência incompleta ou inconsistente.");
-  return [r.result.ready?"ENIGMA PREMIADO — Resultado da conferência":"ENIGMA PREMIADO — Resultado preliminar (pendências fora da lista)", "Coletividade Jacarezinho PR", "Data: "+r.date.split("-").reverse().join("/"), "Resposta correta: "+r.correct, "Período: "+r.start+"–"+r.end, ...Object.entries(reportLabels).map(([k,label])=>label+": "+shownCount(r.result,k as keyof typeof reportLabels)), "Repetição é informativa e não se soma ao total.","Total de identificadores conferidos: "+r.result.people.length].join("\n");
+  return [r.result.ready?"ENIGMA PREMIADO — Resultado da conferência":"ENIGMA PREMIADO — Resultado preliminar (pendências fora da lista)", "Coletividade Jacarezinho PR", "Data: "+r.date.split("-").reverse().join("/"), "Resposta correta: "+r.correct, "Período: "+r.start+"–"+r.end, ...Object.entries(reportLabels).map(([k,label])=>label+": "+shownCount(r.result,k as keyof typeof reportLabels)), "Repetições possíveis no limite, sem confirmação: "+possibleRepeatedParticipants(r.result),"Repetição é informativa e não se soma ao total.","Total de identificadores conferidos: "+r.result.people.length].join("\n");
 }
 export function transferPlan(draw:Pick<Draw,"names"|"pendingRemoval">,result:Result){
   if(!safeTransferAllowed(result) || draw.pendingRemoval)throw Error("Conferência ou retirada de ganhador pendente.");
@@ -53,7 +58,8 @@ export async function reportImage(r:ConferenceReport):Promise<Blob[]>{
     ctx.textAlign="right";ctx.fillStyle=k==="correct"?"#75dfa6":"#ffcf50";ctx.font="bold 64px system-ui,sans-serif";ctx.fillText(String(shownCount(r.result,k as keyof typeof reportLabels)),975,y+86);
   });
   center("Total de identificadores: "+r.result.people.length,1655,42);
-  center("Repetição não se soma ao total",1710,31);
+  center("Possíveis repetições no limite: "+possibleRepeatedParticipants(r.result),1700,29);
+  center("Repetição não se soma ao total",1740,29);
   center("COLETIVIDADE JACAREZINHO PR",1790,45,"#ffcf50");
   const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error("Imagem indisponível.")),"image/png"));
   return [blob];
