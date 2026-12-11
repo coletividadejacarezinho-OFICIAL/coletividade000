@@ -188,3 +188,25 @@ it("resultado tardio de compartilhamento não aparece após fechar a conferênci
   expect(screen.queryByText("Arquivo carregado: conversa.txt")).not.toBeInTheDocument();
   expect(localStorage.length).toBe(0);
 });
+
+it("trocar arquivo limpa gabarito e opções da rodada anterior, preserva administradores e agenda",async()=>{
+ const scope="teste-ficticio";
+ localStorage.setItem("roleta-coletividade:ep-c-contacts:"+scope,JSON.stringify({"phone:5543900000001":"Pessoa"}));
+ localStorage.setItem("roleta-coletividade:ep-c-alias:"+scope,JSON.stringify({"phone:5543900000012":"Administrador da Coletividade"}));
+ open();fireEvent.click(screen.getByRole("button",{name:"Experimentar com exemplo fictício"}));
+ fireEvent.change(screen.getByLabelText("Variações aceitas da resposta correta"),{target:{value:"C"}});
+ fireEvent.change(screen.getByLabelText("Outras alternativas válidas, uma por linha"),{target:{value:"D"}});
+ fireEvent.change(screen.getByLabelText("Autores com identidade ambígua, um por linha"),{target:{value:"Ana"}});
+ fireEvent.change(screen.getByLabelText("Minuto de encerramento sem segundos"),{target:{value:"include"}});
+ const f=new File([""],"nova-conversa.txt");
+ Object.defineProperty(f,"arrayBuffer",{value:async()=>new TextEncoder().encode("11/12/2026 19:00 - Pessoa: B").buffer});
+ await act(async()=>{fireEvent.change(screen.getByLabelText("Arquivo TXT ou ZIP do WhatsApp"),{target:{files:[f]}});});
+ expect(screen.getByLabelText("Resposta correta")).toHaveValue("");
+ expect(screen.getByLabelText("Variações aceitas da resposta correta")).toHaveValue("");
+ expect(screen.getByLabelText("Outras alternativas válidas, uma por linha")).toHaveValue("");
+ expect(screen.getByLabelText("Autores com identidade ambígua, um por linha")).toHaveValue("");
+ expect(screen.getByLabelText("Minuto de encerramento sem segundos")).toHaveValue("review");
+ expect(screen.getByRole("button",{name:"Analisar automaticamente"})).toBeDisabled();
+ expect(loadAgenda(scope).names).toEqual({"phone:5543900000001":"Pessoa"});
+ expect(screen.getByLabelText("Telefones dos administradores, um por linha")).toHaveValue("43900000012");
+});
