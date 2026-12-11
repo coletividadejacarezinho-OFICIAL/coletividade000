@@ -19,7 +19,7 @@ it("tutorial e exemplo funcionam sem rede ou IA",()=>{
   expect(screen.getByText(/Davi Exemplo — Para conferir/)).toBeInTheDocument();
   expect(screen.getByRole("button",{name:"1 Sem resposta verificável"})).toBeInTheDocument();
   expect(screen.getByText(/Resultado preliminar — revise as pendências/)).toBeInTheDocument();
-  const card=screen.getByRole("button",{name:"2 Classificados"});
+  const card=screen.getByRole("button",{name:"3 Classificados"});
   expect(card).toBeInTheDocument();
 });
 it("alterar resposta invalida resultado anterior",()=>{
@@ -32,7 +32,7 @@ it("nome de telefone só fica armazenado após confirmação e sem histórico",(
   const raw=screen.getByLabelText("Texto da conversa") as HTMLTextAreaElement; const fixture=raw.value;
   fireEvent.click(screen.getByRole("button",{name:"Limpar exemplo e usar conversa real"}));
   fireEvent.change(raw,{target:{value:fixture}});analyze();
-  fireEvent.click(screen.getByRole("button",{name:"2 Classificados"}));
+  fireEvent.click(screen.getByRole("button",{name:"3 Classificados"}));
   const row=screen.getByText("Número final 0001 — Classificados").closest("details")!;
   fireEvent.change(within(row).getByLabelText("Nome confirmado de Número final 0001"),{target:{value:"Pessoa Fictícia"}});
   fireEvent.click(within(row).getByRole("button",{name:"Salvar identificação neste aparelho"}));
@@ -87,7 +87,7 @@ it("importa agenda VCF local por conta, usa nome na análise real sem IA e não 
   fireEvent.click(screen.getByRole("button",{name:"Experimentar com exemplo fictício"}));
   const raw=screen.getByLabelText("Texto da conversa") as HTMLTextAreaElement;const fixture=raw.value;
   fireEvent.click(screen.getByRole("button",{name:"Limpar exemplo e usar conversa real"}));fireEvent.change(raw,{target:{value:fixture}});
-  analyze();fireEvent.click(screen.getByRole("button",{name:"2 Classificados"}));
+  analyze();fireEvent.click(screen.getByRole("button",{name:"3 Classificados"}));
   expect(screen.getByText("Pessoa da Agenda — Classificados")).toBeInTheDocument();
   expect(screen.queryByText("Número final 0001 — Classificados")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button",{name:"Remover agenda"}));
