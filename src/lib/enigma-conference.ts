@@ -5,7 +5,7 @@ export const MAX_CHAT_LINES = 100_000;
 export type Precision = "minute" | "second";
 export interface Message {
   id: number; date: string; time: string; at: number; precision: Precision;
-  author: string; text: string;
+  author: string; text: string; ambiguousAuthorship?: boolean;
 }
 export interface Chat {
   messages: Message[]; first: number | null; last: number | null;
@@ -43,7 +43,11 @@ const clean = (s: string) => s.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\
 const normalized = (s: string) => clean(s).normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR").replace(/\s+/g," ");
 // A apresentadora não participa, independentemente da resposta ou da IA.
 export function isOrganizerName(name:string):boolean {
-  return ["monica hazama","rafael atencia","administrador da coletividade"].includes(normalized(name).replace(/^~\s*/,""));
+  return ["monica hazama","rafael atencia","administrador da coletividade"].includes(normalized(name.replace(/\p{Cf}/gu,"")).replace(/^~\s*/,""));
+}
+export function possibleOrganizerName(name:string):boolean {
+  const n=normalized(name.replace(/\p{Cf}/gu,"")).replace(/^~\s*/,"").replace(/[.!]+$/,"").trim();
+  return ["rafael","monica"].includes(n)||isOrganizerName(n);
 }
 const pad = (n:number) => String(n).padStart(2,"0");
 function stamp(y:number,m:number,d:number,h:number,min:number,sec:number) {
@@ -116,8 +120,10 @@ export function parseChat(raw:string): Chat {
     if(lastAt!==null&&at<lastAt)chat.orderConflicts!.push({from:at,to:lastAt});
     lastAt=at;
     const author=clean(body.slice(0,splitAt));
-    if(!author||author.length>160){bad++;continue;}
-    previous={id:i+1,date:y+"-"+pad(m)+"-"+pad(d),time:pad(hour)+":"+pad(min)+(h[g+5]!==undefined?":"+pad(sec):""),at,precision:h[g+5]===undefined?"minute":"second",author,text:clean(body.slice(splitAt+2))};
+    if(!author.replace(/\p{Cf}/gu,"").trim()||author.length>160){bad++;continue;}
+    const content=clean(body.slice(splitAt+2));
+    const ambiguousAuthorship=colon>0&&(isGroupNotice(body.slice(0,colon))||isGroupNotice(body)&&/\b(?:adicionou|removeu|pediu para adicionar)\b/i.test(body.slice(0,colon))||(content.includes(": ")&&!/^(?:(?:a |minha )?resposta\s*:)/i.test(content)));
+    previous={id:i+1,date:y+"-"+pad(m)+"-"+pad(d),time:pad(hour)+":"+pad(min)+(h[g+5]!==undefined?":"+pad(sec):""),at,precision:h[g+5]===undefined?"minute":"second",author,text:content,...(ambiguousAuthorship?{ambiguousAuthorship:true}:{})};
     chat.messages.push(previous);
   }
   if(bad) chat.issues.push(bad+" linhas com data/formato inválido.");
@@ -134,7 +140,8 @@ export function identity(author:string): {key:string;label:string;phone:boolean}
   // Preserve case and accents of author to avoid joining similar names.
   return {key:"name:"+a,label:a,phone:false};
 }
-const ignored=/^(?:obrigad[oa](?: pessoal)?|valeu|boa sorte(?: a todos)?|boa noite|bom dia|boa tarde|parabens|kkkk+|ok|<midia oculta>|<media omitted>|arquivo de midia oculto|imagem ocultada|figurinha omitida)[.!]*$/;
+const ignored=/^(?:obrigad[oa](?: pessoal)?|valeu|boa sorte(?: a todos)?|boa noite|bom dia|boa tarde|parabens|kkkk+|ok)[.!]*$/;
+const mediaMarker=/^(?:<midia oculta>|<media omitted>|arquivo de midia oculto|imagem ocultada|figurinha omitida|video omitido|audio omitido|documento omitido)[.!]*$/;
 function answerForm(s:string) {
   return normalized(s).replace(/^(?:(?:a |minha )?resposta\s*(?:[:=-]|e\b)\s*|(?:letra|alternativa|opcao|numero)\s+)/,"").replace(/[.!]$/,"").trim();
 }
@@ -145,6 +152,7 @@ function classifyText(text:string, correct:Set<string>, options:Set<string>): Ev
   if(/^(?:<)?(?:esta mensagem foi apagada|mensagem apagada|this message was deleted|voce apagou esta mensagem)(?:>)?[.!]?$/.test(s))return "deleted";
   if(/(?:<mensagem editada>|<this message was edited>|\(mensagem editada\))\s*$/.test(s))return "edited";
   if(!s)return "uncertain";
+  if(mediaMarker.test(s))return null;
   // Explicit answer/alternative wins over generic conversational ignore words, not deletion or moderation markers.
   // Explicit moderation notices describe removal by an admin, not an answer attempt.
   if(/^(?:<)?(?:mensagem apagada (?:por|pelo|pela) (?:um |uma |o |a )?(?:admin(?:istrador(?:a)?)?|monica hazama|rafael(?: atencia)?)(?:\b.*)?|this message was deleted by an admin)(?:>)?[.!]?$/.test(s))return null;
@@ -170,14 +178,27 @@ function classifyWithAi(text:string, messageId:number, correct:Set<string>, opti
   return local;
 }
 // Read old local phone keys without changing persisted data. Conflicting labels require review.
-function indexedLabels(source:Record<string,string>|undefined){
+function indexedLabels(source:Record<string,string>|undefined, legacyAliases=false){
  const labels=new Map<string,string>(), conflicts=new Set<string>(), admins=new Set<string>();
- for(const [key,value] of Object.entries(source??{})){
-   const canonical=key.startsWith("phone:")?identity(key.slice(6)).key:key.startsWith("name:")?identity(key.slice(5)).key:key;
-   if(isOrganizerName(value))admins.add(canonical);
-   const previous=labels.get(canonical);
-   if(previous!==undefined&&previous!==value)conflicts.add(canonical);
-   else labels.set(canonical,value);
+ const entries=Object.entries(source??{});
+ const put=(key:string,value:string)=>{
+   const previous=labels.get(key);
+   if(previous!==undefined&&previous!==value)conflicts.add(key);
+   else labels.set(key,value);
+   if(isOrganizerName(value))admins.add(key);
+ };
+ for(const [key,value] of entries){
+   if(key.startsWith("name:")){put(identity(key.slice(5)).key,value);continue;}
+   if(!key.startsWith("phone:"))continue;
+   const digits=key.slice(6);
+   // Agenda keys are already international digits, including countries with
+   // 10–11 digit numbers. Never infer another country for stored contacts.
+   if(!legacyAliases||digits.startsWith("+")||!/^[1-9]\d{9,10}$/.test(digits)){put("phone:"+digits.replace(/^\+/,""),value);continue;}
+   // Old aliases stored bare local digits. A matching full BR pair confirms
+   // the national association; a lone/contradictory key requires correction.
+   const full="phone:55"+digits, paired=source?.[full];
+   if(paired===value)continue;
+   conflicts.add(full);conflicts.add(key);
  }
  return {labels,conflicts,admins};
 }
@@ -203,6 +224,7 @@ export function analyze(chat:Chat, rules:Rules): Result {
   const options=new Set((rules.alternatives??[]).map(answerForm).filter(Boolean));
   const finish=(people:Person[]):Result=>({people,counts,issues,ready:issues.length===0&&counts.review===0&&counts.correct<=200,first:chat.first,last:chat.last});
   if(start===null||end===null||end<=start||!answerForm(rules.correct)||correct.size===0){issues.push("Informe data, intervalo e resposta válidos.");return finish([]);}
+  if([...correct,...options].some(x=>mediaMarker.test(x))){issues.push("Marcador de mídia não pode ser usado como gabarito ou alternativa; informe uma resposta textual inequívoca.");return finish([]);}
   const context=rules.contextMinutes??5;
   if(!Number.isInteger(context)||context<0||context>60){issues.push("Contexto deve estar entre 0 e 60 minutos.");return finish([]);}
   if(chat.first===null||chat.last===null||chat.first>start||chat.last<end){
@@ -213,10 +235,11 @@ export function analyze(chat:Chat, rules:Rules): Result {
   if(chat.orderConflicts?.some(c=>c.from<=end+Math.max(context*60000,59999)&&c.to>=start-context*60000))issues.push("Ordem de horários inconsistente no período da rodada; confira o arquivo.");
   // Identidades textuais não são prova de identidade única. Só conflitos observáveis são sinalizados.
   const ambiguous=new Set((rules.ambiguousAuthors??[]).flatMap(v=>[v,identity(v).key]));
-  const aliasIndex=indexedLabels(rules.confirmedAliases), contactIndex=indexedLabels(rules.contactNames);
+  const aliasIndex=indexedLabels(rules.confirmedAliases,true), contactIndex=indexedLabels(rules.contactNames);
   const groups=new Map<string,{person:Person;inside:Evidence[];outside:Evidence[];ambiguous:boolean}>();
   for(const m of chat.messages){
     if(m.date!==rules.date||m.at<start-context*60000||m.at>end+Math.max(context*60000,59999))continue;
+    if(m.ambiguousAuthorship){issues.push("Autoria ambígua na linha "+m.id+"; confira o delimitador e o remetente no WhatsApp antes de transferir.");continue;}
     let kind=classifyWithAi(m.text,m.id,correct,options,rules);
     const suggested=rules.verifiedAnswers?.[m.id];
     if(kind==="uncertain"&&suggested&&explicitCandidate(safeExcerpt(m.text)??"")===suggested)kind=correct.has(suggested)?"correct":"wrong";
@@ -224,14 +247,17 @@ export function analyze(chat:Chat, rules:Rules): Result {
     // Nearby ordinary chat or missing media is not proof of a late answer.
     if((m.at<start||m.at>end||(m.at===end&&m.precision==="minute"&&rules.endMinute==="exclude"))&&kind!=="correct"&&kind!=="wrong")continue;
     const raw=identity(m.author);
-    const conflict=aliasIndex.conflicts.has(raw.key)||contactIndex.conflicts.has(raw.key);
+    const aliasLabel=aliasIndex.labels.get(raw.key), contactLabel=contactIndex.labels.get(raw.key);
+    const conflict=aliasIndex.conflicts.has(raw.key)||contactIndex.conflicts.has(raw.key)||!!(aliasLabel&&contactLabel&&isOrganizerName(aliasLabel)!==isOrganizerName(contactLabel)&&(isOrganizerName(aliasLabel)||isOrganizerName(contactLabel)));
     const alias=conflict?undefined:aliasIndex.labels.get(raw.key);
     const contact=raw.phone&&!conflict?contactIndex.labels.get(raw.key):undefined;
-    if(isOrganizerName(m.author)||aliasIndex.admins.has(raw.key))continue;
-    const possibleAdmin=!!contact&&isOrganizerName(contact)||["rafael","monica"].includes(normalized(m.author))||isOrganizerName(m.author.replace(/[.!]+$/,""));
+    if(!conflict&&(isOrganizerName(m.author)||aliasIndex.admins.has(raw.key)))continue;
+    const possibleAdmin=possibleOrganizerName(m.author)||!!contact&&possibleOrganizerName(contact)||!!alias&&possibleOrganizerName(alias);
     const key=alias?"confirmed:"+alias:raw.key;
     const p=groups.get(key)??{person:{...raw,key,label:alias??contact??raw.label,category:"review",reason:"",evidence:[]},inside:[],outside:[],ambiguous:false};
     p.ambiguous ||= possibleAdmin||conflict||ambiguous.has(raw.key)||ambiguous.has(m.author);
+    if(conflict)p.person.promotionBlocked="Conflito de identidade/administrador: corrija a identificação salva e analise novamente.";
+    else if(possibleAdmin&&(isOrganizerName(p.person.label)||isOrganizerName(m.author)))p.person.promotionBlocked="Nome de administrador não confirmado: diferencie a identidade antes de classificar." ;
     const boundary=m.at===end&&m.precision==="minute"&&(rules.endMinute??"review")==="review";
     const inTime=m.at>=start&&(m.at<end||(m.at===end&&m.precision==="second")||(m.at===end&&m.precision==="minute"&&rules.endMinute==="include"));
     const ev:Evidence={message:m,kind:boundary?"boundary":kind,timing:boundary?"boundary":inTime?"inside":"outside",...(boundary?{boundaryKind:kind}:{})};
