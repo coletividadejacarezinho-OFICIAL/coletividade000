@@ -1,4 +1,4 @@
-import { isOrganizerName, type Result } from "./enigma-conference";
+import { isOrganizerName, promotionEvidenceBlock, type Result } from "./enigma-conference";
 import { addNames, nameKey, MAX_NAMES, type Draw } from "./roleta";
 
 export const reportLabels = { correct:"Classificados", wrong:"Respostas erradas", repeat:"Repetiram (informativo)", violation:"Exclusão/edição confirmada", unverifiable:"Sem resposta verificável", outside:"Fora do horário", review:"Pendências" } as const;
@@ -14,6 +14,7 @@ export function reportAllowed(result:Result):boolean{
 }
 export function safeTransferAllowed(result:Result):boolean{
   return reportAllowed(result) && result.counts.correct>0 && result.counts.correct<=MAX_NAMES &&
+    !result.people.some(p=>p.category==="correct"&&!!promotionEvidenceBlock(p)) &&
     !result.people.some(p=>p.category==="review" && /identidade|identificaç|homônim|rótulo/i.test(p.reason));
 }
 export function reportText(r:ConferenceReport){
