@@ -110,3 +110,54 @@ it("administradores por nomes ou telefones confirmados não entram em nenhuma ca
  const r=run([msg("Rafael","Mensagem apagada"),msg("Rafael Atencia","B"),msg("Mônica Hazama",""),msg("+55 43 90000-0012","B"),msg("43900000012","A"),msg("Outra Pessoa","B")],{confirmedAliases:{"phone:5543900000012":"Administrador da Coletividade","phone:43900000012":"Administrador da Coletividade"}});
  expect(r.people).toHaveLength(1);expect(r.counts.correct).toBe(1);
 });
+
+
+describe("regressão anonimizada da rodada de 10/12/2026",()=>{
+ it("70 acertos seguros, 3 erros, 2 atrasados exclusivos e 3 identificadores com atraso",()=>{
+  // Fixture sintética: apenas contagens e padrões, sem nomes, números ou histórico pessoal.
+  const prefix="10/12/2026 ";
+  const n=(h:string,a:string,t:string)=>prefix+h+" - "+a+": "+t;
+  const lines=[
+   n("6:59 da tarde","Organização","Boa noite"),
+   n("7:03 da noite","Erro editado","61 <Mensagem editada>"),
+   n("7:04 da noite","Erro A","70"),n("7:06 da noite","Erro B","70"),
+   ...Array.from({length:70},(_,i)=>n("7:10 da noite","Acerto "+i,"71")),
+   ...Array.from({length:4},(_,i)=>n("7:12 da noite","Vazio "+i,"")),
+   n("7:12 da noite","Exclusão A","Mensagem apagada"),n("7:15 da noite","Exclusão A","71"),
+   n("7:16 da noite","Editado certo","71 <Mensagem editada>"),
+   n("7:22 da noite","Repetido A","71"),n("7:22 da noite","Vazio com acerto",""),
+   n("7:23 da noite","Repetido B","Mensagem apagada"),
+   n("7:25 da noite","Vazio com atraso",""),
+   n("7:26 da noite","Repetido A","71"),n("7:26 da noite","Repetido B","71"),n("7:26 da noite","Repetido B","71"),
+   n("7:28 da noite","Vazio com acerto","71"),n("7:28 da noite","Só exclusão","Mensagem apagada"),
+   n("7:29 da noite","Exclusão B","Mensagem apagada"),n("7:30 da noite","Exclusão B","71"),
+   n("7:31 da noite","Atraso A","71"),n("7:31 da noite","Atraso B","71"),n("7:34 da noite","Vazio com atraso","71"),
+   n("7:59 da noite","Organização","Obrigado")
+  ];
+  const c=parseChat(lines.join("\n"));
+  const r=analyze(c,{...rules,correct:"71",endMinute:"include"});
+  expect(r.issues).toEqual([]);
+  expect(r.counts).toEqual({correct:70,wrong:3,repeat:2,violation:1,unverifiable:1,outside:2,review:8});
+  expect(r.people).toHaveLength(87);
+  expect(r.people.filter(p=>p.evidence.some(e=>e.timing==="outside"&&(e.kind==="correct"||e.kind==="wrong")))).toHaveLength(3);
+  expect(r.people.find(p=>p.label==="Vazio com atraso")?.reason).toContain("Palpite fora do horário");
+  expect(r.people.find(p=>p.label==="Vazio com acerto")?.category).toBe("review");
+ });
+ it("distingue início ausente de fim ausente; não inventa falta de cobertura",()=>{
+  const c=parseChat([msg("Organização","Boa noite","18:59"),msg("Pessoa","B","19:15"),msg("Organização","Obrigado","19:59")].join("\n"));
+  expect(analyze(c,rules).issues).toEqual([]);
+  expect(analyze(c,{...rules,start:"18:55"}).issues).toEqual([expect.stringContaining("sem cobertura do início")]);
+  expect(analyze(c,{...rules,end:"20:00"}).issues).toEqual([expect.stringContaining("sem cobertura do encerramento")]);
+ });
+ it("IA não apaga evidência explícita, edição nem vazio",()=>{
+  const c=parseChat([msg("Organização","Boa noite","18:59"),msg("Certa","B"),msg("Errada","A"),msg("Editada","B <Mensagem editada>"),msg("Vazia",""),msg("Organização","Obrigado","19:59")].join("\n"));
+  const r=analyze(c,{...rules,aiInterpretations:{2:{classification:"not_answer"},3:{classification:"not_answer"},4:{classification:"not_answer"},5:{classification:"not_answer"}}});
+  expect(r.counts).toMatchObject({correct:1,wrong:1,violation:1,review:1});
+ });
+ it("revisão manual não cria dois rótulos iguais na roleta",()=>{
+  const r=run([msg("Ana","B"),msg("Âna","B")]);
+  const first=review(r,r.people[0]!.key,"correct","Conferido");
+  const second=review(first,r.people[1]!.key,"correct","Conferido");
+  expect(second.counts).toMatchObject({correct:0,review:2});
+ });
+});

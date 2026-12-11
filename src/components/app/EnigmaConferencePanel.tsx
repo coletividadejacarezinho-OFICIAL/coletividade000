@@ -38,7 +38,7 @@ function PersonReview({person,onReview,onAlias}:{person:Person;onReview:(categor
   return <details className="rounded-xl border border-border p-3">
     <summary className="cursor-pointer font-bold break-words">{person.label} — {labels[person.category]}</summary>
     <p className="mt-2 text-sm">{person.reason}</p>
-    {person.evidence.map(e=><div key={e.message.id} className="mt-1 break-words text-sm text-muted-foreground">{e.message.time} · {e.message.text || "[Mensagem sem conteúdo no TXT]"}</div>)}
+    {person.evidence.map(e=><div key={e.message.id} className="mt-1 break-words text-sm text-muted-foreground">{e.message.time} · {e.timing==="outside"?"Fora do horário · ":e.timing==="boundary"?"Limite do horário · ":""}{e.message.text || "[Mensagem sem conteúdo no TXT]"}</div>)}
     <div className="mt-3 space-y-2">
       <label className="block text-sm">Decisão manual
         <select className={selectClass} value={choice} onChange={e=>setChoice(e.target.value as Exclude<Category,"review">)}>
@@ -197,16 +197,16 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
       <h3 className="font-bold text-gold">2. Resposta e período</h3>
       <label className="block">Resposta correta<Input value={correct} onChange={e=>{setCorrect(e.target.value);invalidate();}} placeholder="B, 4 ou palavra"/></label>
       <p className="text-sm text-muted-foreground">Período: {dates(date)} · {start} às {end}</p>
-      <details className="space-y-2"><summary className="cursor-pointer">Opções avançadas (se necessário)</summary>
       <label className="block">Data<Input type="date" value={date} onChange={e=>{setDate(e.target.value);invalidate();}}/></label>
       <div className="grid grid-cols-2 gap-2">
         <label>Início<Input type="time" value={start} onChange={e=>{setStart(e.target.value);invalidate();}}/></label>
         <label>Encerramento<Input type="time" value={end} onChange={e=>{setEnd(e.target.value);invalidate();}}/></label>
       </div>
+      <details className="space-y-2"><summary className="cursor-pointer">Opções avançadas (se necessário)</summary>
         <label className="block">Outras alternativas válidas, uma por linha<Textarea value={alternatives} onChange={e=>{setAlternatives(e.target.value);invalidate();}}/></label>
         <label className="block">Variações aceitas da resposta correta<Textarea value={accepted} onChange={e=>{setAccepted(e.target.value);invalidate();}}/></label>
         <label className="block">Minuto de encerramento sem segundos<select className={selectClass} value={endMinute} onChange={e=>{setEndMinute(e.target.value as NonNullable<Rules["endMinute"]>);invalidate();}}><option value="review">Conferir manualmente</option><option value="include">Aceitar minuto final</option><option value="exclude">Excluir minuto final</option></select></label>
-        <label className="block">Minutos de contexto antes/depois (0–60)<Input type="number" min={0} max={60} value={context} onChange={e=>{setContext(Number(e.target.value));invalidate();}}/></label>
+        <label className="block">Minutos para detectar palpites antes/depois (0–60)<Input type="number" min={0} max={60} value={context} onChange={e=>{setContext(Number(e.target.value));invalidate();}}/></label>
         <label className="block">Autores com identidade ambígua, um por linha<Textarea value={ambiguous} onChange={e=>{setAmbiguous(e.target.value);invalidate();}}/></label>
       </details>
       <details className="rounded-xl border border-border p-2"><summary className="cursor-pointer font-bold">Administradores do grupo (configurar uma vez)</summary>
@@ -221,10 +221,14 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
     </div>
     {result&&<div className="space-y-3 rounded-2xl border border-border p-3">
       <h3 className="font-bold text-gold">3. Conferir resultado</h3>
+      <p className="break-all text-xs">Arquivo analisado: {fileName||"Conversa colada manualmente"}</p>
+      <p className="text-xs">Rodada analisada: {dates(date)} · {start} às {end} · resposta: {correct}</p>
       <p className="text-xs">Histórico lido: {stamp(result.first)} até {stamp(result.last)}</p>
+      <p className="text-xs">Busca de palpites fora do horário: {context===0?"desativada":context+" min antes e depois"}.</p>
       <div className="grid grid-cols-2 gap-2">
         {categories.map(c=><button key={c} type="button" className="rounded-xl border border-border p-2 text-left" onClick={()=>{setFilter(c);setLimit(30);}} aria-pressed={filter===c}><strong className="block text-2xl text-gold">{result.counts[c]}</strong><span className="text-xs">{labels[c]}</span></button>)}
       </div>
+      <p className="text-xs">Identificadores com palpite fora do horário: {result.people.filter(p=>p.evidence.some(e=>e.timing==="outside"&&(e.kind==="correct"||e.kind==="wrong"))).length}. A categoria Fora do horário conta somente quem não tem outra classificação na rodada; os demais mantêm sua categoria principal.</p>
       {result.issues.map(i=><p key={i} role="alert" className="text-sm text-gold">{i}</p>)}
       <details className="space-y-2"><summary className="cursor-pointer font-bold">Ver participantes e evidências</summary>
       <label className="block text-sm">Exibir<select className={selectClass} value={filter} onChange={e=>{setFilter(e.target.value as Category|"all");setLimit(30);}}><option value="all">Todos</option>{categories.map(c=><option key={c} value={c}>{labels[c]}</option>)}</select></label>

@@ -1,0 +1,27 @@
+name: Conferencia - auditoria e regressao
+on:
+  push:
+    branches: [fix-conferencia-auditoria-20261210]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/lib/enigma-conference*.ts'
+      - 'src/components/app/EnigmaConferencePanel.tsx'
+      - 'src/test/enigma-conference-panel.test.tsx'
+      - '.github/workflows/conferencia-auditoria.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run test
+      - run: bunx tsc --noEmit
+      - run: bun run build
+      - run: node --test scripts/share-worker.test.mjs

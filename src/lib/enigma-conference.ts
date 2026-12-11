@@ -17,7 +17,7 @@ export interface Rules {
   date: string; start: string; end: string;
   correct: string; alternatives?: string[];
   acceptedAliases?: string[];
-  // Optional bounded context, in minutes either side of the round. Default zero.
+  // Optional bounded context, in minutes either side of the round. Default five.
   contextMinutes?: number;
   endMinute?: "review" | "include" | "exclude";
   // Organizer-confirmed distinct identifiers / collisions, never inferred by similarity.
@@ -33,7 +33,7 @@ export interface Rules {
     | { classification: "answer"; answer: string }
   >;
 }
-export interface Evidence { message: Message; kind: "correct" | "wrong" | "uncertain" | "deleted" | "edited" | "boundary"; }
+export interface Evidence { message: Message; kind: "correct" | "wrong" | "uncertain" | "deleted" | "edited" | "boundary"; timing?: "inside" | "outside" | "boundary"; }
 export interface Person { key: string; label: string; phone: boolean; category: Category; evidence: Evidence[]; reason: string; }
 export interface Result {
   people: Person[]; counts: Record<Category, number>; issues: string[];
@@ -153,8 +153,11 @@ function classifyText(text:string, correct:Set<string>, options:Set<string>): Ev
   return "uncertain";
 }
 function classifyWithAi(text:string, messageId:number, correct:Set<string>, options:Set<string>, rules:Rules): Evidence["kind"] | null {
+  const local=classifyText(text,correct,options);
+  // Neither external interpretation nor a missing transcript may override hard local evidence.
+  if(local!=="uncertain"||!text.trim())return local;
   const interpretation=rules.aiInterpretations?.[messageId];
-  if(interpretation?.classification==="not_answer")return null;
+  if(interpretation?.classification==="not_answer")return local;
   if(interpretation?.classification==="answer"){
     const a=answerForm(interpretation.answer);
     if(a!==answerForm(text))return "uncertain";
@@ -162,7 +165,7 @@ function classifyWithAi(text:string, messageId:number, correct:Set<string>, opti
     if(options.has(a)||/^[a-z]$|^\d+$/.test(a))return "wrong";
     return "uncertain";
   }
-  return classifyText(text,correct,options);
+  return local;
 }
 export function analyze(chat:Chat, rules:Rules): Result {
   const issues=[...chat.issues];
@@ -172,10 +175,12 @@ export function analyze(chat:Chat, rules:Rules): Result {
   const options=new Set((rules.alternatives??[]).map(answerForm).filter(Boolean));
   const finish=(people:Person[]):Result=>({people,counts,issues,ready:issues.length===0&&counts.review===0&&counts.correct<=200,first:chat.first,last:chat.last});
   if(start===null||end===null||end<=start||!answerForm(rules.correct)||correct.size===0){issues.push("Informe data, intervalo e resposta válidos.");return finish([]);}
-  const context=rules.contextMinutes??0;
+  const context=rules.contextMinutes??5;
   if(!Number.isInteger(context)||context<0||context>60){issues.push("Contexto deve estar entre 0 e 60 minutos.");return finish([]);}
   if(chat.first===null||chat.last===null||chat.first>start||chat.last<end){
-    issues.push("O arquivo não alcança o início e o fim da rodada; exporte novamente.");
+    const describe=(at:number|null)=>at===null?"sem horário reconhecido":new Date(at).toISOString().slice(0,16).replace("T"," ");
+    if(chat.first===null||chat.first>start)issues.push("Histórico sem cobertura do início: primeiro registro "+describe(chat.first)+"; início configurado "+describe(start)+".");
+    if(chat.last===null||chat.last<end)issues.push("Histórico sem cobertura do encerramento: último registro "+describe(chat.last)+"; fim configurado "+describe(end)+". Exporte novamente após o encerramento.");
   }
   if(chat.orderConflicts?.some(c=>c.from<=end+Math.max(context*60000,59999)&&c.to>=start-context*60000))issues.push("Ordem de horários inconsistente no período da rodada; confira o arquivo.");
   // Identidades textuais não são prova de identidade única. Só conflitos observáveis são sinalizados.
@@ -198,7 +203,7 @@ export function analyze(chat:Chat, rules:Rules): Result {
     p.ambiguous ||= ambiguous.has(raw.key)||ambiguous.has(m.author);
     const boundary=m.at===end&&m.precision==="minute"&&(rules.endMinute??"review")==="review";
     const inTime=m.at>=start&&(m.at<end||(m.at===end&&m.precision==="second")||(m.at===end&&m.precision==="minute"&&rules.endMinute==="include"));
-    const ev:Evidence={message:m,kind:boundary?"boundary":kind};
+    const ev:Evidence={message:m,kind:boundary?"boundary":kind,timing:boundary?"boundary":inTime?"inside":"outside"};
     if(boundary||inTime)p.inside.push(ev);
     else if(context>0 && m.at<=end+context*60000)p.outside.push(ev);
     groups.set(key,p);
@@ -218,7 +223,17 @@ export function analyze(chat:Chat, rules:Rules): Result {
     else if(wrongEdit){p.category="wrong";p.reason="Resposta incorreta com edição identificável (não classificado; contagem única)";}
     else if(confirmedEdit){p.category="violation";p.reason="Resposta com edição identificável";}
     else if(attempts.length>=2){p.category="repeat";p.reason="Mais de uma resposta identificável";}
-    else if(uncertain || (deleted && attempts.length>0)){p.category="review";p.reason="Resposta, horário ou exclusão/edição inconclusiva";}
+    else if(uncertain || (deleted && attempts.length>0)){
+      p.category="review";
+      const reasons:string[]=[];
+      if(inside.some(e=>e.kind==="uncertain"&&!e.message.text.trim()))reasons.push("Mensagem vazia no TXT: conteúdo desconhecido");
+      if(inside.some(e=>e.kind==="uncertain"&&e.message.text.trim()))reasons.push("Texto sem resposta inequívoca");
+      if(inside.some(e=>e.kind==="boundary"))reasons.push("Horário de encerramento sem segundos");
+      if(inside.some(e=>e.kind==="edited"))reasons.push("Edição sem resposta identificável");
+      if(deleted)reasons.push("Exclusão sem conteúdo original");
+      if(outside.some(e=>e.kind==="correct"||e.kind==="wrong"))reasons.push("Palpite fora do horário também registrado; não elimina a pendência anterior");
+      p.reason=reasons.join("; ")||"Resposta, horário ou exclusão/edição inconclusiva";
+    }
     else if(deleted){p.category="unverifiable";p.reason="Mensagem apagada sem resposta verificável; não é infração confirmada";}
     else if(attempts.length===1){p.category=attempts[0]!.kind==="correct"?"correct":"wrong";p.reason=p.category==="correct"?"Única resposta correta":"Resposta incorreta";}
     else if(outside.some(e=>e.kind==="correct"||e.kind==="wrong")){p.category="outside";p.reason="Resposta identificável fora do horário";}
@@ -235,7 +250,10 @@ export function analyze(chat:Chat, rules:Rules): Result {
 // Manual decision is explicit and evidence-linked; no data is written to the draw.
 export function review(result:Result,key:string,category:Exclude<Category,"review">,reason:string):Result {
   if(!reason.trim()||!result.people.some(p=>p.key===key))throw Error("Decisão precisa de participante e motivo.");
-  const people=result.people.map(p=>p.key===key?{...p,category,reason:"Revisão manual: "+reason.trim()}:p);
+  const people=result.people.map(p=>p.key===key?{...p,category,reason:"Revisão manual: "+reason.trim()}:{...p});
+  const labels=new Map<string,Person[]>();
+  for(const p of people){if(p.category!=="correct")continue;const k=normalized(p.label);const same=labels.get(k)??[];same.push(p);labels.set(k,same);}
+  for(const same of labels.values())if(same.length>1)for(const p of same){p.category="review";p.reason="Identificações distintas com rótulo igual; não é possível distingui-las na roleta";}
   const counts:Record<Category,number>={correct:0,wrong:0,repeat:0,violation:0,unverifiable:0,outside:0,review:0};
   for(const p of people)counts[p.category]++;
   const issues=result.issues.filter(i=>i!=="Mais de 200 classificados: transferência integral bloqueada.");
