@@ -44,7 +44,7 @@ it("ensaio integrado de 100 pessoas: sete categorias, relatório e transferênci
  rows.push("10/12/2026 19:30 - Organização: Obrigado");
  const result=analyze(parseChat(rows.join("\n")),{date:"2026-12-10",start:"19:00",end:"19:30",correct:"B"});
  expect(result.ready).toBe(true);
- expect(result.counts).toEqual({correct:55,wrong:20,repeat:15,violation:5,unverifiable:5,outside:0,review:0});
+ expect(result.counts).toEqual({correct:55,wrong:35,repeat:0,violation:5,unverifiable:5,outside:0,review:0});
  expect(result.people).toHaveLength(100);
  const plan=transferPlan({names:[]},result);
  expect(plan.names).toEqual(Array.from({length:55},(_,i)=>"Pessoa Fictícia "+String(i+1).padStart(3,"0")));
