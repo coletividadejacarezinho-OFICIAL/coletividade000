@@ -2,7 +2,7 @@ import { prepareFiscalBatch, verifiedInterpretations, type FiscalItem } from "@/
 import type { FiscalGatewayResult } from "@/lib/enigma-fiscal-gateway.server";
 import { useEffect, useRef, useState } from "react";
 import { receiveSharedChat, sharedToken } from "@/lib/direct-import";
-import { ParticipantAgenda, loadAgenda, persistParticipantAgenda } from "@/components/app/ParticipantAgenda";
+import { ParticipantAgenda, loadAgenda, readAgendaForWrite, persistParticipantAgenda } from "@/components/app/ParticipantAgenda";
 import { manualEntry, saveManualContact, contactLabelsForAuthors } from "@/lib/participant-agenda-manual";
 import { reportText, reportAllowed, safeTransferAllowed, type ConferenceReport } from "@/lib/enigma-report";
 import { Button } from "@/components/ui/button";
@@ -165,7 +165,7 @@ export function EnigmaConferencePanel({scope="laboratorio",onClose,onReport,onTr
       if(!author||identity(author).key!==person.key)throw Error("Não foi possível confirmar o telefone do remetente.");
       const entry=manualEntry(name,author);
       if(isOrganizerName(entry.name))throw Error("Use o cadastro de administradores para identificar a organização.");
-      const latest=loadAgenda(scope).names;
+      const latest=readAgendaForWrite(scope).names;
       const previous=latest[entry.key];
       if(person.key!==entry.key && Object.prototype.hasOwnProperty.call(latest,person.key))
         throw Error("Há um cadastro anterior com outro formato de telefone. Confira em Ajustes antes de salvar.");
