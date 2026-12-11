@@ -181,6 +181,20 @@ function indexedLabels(source:Record<string,string>|undefined){
  }
  return {labels,conflicts,admins};
 }
+// Conservatively evaluate the entire ordered evidence, including the original
+// kind of an uncertain final-minute message. Admission at the closing boundary
+// is a prefix of that minute, never permission to select a later answer.
+export function promotionEvidenceBlock(person:Pick<Person,"evidence"|"promotionBlocked">):string|undefined {
+  if(person.promotionBlocked)return person.promotionBlocked;
+  const eligible=person.evidence.filter(e=>e.timing==="inside"||e.timing==="boundary");
+  const kind=(e:Evidence)=>e.kind==="boundary"?e.boundaryKind:e.kind;
+  const attempts=eligible.filter(e=>kind(e)==="correct"||kind(e)==="wrong").sort((a,b)=>a.message.id-b.message.id);
+  const first=attempts[0];
+  if(first&&kind(first)==="wrong")return "Primeira resposta identificável incorreta; uma tentativa posterior não pode substituí-la.";
+  if(first?.timing==="boundary"&&attempts.some(e=>e.timing==="inside"&&kind(e)==="wrong"&&e.message.at===first.message.at))return "Ordem entre minuto sem segundos e resposta com segundos exatos inconclusiva.";
+  if(!eligible.length)return "Não há resposta dentro do horário.";
+  return undefined;
+}
 export function analyze(chat:Chat, rules:Rules): Result {
   const issues=[...chat.issues];
   const counts:Record<Category,number>={correct:0,wrong:0,repeat:0,violation:0,unverifiable:0,outside:0,review:0};
@@ -238,8 +252,7 @@ export function analyze(chat:Chat, rules:Rules): Result {
     const boundaryEdit=inside.some(e=>e.kind==="boundary"&&e.boundaryKind==="edited"&&["correct","wrong"].includes(classifyText(e.message.text.replace(/(?:<mensagem editada>|<this message was edited>|\(mensagem editada\))\s*$/i,""),correct,options)??""));
     if(confirmedEdit||boundaryEdit)p.promotionBlocked="Resposta editada com conteúdo identificável.";
     else if(!attempts.length&&inside.length>0&&inside.every(e=>e.kind==="boundary"&&["wrong","deleted","edited"].includes(e.boundaryKind??"uncertain")))p.promotionBlocked="Nenhuma resposta correta ou ambígua verificável no limite do horário.";
-    else if(attempts[0]?.kind==="wrong" && !inside.some(e=>e.message.id<attempts[0]!.message.id&&["uncertain","boundary","deleted","edited"].includes(e.kind)))p.promotionBlocked="Primeira resposta identificável incorreta.";
-    else if(!inside.length)p.promotionBlocked="Não há resposta dentro do horário.";
+    else {const block=promotionEvidenceBlock(p);if(block)p.promotionBlocked=block;}
     if(amb){p.category="review";p.reason="Identidade ambígua";}
     else if(confirmedEdit){p.category="violation";p.reason="Resposta com edição identificável";}
     else if(uncertain || (deleted && attempts.length>0)){
@@ -271,7 +284,8 @@ export function review(result:Result,key:string,category:Exclude<Category,"revie
   const person=result.people.find(p=>p.key===key);
   if(!reason.trim()||!person)throw Error("Decisão precisa de participante e motivo.");
   if(category==="correct"){
-    if(person.promotionBlocked)throw Error("Não é possível classificar: "+person.promotionBlocked);
+    const blocked=promotionEvidenceBlock(person);
+    if(blocked)throw Error("Não é possível classificar: "+blocked);
     if(!person.evidence.some(e=>(e.timing==="inside"||e.timing==="boundary")&&(e.kind==="correct"||e.kind==="uncertain"||(e.kind==="boundary"&&["correct","uncertain"].includes(e.boundaryKind??""))) && !!e.message.text.trim()))throw Error("Não há evidência de resposta elegível para classificar.");
   }
   const people=result.people.map(p=>p.key===key?{...p,category,reason:"Revisão manual: "+reason.trim()}:{...p});
