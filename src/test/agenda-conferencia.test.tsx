@@ -12,7 +12,7 @@ function setup(real=true,local=false){
  fireEvent.click(screen.getByRole("button",{name:"Experimentar com exemplo fictício"}));
  const raw=screen.getByLabelText("Texto da conversa") as HTMLTextAreaElement;
  const fixture=local?raw.value.replace("+55 43 90000-0001","43 90000-0001"):raw.value;
- if(real){fireEvent.click(screen.getByRole("button",{name:"Limpar exemplo e usar conversa real"}));fireEvent.change(raw,{target:{value:fixture}});}
+ if(real){fireEvent.click(screen.getByRole("button",{name:"Limpar exemplo e usar conversa real"}));fireEvent.change(raw,{target:{value:fixture}});fireEvent.change(screen.getByLabelText("Resposta correta"),{target:{value:"B"}});}
  analyze();
  return view;
 }
