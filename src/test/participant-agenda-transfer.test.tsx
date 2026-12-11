@@ -81,3 +81,42 @@ it("botão de exportação gera VCF direto da agenda atual, sem alterar armazena
   vi.runAllTimers();expect(revoke).toHaveBeenCalledWith("blob:agenda-test");
  }finally{vi.useRealTimers();vi.unstubAllGlobals();}
 });
+
+it("exporta e restaura 103 contatos fictícios sem perdas, inclui cadastro novo e mantém os anteriores",()=>{
+ const original=Object.fromEntries(Array.from({length:103},(_,i)=>["phone:554390000"+String(i+1).padStart(4,"0"),"Participante "+(i+1)]));
+ const next={...original,"phone:5511900000001":"Novo participante"};
+ const result=parseContactVcf(exportAgendaVcf(next));
+ expect(result.names).toEqual(next);
+ expect(Object.keys(result.names)).toHaveLength(104);
+ expect(planAgendaImport(original,result.names)).toMatchObject({added:1,unchanged:103,conflicts:[]});
+});
+it("agenda ilegível não pode ser sobrescrita por importação ou cadastro manual",async()=>{
+ localStorage.setItem(key,"{corrompido");
+ const confirm=vi.spyOn(window,"confirm").mockReturnValue(true);
+ render(<ParticipantAgenda scope={scope} manualManagement/>);
+ await importFile({[a]:"Ana"});
+ expect(localStorage.getItem(key)).toBe("{corrompido");
+ expect(confirm).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole("button",{name:"Gerenciar contatos"}));
+ fireEvent.click(screen.getByRole("button",{name:"Adicionar contato manualmente"}));
+ fireEvent.change(screen.getByLabelText("Nome do contato"),{target:{value:"Pessoa fictícia"}});
+ fireEvent.change(screen.getByLabelText("Telefone do contato"),{target:{value:"43 90000-0003"}});
+ fireEvent.click(screen.getByRole("button",{name:"Salvar contato"}));
+ expect(localStorage.getItem(key)).toBe("{corrompido");
+});
+it("duas instâncias da mesma agenda recebem edição e remoção na mesma tela",()=>{
+ seed();
+ const notify=vi.fn();
+ render(<><div data-testid="settings"><ParticipantAgenda scope={scope} manualManagement/></div><div data-testid="conference"><ParticipantAgenda scope={scope} onChange={notify}/></div></>);
+ const settings=within(screen.getByTestId("settings"));
+ const conference=within(screen.getByTestId("conference"));
+ fireEvent.click(settings.getByRole("button",{name:"Gerenciar contatos"}));
+ fireEvent.click(settings.getByRole("button",{name:"Editar Ana original"}));
+ fireEvent.change(settings.getByLabelText("Nome do contato"),{target:{value:"Ana corrigida"}});
+ fireEvent.click(settings.getByRole("button",{name:"Salvar contato"}));
+ expect(notify).toHaveBeenLastCalledWith({...base,[a]:"Ana corrigida"});
+ vi.spyOn(window,"confirm").mockReturnValue(true);
+ fireEvent.click(settings.getByRole("button",{name:"Remover agenda"}));
+ expect(notify).toHaveBeenLastCalledWith({});
+ expect(conference.getByText("Agenda de participantes (0 números)")).toBeInTheDocument();
+});
