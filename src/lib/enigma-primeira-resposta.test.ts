@@ -67,7 +67,8 @@ describe("Contraprova de primeira resposta: 496 combinações reconstruídas",()
         expect(()=>review(r,p.key,"correct","Tentativa de promoção")).toThrow();
         const intermediate=review(r,p.key,"wrong","Decisão intermediária");
         expect(()=>review(intermediate,p.key,"correct","Nova tentativa")).toThrow();
-        const tampered={...r,people:[{...p,category:"correct" as const,promotionBlocked:undefined}],counts:{correct:1,wrong:0,repeat:0,violation:0,unverifiable:0,outside:0,review:0},ready:true};
+        const {promotionBlocked:ignoredBlock,...withoutBlock}=p;
+        const tampered={...r,people:[{...withoutBlock,category:"correct" as const}],counts:{correct:1,wrong:0,repeat:0,violation:0,unverifiable:0,outside:0,review:0},ready:true};
         expect(()=>transferPlan({names:[]},tampered)).toThrow();
       }
     });
