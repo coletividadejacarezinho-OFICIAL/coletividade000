@@ -103,6 +103,9 @@ function RoletaPage() {
     updateSettings,
     canEdit,
   } = useStore();
+  // Migration 0008 writes both fields, even on a legacy save. Until a
+  // confirmed read contains them, keep the original draw path intact.
+  const vouchersReady = Array.isArray(data.vouchers) && data.voucherDays !== undefined;
   const settings = data.settings;
   const merchant = findMerchant(data, current.merchantId);
   const [failedMerchantLogo, setFailedMerchantLogo] = useState<string | undefined>();
@@ -467,7 +470,7 @@ function RoletaPage() {
     const index = randomIndex(list.length);
     const name = list[index] ?? "";
     const entry = { id: makeId(), name, at: Date.now() };
-    const voucher = prize.trim() ? issueVoucher({
+    const voucher = vouchersReady && prize.trim() ? issueVoucher({
       winnerId: entry.id, name, prize, shop: merchantName || "Coletividade Jacarezinho PR",
       address: merchant?.address ?? "",
     }, entry.at, data.voucherDays ?? 7) : undefined;
@@ -781,7 +784,7 @@ function RoletaPage() {
       </div>
       <p className="shrink-0 px-4 pb-2 pt-1.5 text-center text-sm font-bold text-muted-foreground">
         {helpText}
-        <VoucherPanel />
+        {vouchersReady && <VoucherPanel />}
       </p>
 
       <canvas
