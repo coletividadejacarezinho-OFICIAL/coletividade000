@@ -7,18 +7,12 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.18"
-  }
   public: {
     Tables: {
       roleta_access: {
         Row: {
           email: string
         }
-        ComputedFields: never
         Insert: {
           email: string
         }
@@ -33,7 +27,6 @@ export type Database = {
           revision: number
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           payload?: Json | null
           revision?: number
@@ -52,7 +45,6 @@ export type Database = {
           payload: Json | null
           revision: number
         }
-        ComputedFields: never
         Insert: {
           id: number
           payload?: Json | null
@@ -83,7 +75,6 @@ export type Database = {
           user_id: string
           winner_name: string | null
         }
-        ComputedFields: never
         Insert: {
           deleted_at?: string | null
           draw_id: string
@@ -125,7 +116,6 @@ export type Database = {
           role: string
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           role: string
           user_id: string
@@ -145,13 +135,17 @@ export type Database = {
         Args: { remove_access?: boolean; target_email: string }
         Returns: undefined
       }
-      roleta_can_use: { Args: Record<PropertyKey, never>; Returns: boolean }
-      roleta_enter: { Args: Record<PropertyKey, never>; Returns: Json }
-      roleta_is_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
+      roleta_can_use: { Args: never; Returns: boolean }
+      roleta_enter: { Args: never; Returns: Json }
+      roleta_is_owner: { Args: never; Returns: boolean }
       roleta_logo_unused: { Args: { file_path: string }; Returns: boolean }
       roleta_save: {
         Args: { expected_revision: number; new_payload: Json }
         Returns: number
+      }
+      roleta_save_v2: {
+        Args: { expected_revision: number; new_payload: Json; operation: Json }
+        Returns: Json
       }
     }
     Enums: {
@@ -285,3 +279,4 @@ export const Constants = {
     Enums: {},
   },
 } as const
+
