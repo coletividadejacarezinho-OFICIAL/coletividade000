@@ -158,3 +158,18 @@ describe("individual Cloud data", () => {
     expect(mocks.upload.mock.calls[1]?.[0]).toMatch(/^account-b\//);
   });
 });
+
+it("só aceita o prazo e as datas confirmados pelo servidor",async()=>{
+ const {issueVoucher}=await import("./voucher")
+ const v=issueVoucher({winnerId:"w",name:"Nome",prize:"Suco",shop:"Loja",address:""},1,1)
+ const data={...createSeedData(),vouchers:[v]}
+ const operation={kind:"issue" as const,drawId:data.currentDrawId,voucher:v}
+ const confirmed={...v,issued:1780000000000,until:"2026-06-04"}
+ mocks.rpc.mockResolvedValueOnce({data:{revision:2,voucherDays:7,vouchers:[confirmed]},error:null})
+ await writeCloudData(data,1,"a",operation)
+ expect(data.vouchers).toEqual([confirmed])
+ expect(mocks.rpc.mock.calls[0]?.[0]).toBe("roleta_save_v2")
+ expect(mocks.rpc.mock.calls[0]?.[1].new_payload.vouchers).toBeUndefined()
+ mocks.rpc.mockResolvedValueOnce({data:{revision:3,voucherDays:7,vouchers:[confirmed]},error:null})
+ await expect(writeCloudData(data,2,"a",{kind:"close",code:v.code,action:"Utilizado"})).rejects.toThrow("Unconfirmed")
+})

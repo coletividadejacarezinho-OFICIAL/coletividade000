@@ -22,10 +22,12 @@ vi.mock("@/components/roleta/CameraBubble", () => ({ CameraBubble: () => null })
 vi.mock("@/components/roleta/VideoReadySheet", () => ({ VideoReadySheet: () => null }));
 
 let countdown = true;
+let migrated = false;
 vi.mock("@/lib/store", () => ({
   useStore: () => {
     const [data, setData] = useState(() => {
       const seed = createSeedData();
+      if (migrated) { seed.vouchers = []; seed.voucherDays = 7; }
       seed.settings.sound = false;
       seed.settings.countdown = countdown;
       return seed;
@@ -34,8 +36,8 @@ vi.mock("@/lib/store", () => ({
     return {
       data, current: data.draws[0], spinning, setSpinning, recording: false,
       setRecording: vi.fn(), canEdit: true, updateSettings: vi.fn(),
-      updateDraw: async (id: string, patch: (draw: Draw) => Partial<Draw>) => {
-        const saved = await mocks.save();
+      updateDraw: async (id: string, patch: (draw: Draw) => Partial<Draw>, voucher?: unknown) => {
+        const saved = await mocks.save(voucher);
         if (saved) setData((previous) => ({ ...previous, draws: previous.draws.map((draw) =>
           draw.id === id ? { ...draw, ...patch(draw) } : draw) }));
         return saved;
@@ -48,6 +50,7 @@ import { Route } from "@/routes/index";
 beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
+  migrated = false;
   countdown = true;
   mocks.save.mockResolvedValue(true);
   mocks.spin.mockResolvedValue(undefined);
@@ -115,4 +118,22 @@ it("cancels countdown when the phone hides the document", async () => {
   expect(spinButton()).toBeEnabled();
   await act(async () => vi.advanceTimersByTimeAsync(10000));
   expect(mocks.save).not.toHaveBeenCalled();
+});
+it("preserva o giro antigo sem solicitar um vale antes da migração", async () => {
+  countdown = false;
+  open();
+  expect(screen.queryByText("Vales e prazos")).toBeNull();
+  await act(async () => fireEvent.click(spinButton()));
+  expect(mocks.save).toHaveBeenCalledWith(undefined);
+  expect(mocks.spin).toHaveBeenCalledOnce();
+});
+
+it("mostra o painel e inclui o vale após a leitura dos campos da migração", async () => {
+  migrated = true;
+  countdown = false;
+  open();
+  expect(screen.getByText("Vales e prazos")).toBeTruthy();
+  await act(async () => fireEvent.click(spinButton()));
+  expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({ prize: "Cortesia do dia" }));
+  expect(mocks.spin).toHaveBeenCalledOnce();
 });

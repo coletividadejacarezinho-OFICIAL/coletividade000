@@ -1,3 +1,4 @@
+import { validLedger, type VoucherOperation } from "./voucher";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { isAppData, reviveData, type AppData } from "./roleta";
@@ -86,13 +87,63 @@ function logoPaths(data: AppData, userId: string): Set<string> {
   );
 }
 
-export async function writeCloudData(data: AppData, revision: number, userId: string) {
+export async function writeCloudData(
+  data: AppData,
+  revision: number,
+  userId: string,
+  operation?: VoucherOperation,
+) {
   const packed = await packCloudData(data, userId);
-  const { data: next, error } = await supabase.rpc("roleta_save", {
+  const payload = { ...packed };
+  delete payload.vouchers;
+  delete payload.voucherDays;
+  const args = {
     expected_revision: revision,
-    new_payload: JSON.parse(JSON.stringify(packed)) as Json,
-  });
-  if (error) throw error;
+    new_payload: JSON.parse(JSON.stringify(payload)) as Json,
+  };
+  let next: number;
+  if (operation) {
+    // Local RPC contract until Lovable regenerates the managed database types.
+    const client = supabase as unknown as {
+      rpc: (
+        name: "roleta_save_v2",
+        args: typeof argsForRpc,
+      ) => PromiseLike<{ data: unknown; error: unknown }>;
+    };
+    const argsForRpc = { ...args, operation };
+    const { data: result, error } = await client.rpc("roleta_save_v2", argsForRpc);
+    if (error) throw error;
+    const response = result as Partial<AppData> & { revision: number };
+    if (
+      response?.revision !== revision + 1 ||
+      !validLedger(response.vouchers) ||
+      !response.voucherDays ||
+      ![1, 3, 7, 15, 30, 60, 90].includes(response.voucherDays)
+    )
+      throw Error("Invalid confirmation");
+    const ledger = response.vouchers;
+    if (
+      (operation.kind === "issue" &&
+        !ledger.some(
+          (v) =>
+            v.code === operation.voucher.code &&
+            v.winnerId === operation.voucher.winnerId &&
+            !v.closed,
+        )) ||
+      (operation.kind === "close" &&
+        !ledger.some((v) => v.code === operation.code && v.closed?.action === operation.action)) ||
+      (operation.kind === "days" && response.voucherDays !== operation.days)
+    )
+      throw Error("Unconfirmed voucher");
+    // Only the private pending copy receives server timestamps before the store publishes it.
+    data.vouchers = ledger;
+    data.voucherDays = response.voucherDays;
+    next = response.revision;
+  } else {
+    const result = await supabase.rpc("roleta_save", args);
+    if (result.error) throw result.error;
+    next = result.data;
+  }
   const before = confirmedPaths.get(userId) ?? new Set<string>();
   const after = logoPaths(packed, userId);
   const cleanup = pendingCleanup.get(userId) ?? new Set<string>();

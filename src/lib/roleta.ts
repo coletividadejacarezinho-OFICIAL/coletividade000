@@ -1,3 +1,4 @@
+import {validLedger} from "./voucher";
 // Pure logic for Roleta Coletividade: data model, name parsing, fair draw and wheel math.
 
 export const MAX_NAMES = 200;
@@ -57,6 +58,8 @@ export type RecordMode = "voice" | "camera";
 export type CameraSide = "left" | "right";
 
 export interface AppData {
+  vouchers?: import("./voucher").Voucher[] | undefined;
+  voucherDays?: number | undefined;
   version: 1;
   draws: Draw[];
   currentDrawId: string;
@@ -309,6 +312,8 @@ export function isAppData(value: unknown): value is AppData {
   const v = value as Partial<AppData>;
   if (v.version !== 1 || !Array.isArray(v.draws) || typeof v.currentDrawId !== "string")
     return false;
+  if (v.vouchers !== undefined && !validLedger(v.vouchers)) return false;
+  if (v.voucherDays !== undefined && ![1,3,7,15,30,60,90].includes(v.voucherDays)) return false;
   if (v.merchants !== undefined && !Array.isArray(v.merchants)) return false;
   return v.draws.every((d: Partial<Draw>) => {
     return (
@@ -353,6 +358,8 @@ export function reviveData(value: AppData): AppData {
   return normalizeData({
     version: 1,
     currentDrawId: value.currentDrawId,
+    vouchers: value.vouchers,
+    voucherDays: value.voucherDays,
     settings: reviveSettings(value.settings),
     merchants,
     draws: value.draws.map((d) => ({

@@ -246,3 +246,77 @@ it("does not apply external document changes during a recording", async () => {
   expect(mocks.read).not.toHaveBeenCalled();
   expect(store?.recording).toBe(true);
 });
+
+it("grava ganhador e vale juntos e impede reativação por cópia antiga", async () => {
+  const { issueVoucher } = await import("@/lib/voucher");
+  const at = Date.now();
+  const vale = issueVoucher({winnerId:"w",name:"Ana",shop:"Loja",address:"",prize:"Suco"},at,7);
+  mocks.write.mockImplementation(async (_, rev) => rev + 1);
+  render(<StoreProvider><Probe /></StoreProvider>);
+  await screen.findByText(/Ana Paula/);
+  await act(async () => {
+    await store!.updateDraw(store!.current.id, { winners:[{id:"w",name:"Ana",at}] }, vale);
+  });
+  expect(mocks.write).toHaveBeenCalledOnce();
+  const old = store!.data;
+  expect(old.vouchers).toEqual([vale]);
+  expect(store!.current.winners[0]?.id).toBe(vale.winnerId);
+  await act(async () => {
+    mocks.write.mockRejectedValueOnce(Error("Conflict"));
+    expect(await store!.redeem(vale.code,{action:"Utilizado",at})).toBe(false);
+  });
+  expect(store!.data.vouchers![0]?.closed).toBeUndefined();
+  await act(async () => {
+    expect(await store!.redeem(vale.code,{action:"Utilizado",at})).toBe(true);
+    await store!.eraseAll();
+    await store!.replaceAll(old);
+    expect(await store!.redeem(vale.code,{action:"Utilizado",at})).toBe(false);
+  });
+  expect(store!.data.vouchers![0]?.closed?.action).toBe("Utilizado");
+});
+
+it.each(["Utilizado", "Cancelado"] as const)(
+  "só permite uma confirmação quando outra tela tenta marcar como %s",
+  async (action) => {
+    const { issueVoucher } = await import("@/lib/voucher");
+    const at = Date.now();
+    const vale = issueVoucher(
+      { winnerId: "w", name: "Ana", shop: "Loja", address: "", prize: "Suco" }, at, 7,
+    );
+    const data = { ...createSeedData(), vouchers: [vale] };
+    let revision = 2;
+    mocks.read.mockImplementation(async () => ({ data: structuredClone(data), revision }));
+    mocks.write.mockImplementation(async (next, expected) => {
+      await Promise.resolve();
+      if (expected !== revision) throw Error("Conflict");
+      data.vouchers = next.vouchers;
+      return ++revision;
+    });
+    const tabs: ReturnType<typeof useStore>[] = [];
+    function Tab({ index }: { index: number }) {
+      tabs[index] = useStore();
+      return null;
+    }
+    render(<>{[0, 1].map(index =>
+      <StoreProvider key={index}><Tab index={index} /></StoreProvider>
+    )}</>);
+    await waitFor(() => expect(tabs.filter(tab => tab.ready)).toHaveLength(2));
+    await act(async () => {
+      const results = await Promise.all([
+        tabs[0]!.redeem(vale.code, { action: "Utilizado", at }),
+        tabs[1]!.redeem(vale.code, { action, at }),
+      ]);
+      expect(results.filter(Boolean)).toHaveLength(1);
+    });
+    expect(mocks.write).toHaveBeenCalledTimes(2);
+    expect(revision).toBe(3);
+    expect(data.vouchers[0]?.closed).toBeDefined();
+    await act(async () => window.dispatchEvent(new Event("online")));
+    await waitFor(() => expect(tabs.every(tab => tab.data.vouchers?.[0]?.closed)).toBe(true));
+    await act(async () => {
+      for (const tab of tabs)
+        expect(await tab.redeem(vale.code, { action: "Utilizado", at })).toBe(false);
+    });
+    expect(mocks.write).toHaveBeenCalledTimes(2);
+  },
+);

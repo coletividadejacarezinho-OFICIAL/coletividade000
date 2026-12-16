@@ -1,3 +1,5 @@
+import { VoucherPanel } from "@/components/VoucherPanel";
+import { issueVoucher } from "@/lib/voucher";
 import { recordedFileName } from "@/lib/video-integrity";
 import { createFileRoute } from "@tanstack/react-router";
 import { format } from "date-fns";
@@ -101,6 +103,9 @@ function RoletaPage() {
     updateSettings,
     canEdit,
   } = useStore();
+  // Migration 0008 writes both fields, even on a legacy save. Until a
+  // confirmed read contains them, keep the original draw path intact.
+  const vouchersReady = Array.isArray(data.vouchers) && data.voucherDays !== undefined;
   const settings = data.settings;
   const merchant = findMerchant(data, current.merchantId);
   const [failedMerchantLogo, setFailedMerchantLogo] = useState<string | undefined>();
@@ -464,12 +469,17 @@ function RoletaPage() {
     }
     const index = randomIndex(list.length);
     const name = list[index] ?? "";
+    const entry = { id: makeId(), name, at: Date.now() };
+    const voucher = vouchersReady && prize.trim() ? issueVoucher({
+      winnerId: entry.id, name, prize, shop: merchantName || "Coletividade Jacarezinho PR",
+      address: merchant?.address ?? "",
+    }, entry.at, data.voucherDays ?? 7) : undefined;
     // Commit the selected winner before animation: disconnects cannot lose a result.
     const saved = await updateDraw(drawId, (d) => ({
       names: list,
-      winners: [{ id: makeId(), name, at: Date.now() }, ...d.winners],
+      winners: [entry, ...d.winners],
       pendingRemoval: d.removeWinner ? name : undefined,
-    }));
+    }), voucher);
     if (!saved) {
       if (run !== spinRun.current) return;
       spinActive.current = false;
@@ -774,6 +784,7 @@ function RoletaPage() {
       </div>
       <p className="shrink-0 px-4 pb-2 pt-1.5 text-center text-sm font-bold text-muted-foreground">
         {helpText}
+        {vouchersReady && <VoucherPanel />}
       </p>
 
       <canvas

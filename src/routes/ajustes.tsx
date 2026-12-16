@@ -316,18 +316,18 @@ function AjustesPage() {
               className="w-full text-lg"
               disabled={!canEdit}
               confirmLabel="Toque de novo para apagar"
-              confirmation="Isso apaga todos os sorteios, nomes e ganhadores. Os comércios e os ajustes continuam."
+              confirmation="Isso apaga todos os sorteios, nomes e ganhadores. Os comércios e os ajustes continuam. O histórico dos vales mantém os dados de retirada."
               onConfirm={async () => {
                 if (!(await eraseAll())) return;
                 toast(
-                  "Todos os sorteios, nomes e ganhadores foram apagados. Os comércios e os ajustes continuam.",
+                  "Todos os sorteios, nomes e ganhadores foram apagados. Os comércios e os ajustes continuam. O histórico dos vales mantém os dados de retirada.",
                 );
               }}
             >
               Apagar sorteios e nomes
             </ConfirmButton>
             <p className="mt-2 text-center text-sm text-muted-foreground">
-              Isso apaga todos os sorteios, nomes e ganhadores. Os comércios e os ajustes continuam.
+              Isso apaga todos os sorteios, nomes e ganhadores. Os comércios e os ajustes continuam. O histórico dos vales mantém os dados de retirada.
             </p>
           </div>
         </Section>

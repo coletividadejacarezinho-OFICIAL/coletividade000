@@ -1,3 +1,4 @@
+import { closeVoucher, type Voucher, type VoucherOperation } from "./voucher";
 import {
   createContext,
   useCallback,
@@ -50,7 +51,9 @@ interface Store {
   setRecording: (v: boolean) => void;
   editParticipant: (edit: ParticipantEdit, name: string) => Promise<boolean>;
   importConference: (snapshot: Draw, result: ConferenceResult) => Promise<boolean>;
-  updateDraw: (id: string, patch: Partial<Draw> | ((d: Draw) => Partial<Draw>)) => Promise<boolean>;
+  setVoucherDays: (days: number) => Promise<boolean>;
+  redeem: (code: string, closed: NonNullable<Voucher["closed"]>) => Promise<boolean>;
+  updateDraw: (id: string, patch: Partial<Draw> | ((d: Draw) => Partial<Draw>), voucher?: Voucher) => Promise<boolean>;
   addDraw: (draw: Draw, makeCurrent?: boolean) => Promise<boolean>;
   deleteDraw: (id: string) => Promise<boolean>;
   selectDraw: (id: string) => Promise<boolean>;
@@ -233,7 +236,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
 
   const mutate = useCallback(
-    async (fn: (d: AppData) => AppData | null): Promise<boolean> => {
+    async (fn: (d: AppData) => AppData | null, operation?: VoucherOperation): Promise<boolean> => {
       if (!navigator.onLine || verified === false || writing.current || !latest.current) {
         toast.error(
           !navigator.onLine
@@ -249,7 +252,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const candidate = fn(latest.current);
         if (!candidate) return false;
         const next = normalizeData(candidate);
-        revision.current = await writeCloudData(next, revision.current, userId);
+        revision.current = await writeCloudData(next, revision.current, userId, operation);
         if (!alive.current) return false;
         latest.current = next;
         setData(next);
@@ -317,13 +320,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         try { const plan = transferPlan(draw, result); if (!plan.added) return null; return {...d, draws: d.draws.map(dr => dr.id === draw.id ? {...dr, names: plan.names} : dr)}; }
         catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível importar."); return null; }
       }),
-      updateDraw: (id, patch) =>
-        mutate((d) => ({
+      setVoucherDays: (days) => mutate(d => ({ ...d, voucherDays: days }), {kind:"days",days}),
+      redeem: (code, closed) => mutate(d => {
+        const vouchers = closeVoucher(d.vouchers ?? [], code, closed);
+        return vouchers ? { ...d, vouchers } : null;
+      }, {kind:"close",code,action:closed.action}),
+      updateDraw: (id, patch, voucher) =>
+        mutate((d) => voucher && (!d.draws.some(dr => dr.id === id) ||
+          d.vouchers?.some(v => v.code === voucher.code || v.winnerId === voucher.winnerId)) ? null : ({
           ...d,
+          ...(voucher ? { vouchers: [voucher, ...(d.vouchers ?? [])] } : {}),
           draws: d.draws.map((dr) =>
             dr.id === id ? { ...dr, ...(typeof patch === "function" ? patch(dr) : patch) } : dr,
           ),
-        })),
+        }), voucher ? {kind:"issue",voucher,drawId:id} : undefined),
       addDraw: (draw, makeCurrent = true) =>
         mutate((d) => ({
           ...d,
@@ -347,7 +357,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             dr.merchantId === id ? { ...dr, merchantId: undefined } : dr,
           ),
         })),
-      replaceAll: (next) => mutate(() => next),
+      replaceAll: (next) => mutate(d => ({...next, vouchers: d.vouchers, voucherDays: d.voucherDays})),
       eraseAll: () =>
         mutate((d) => {
           const draw = createDraw();
