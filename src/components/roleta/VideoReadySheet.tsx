@@ -32,13 +32,19 @@ interface Props {
   onClose: () => void;
 }
 
-function download(url: string, fileName: string) {
+function download(blob: Blob, fileName: string) {
+  // Independent URL: closing the preview must not revoke an in-progress download.
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   a.download = fileName;
   document.body.appendChild(a);
-  a.click();
-  a.remove();
+  try {
+    a.click();
+  } finally {
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
   toast("Procure o vídeo na pasta Downloads");
 }
 
@@ -51,6 +57,7 @@ export function VideoReadySheet({ video, onClose }: Props) {
     error?: string;
   } | null>(null);
   const [progress, setProgress] = useState(0);
+  const [savedForShare, setSavedForShare] = useState<ReadyVideo | null>(null);
   const result = prepared?.video === video ? prepared : null;
   const exportBlob = result?.blob;
   const exportName = video?.fileName.replace(/\.(webm|mp4)$/i, "") + "-whatsapp.mp4";
@@ -93,28 +100,19 @@ export function VideoReadySheet({ video, onClose }: Props) {
   }, [video]);
 
   const share = async () => {
-    if (!video || !url || !exportBlob) return;
-    const file = new File([exportBlob], exportName, { type: "video/mp4" });
-    try {
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], text: video.message, title: video.message });
-        return;
-      }
-    } catch (e) {
-      if (e instanceof DOMException && e.name === "AbortError") return;
-    }
-    download(url, exportName);
+    if (!video || !exportBlob) return;
+    // WhatsApp's native video share can transcode/truncate a validated MP4.
+    // The user must attach the downloaded file as a document to bypass that path.
+    download(exportBlob, exportName);
+    setSavedForShare(video);
     try {
       await navigator.clipboard?.writeText(video.message);
     } catch {
-      // clipboard may be blocked; the download still happened
+      // The caption remains visible above and can be copied manually.
     }
-    toast(
-      "Este celular não compartilha daqui. Procure o vídeo na pasta Downloads e mande pelo WhatsApp.",
-      {
-        duration: 6000,
-      },
-    );
+    toast("No WhatsApp, use o clipe > Documento e escolha o MP4 em Downloads.", {
+      duration: 10000,
+    });
   };
 
   return (
@@ -146,7 +144,7 @@ export function VideoReadySheet({ video, onClose }: Props) {
               {!result
                 ? "Convertendo e conferindo o vídeo… " + progress + "%"
                 : !!result.blob
-                  ? "Conferência básica de vídeo e áudio aprovada. Confira a reprodução antes de enviar."
+                  ? "Vídeo e áudio conferidos. Envie como documento para evitar o corte na conversão do WhatsApp."
                   : "Não foi possível preparar uma cópia compatível: " +
                     result.error +
                     ". O original permanece salvo para recuperação."}
@@ -154,7 +152,7 @@ export function VideoReadySheet({ video, onClose }: Props) {
               {video.expectedDuration != null && (
                 <> · esperada: {formatElapsed(video.expectedDuration)}</>
               )}
-              {<> · {(video.blob.size / 1048576).toFixed(1)} MB</>}
+              {<> · {((exportBlob ?? video.blob).size / 1048576).toFixed(1)} MB</>}
             </p>
           )}
           {video?.id && (
@@ -172,6 +170,12 @@ export function VideoReadySheet({ video, onClose }: Props) {
               playsInline
               className="mx-auto max-h-[52dvh] w-auto rounded-2xl border border-border bg-night"
             />
+          )}
+          {exportBlob && (
+            <p role="status" className="mt-2 text-center text-sm text-gold">
+              {savedForShare === video ? "Abra o WhatsApp: " : "Para enviar sem conversão: "}
+              clipe → Documento → Downloads → {exportName}. Não selecione Galeria/Vídeo.
+            </p>
           )}
           <p className="mt-2 text-center text-xs text-muted-foreground">
             Quando salvo na nuvem, este vídeo fica disponível por 7 dias. Guarde uma cópia no
@@ -199,14 +203,14 @@ export function VideoReadySheet({ video, onClose }: Props) {
             disabled={!exportBlob}
             onClick={() => void share()}
           >
-            <Share2 /> Mandar no WhatsApp
+            <Share2 /> Salvar MP4 para enviar como documento
           </Button>
           <div className="grid grid-cols-2 gap-2">
             <Button
               variant="soft"
               size="touch"
               onClick={() =>
-                url && video && download(url, exportBlob ? exportName : video.fileName)
+                video && download(exportBlob ?? video.blob, exportBlob ? exportName : video.fileName)
               }
             >
               <Download /> {exportBlob ? "Salvar MP4 no celular" : "Salvar para recuperação"}
