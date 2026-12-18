@@ -36,6 +36,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
     allowed: boolean;
   } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [accessTimedOut, setAccessTimedOut] = useState(false);
   const [online, setOnline] = useState(true);
   const [busy, setBusy] = useState(false);
   const [verified, setVerified] = useState(false);
@@ -57,10 +58,20 @@ export function AccountGate({ children }: { children: ReactNode }) {
     let alive = true;
     let generation = 0;
     let checking = false;
+    let watchdog: number | undefined;
     const check = async () => {
       if (checking) return;
       checking = true;
       const run = ++generation;
+      setAccessTimedOut(false);
+      // Do not let a hung auth/network request trap the entry screen indefinitely.
+      // Keep the request single-flight; a late success may still be accepted.
+      watchdog = window.setTimeout(() => {
+        if (!alive || run !== generation) return;
+        setVerified(false);
+        setAccessTimedOut(true);
+        setLoading(false);
+      }, 12000);
       try {
         if (!navigator.onLine) {
           const cached = activeAccount.current ?? readLastOfflineAccount();
@@ -109,7 +120,11 @@ export function AccountGate({ children }: { children: ReactNode }) {
           setVerified(false);
         }
       } finally {
-        if (alive && run === generation) setLoading(false);
+        window.clearTimeout(watchdog);
+        if (alive && run === generation) {
+          setAccessTimedOut(false);
+          setLoading(false);
+        }
         checking = false;
       }
     };
@@ -120,22 +135,29 @@ export function AccountGate({ children }: { children: ReactNode }) {
       if (!["SIGNED_IN", "SIGNED_OUT", "USER_UPDATED"].includes(event)) return;
       if (event === "SIGNED_OUT") {
         generation++;
+        window.clearTimeout(watchdog);
+        setLoading(false);
+        setAccessTimedOut(false);
         if (activeAccount.current) forgetDeviceAccount(activeAccount.current.userId);
         activeAccount.current = null;
         setAccount(null);
         setVerified(false);
         clearCloudImages();
-      } else {
-        window.setTimeout(() => void check(), 0);
       }
-      void router.invalidate();
-      if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+      // Supabase auth callbacks may hold a lock. Run dependent queries after it releases.
+      window.setTimeout(() => {
+        if (!alive) return;
+        if (event !== "SIGNED_OUT") void check();
+        void router.invalidate();
+        if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+      }, 0);
     });
     const timer = window.setInterval(() => void check(), 5000);
     window.addEventListener("online", check);
     window.addEventListener("offline", check);
     return () => {
       alive = false;
+      window.clearTimeout(watchdog);
       subscription.unsubscribe();
       window.clearInterval(timer);
       window.removeEventListener("online", check);
@@ -169,6 +191,16 @@ export function AccountGate({ children }: { children: ReactNode }) {
       <h1 className="font-display text-3xl text-gold">Roleta Coletividade</h1>
       {loading ? (
         <p role="status">Carregando…</p>
+      ) : accessTimedOut ? (
+        <>
+          <p role="alert" className="max-w-sm text-gold">
+            A verificação da conta demorou demais. Confira a conexão e tente novamente.
+            Seus dados e sorteios não serão apagados.
+          </p>
+          <Button size="touch" onClick={() => window.location.reload()}>
+            Tentar novamente
+          </Button>
+        </>
       ) : (
         <>
           {!online && (
