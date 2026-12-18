@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   classifyVideo,
+  exportAudioExpectation,
   recordedFileName,
   finalizationFromFileName,
   audioExpectationFromFileName,
@@ -53,3 +54,22 @@ it.each(["required", "not-required", "unknown"] as const)(
     }
   },
 );
+
+describe("export of saved recordings", () => {
+  const old = "sorteio-teste-01-01-2026.mp4";
+  it.each([old, "gravacao-v1-" + old])("requires full audio verification for %s", (name) => {
+    expect(exportAudioExpectation(name, false, 400, 400)).toBe("required");
+    expect(() => exportAudioExpectation(name, true, 400, 400)).toThrow();
+    expect(() => exportAudioExpectation(name, undefined, 400, 401)).toThrow();
+    expect(() => exportAudioExpectation(name, undefined, 400, undefined)).toThrow();
+  });
+  it.each(["outro.mp4", "recuperacao-v1-" + old, recordedFileName(old, true, "required")])(
+    "rejects interrupted or unidentified recordings %s",
+    (name) => expect(() => exportAudioExpectation(name, undefined, 400, 400)).toThrow(),
+  );
+  it("preserves explicit silent recordings", () => {
+    expect(
+      exportAudioExpectation(recordedFileName(old, false, "not-required"), false, 400, 400),
+    ).toBe("not-required");
+  });
+});

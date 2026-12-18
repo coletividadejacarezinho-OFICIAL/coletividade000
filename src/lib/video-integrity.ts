@@ -40,6 +40,27 @@ export function finalizationFromFileName(fileName: string): Finalization {
     return "normal";
   return "unknown";
 }
+// A legacy name carries no stop or audio marker. Only attempt conversion
+// for a stored original with a matching byte count. Require both tracks
+// through the full timeline and verify the new MP4 before offering it.
+export function exportAudioExpectation(
+  fileName: string,
+  interrupted: boolean | undefined,
+  bytes: number,
+  expectedBytes: number | undefined,
+): AudioExpectation {
+  const finalization = finalizationFromFileName(fileName);
+  if (interrupted || finalization === "interrupted") throw Error("gravação interrompida");
+  const audio = audioExpectationFromFileName(fileName);
+  if (finalization === "normal" && audio !== "unknown") return audio;
+  if (
+    /^(?:gravacao-v1-)?sorteio-[a-z0-9-]+-\d{2}-\d{2}-\d{4}\.mp4$/.test(fileName) &&
+    bytes > 0 &&
+    bytes === expectedBytes
+  )
+    return "required";
+  throw Error("não foi possível confirmar a origem do vídeo");
+}
 export function classifyVideo({
   expected,
   observed,
