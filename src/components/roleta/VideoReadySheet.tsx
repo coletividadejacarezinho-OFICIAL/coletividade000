@@ -1,4 +1,4 @@
-import { Download, Share2, X } from "lucide-react";
+import { Download, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -61,16 +61,6 @@ export function VideoReadySheet({ video, onClose }: Props) {
   const result = prepared?.video === video ? prepared : null;
   const exportBlob = result?.blob;
   const exportName = video?.fileName.replace(/\.(webm|mp4)$/i, "") + "-whatsapp.mp4";
-  // Only pass the verified, non-fragmented MP4 to the system share sheet.
-  const shareFile = useMemo(() => {
-    if (!exportBlob || !navigator.share || !navigator.canShare) return null;
-    try {
-      const file = new File([exportBlob], exportName, { type: "video/mp4" });
-      return navigator.canShare({ files: [file] }) ? file : null;
-    } catch {
-      return null;
-    }
-  }, [exportBlob, exportName]);
   const url = useMemo(
     () => (video ? URL.createObjectURL(exportBlob ?? video.blob) : null),
     [video, exportBlob],
@@ -113,18 +103,9 @@ export function VideoReadySheet({ video, onClose }: Props) {
     };
   }, [video]);
 
-  const share = async () => {
-    if (!shareFile) return;
-    try {
-      await navigator.share({ files: [shareFile] });
-    } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") return;
-      toast.error("Não foi possível compartilhar. Salve o MP4 e envie como documento.");
-    }
-  };
-
   const saveDocument = async () => {
     if (!video || !exportBlob) return;
+    // System video sharing cannot select WhatsApp's document mode.
     download(exportBlob, exportName);
     setSavedForShare(video);
     try {
@@ -189,6 +170,7 @@ export function VideoReadySheet({ video, onClose }: Props) {
               key={url}
               src={url}
               controls
+              controlsList="nodownload"
               playsInline
               className="mx-auto max-h-[52dvh] w-auto rounded-2xl border border-border bg-night"
             />
@@ -226,31 +208,19 @@ export function VideoReadySheet({ video, onClose }: Props) {
               disabled={!exportBlob}
               onClick={() => void saveDocument()}
             >
-              <Download /> Salvar MP4 para WhatsApp
+              <Download /> Salvar MP4 para enviar como documento
             </Button>
           )}
-          <div className={exportBlob && !shareFile ? "grid" : "grid grid-cols-2 gap-2"}>
-            {shareFile ? (
+          <div className={exportBlob ? "grid" : "grid grid-cols-2 gap-2"}>
+            {!exportBlob && video && (
               <Button
                 variant="soft"
                 size="touch"
-                className="min-w-0 px-2 text-sm"
-                onClick={() => void share()}
+                className="h-auto min-h-12 whitespace-normal px-2 text-sm"
+                onClick={() => download(video.blob, video.fileName)}
               >
-                <Share2 /> Compartilhar
+                <Download /> Salvar original
               </Button>
-            ) : (
-              !exportBlob &&
-              video && (
-                <Button
-                  variant="soft"
-                  size="touch"
-                  className="h-auto min-h-12 whitespace-normal px-2 text-sm"
-                  onClick={() => download(video.blob, video.fileName)}
-                >
-                  <Download /> Salvar original
-                </Button>
-              )
             )}
             <Button variant="soft" size="touch" onClick={onClose}>
               <X /> Fechar

@@ -59,6 +59,7 @@ class Recorder {
 }
 let mic: Stream;
 let canvas: Stream;
+let nextFrame: FrameRequestCallback;
 beforeEach(() => {
   vi.clearAllMocks();
   Recorder.fail = false;
@@ -68,7 +69,10 @@ beforeEach(() => {
   vi.stubGlobal("MediaRecorder", Recorder);
   vi.stubGlobal(
     "requestAnimationFrame",
-    vi.fn(() => 1),
+    vi.fn((callback: FrameRequestCallback) => {
+      nextFrame = callback;
+      return 1;
+    }),
   );
   vi.stubGlobal("cancelAnimationFrame", vi.fn());
   Object.defineProperty(navigator, "mediaDevices", {
@@ -81,7 +85,7 @@ beforeEach(() => {
     value: () => canvas,
   });
   mocks.graph.mockReturnValue(null);
-  mocks.draw.mockReset();
+  mocks.draw.mockReset().mockReturnValue(true);
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -112,6 +116,36 @@ it("a compositor failure during startup also releases microphone", async () => {
   });
   await expect(start()).rejects.toThrow("canvas failed");
   expect(mic.tracks[0]?.stop).toHaveBeenCalled();
+});
+it.each(["throws", "hidden"])(
+  "preserves an interrupted recording when rendering persistently %s",
+  async (failure) => {
+    const interrupted = vi.fn();
+    const rec = await start({ onInterrupted: interrupted });
+    mocks.draw.mockImplementation(() => {
+      if (failure === "throws") throw Error("cannot draw camera");
+      return false;
+    });
+    nextFrame(100);
+    nextFrame(1050);
+    expect(interrupted).not.toHaveBeenCalled();
+    nextFrame(1120);
+    expect(interrupted).toHaveBeenCalledOnce();
+    expect((await rec.done).interrupted).toBe(true);
+    expect((await rec.done).blob.size).toBeGreaterThan(0);
+    expect(canvas.tracks[0]?.stop).toHaveBeenCalled();
+  },
+);
+
+it("continues recording if rendering recovers before the limit", async () => {
+  const interrupted = vi.fn();
+  const rec = await start({ onInterrupted: interrupted });
+  mocks.draw.mockReturnValueOnce(false).mockReturnValueOnce(true).mockReturnValueOnce(false);
+  nextFrame(100);
+  nextFrame(850);
+  nextFrame(1200);
+  expect((await rec.stop()).interrupted).toBe(false);
+  expect(interrupted).not.toHaveBeenCalled();
 });
 it("mid-recording error preserves the available video and notifies camera teardown immediately", async () => {
   const interrupted = vi.fn();

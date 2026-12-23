@@ -6,7 +6,7 @@ const TAU = Math.PI * 2;
 
 export interface StageCompositor {
   canvas: HTMLCanvasElement;
-  draw: () => void;
+  draw: () => boolean;
 }
 
 interface Opts {
@@ -287,7 +287,7 @@ export function createStageCompositor({ stage, confetti, width, height }: Opts):
 
   const draw = () => {
     const origin = stage.getBoundingClientRect();
-    if (origin.width === 0) return;
+    if (origin.width === 0 || origin.height === 0) return false;
     const k = width / origin.width;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
@@ -358,6 +358,7 @@ export function createStageCompositor({ stage, confetti, width, height }: Opts):
         ctx.globalAlpha = 1;
       }
     }
+    return true;
   };
 
   return { canvas, draw };

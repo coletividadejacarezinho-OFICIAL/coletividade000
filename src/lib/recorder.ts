@@ -11,6 +11,7 @@ import {
 export const VIDEO_WIDTH = 720;
 export const VIDEO_HEIGHT = 1280;
 const FPS = 30;
+const DRAW_FAILURE_LIMIT_MS = 1000;
 export interface RecordingResult {
   blob: Blob;
   mimeType: string;
@@ -121,7 +122,7 @@ export async function startStageRecording(opts: {
     holder.style.cssText =
       "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
     document.body.appendChild(holder);
-    comp.draw();
+    if (!comp.draw()) throw new Error("stage-not-visible");
     videoStream = holder.captureStream(FPS);
     if (graph) {
       recDest = graph.ctx.createMediaStreamDestination();
@@ -239,14 +240,25 @@ export async function startStageRecording(opts: {
       void stop(true);
     });
     let last = 0;
+    let drawFailedSince: number | undefined;
     const loop = (now: number) => {
       if (cleaned) return;
       if (now - last >= 1000 / FPS - 2) {
         last = now;
+        let rendered = false;
         try {
-          comp.draw();
+          rendered = comp.draw();
         } catch {
-          /* retain last valid frame */
+          // A transient draw failure may recover on the next frame.
+        }
+        if (rendered) {
+          drawFailedSince = undefined;
+        } else {
+          drawFailedSince ??= now;
+          if (now - drawFailedSince >= DRAW_FAILURE_LIMIT_MS) {
+            void stop(true);
+            return;
+          }
         }
       }
       raf = requestAnimationFrame(loop);

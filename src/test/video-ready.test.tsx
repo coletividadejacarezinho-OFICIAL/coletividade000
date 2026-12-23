@@ -20,6 +20,7 @@ const video: ReadyVideo = {
   message: "Teste",
 };
 const share = vi.fn();
+const createObjectURL = vi.fn(() => "blob:test");
 beforeEach(() => {
   vi.stubGlobal("navigator", {
     userAgent: navigator.userAgent,
@@ -30,9 +31,7 @@ beforeEach(() => {
   vi.stubGlobal(
     "URL",
     class extends URL {
-      static override createObjectURL() {
-        return "blob:test";
-      }
+      static override createObjectURL = createObjectURL;
       static override revokeObjectURL() {}
     },
   );
@@ -41,16 +40,25 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
 
 it.each([video.fileName, "gravacao-v2-audio-" + video.fileName])(
-  "shares only the verified export for %s",
+  "downloads only the verified export for %s",
   async (fileName) => {
     render(<VideoReadySheet video={{ ...video, fileName }} onClose={vi.fn()} />);
-    expect(screen.queryByText("Compartilhar")).toBeNull();
-    fireEvent.click(await screen.findByText("Compartilhar"));
+    const downloads: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      downloads.push(this.download);
+    });
+    expect(screen.getByText("Salvar MP4 para enviar como documento")).toBeDisabled();
+    await screen.findByText("Vídeo conferido");
+    createObjectURL.mockClear();
+    fireEvent.click(screen.getByText("Salvar MP4 para enviar como documento"));
     expect(prepareCompatibleMp4).toHaveBeenCalledWith(
       original,
       104.638,
@@ -59,24 +67,20 @@ it.each([video.fileName, "gravacao-v2-audio-" + video.fileName])(
       expect.any(Function),
     );
     expect(verifyCompatiblePlayback).toHaveBeenCalledWith(output, 104.638);
-    expect(share).toHaveBeenCalledWith({
-      files: [
-        expect.objectContaining({
-          size: output.size,
-          type: "video/mp4",
-          name: expect.stringMatching(/-whatsapp\.mp4$/),
-        }),
-      ],
-    });
+    expect(createObjectURL).toHaveBeenCalledExactlyOnceWith(output);
+    expect(downloads).toEqual([fileName.replace(/\.mp4$/, "-whatsapp.mp4")]);
+    expect(screen.queryByRole("button", { name: "Compartilhar" })).not.toBeInTheDocument();
+    expect(share).not.toHaveBeenCalled();
+    expect(screen.getByText(/Abra o WhatsApp:/)).toHaveTextContent("clipe → Documento → Downloads");
   },
 );
 
-it("keeps the document option when Web Share cannot send this file", async () => {
-  navigator.canShare = () => false;
-  render(<VideoReadySheet video={video} onClose={vi.fn()} />);
-  await screen.findByText("Vídeo conferido");
-  expect(screen.getByText("Salvar MP4 para WhatsApp")).toBeEnabled();
-  expect(screen.queryByText("Compartilhar")).toBeNull();
+it("offers the original for recovery after an interrupted capture", async () => {
+  render(<VideoReadySheet video={{ ...video, interrupted: true }} onClose={vi.fn()} />);
+  await screen.findByText(/gravação interrompida/);
+  expect(prepareCompatibleMp4).not.toHaveBeenCalled();
+  expect(screen.getByText("Salvar original")).toBeEnabled();
+  expect(screen.queryByText("Salvar MP4 para enviar como documento")).toBeNull();
 });
 
 it("does not offer a failed export for download or sharing", async () => {
@@ -84,7 +88,7 @@ it("does not offer a failed export for download or sharing", async () => {
   render(<VideoReadySheet video={video} onClose={vi.fn()} />);
   await screen.findByText(/duração incompatível/);
   expect(screen.queryByText("Compartilhar")).toBeNull();
-  expect(screen.queryByText("Salvar MP4 para WhatsApp")).toBeNull();
+  expect(screen.queryByText("Salvar MP4 para enviar como documento")).toBeNull();
   expect(screen.getByText("Salvar original")).toBeEnabled();
   expect(share).not.toHaveBeenCalled();
 });
