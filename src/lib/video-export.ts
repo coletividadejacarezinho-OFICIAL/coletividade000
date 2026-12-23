@@ -11,9 +11,10 @@ import {
   type InputTrack,
 } from "mediabunny";
 import { checkContainer, probeVideo } from "./video-integrity";
+import { formatElapsed } from "./video";
 import type { AudioExpectation } from "./webm-audio-integrity";
 
-async function trackTimeline(track: InputTrack, expected: number, audio: boolean) {
+async function trackTimeline(track: InputTrack, expected: number, audio: boolean, output: boolean) {
   const spans: [number, number][] = [];
   for await (const packet of new EncodedPacketSink(track).packets(undefined, undefined, {
     metadataOnly: true,
@@ -36,7 +37,13 @@ async function trackTimeline(track: InputTrack, expected: number, audio: boolean
       throw Error(audio ? "lacuna no áudio" : "lacuna no vídeo");
     end = Math.max(end, stop);
   }
-  if (Math.abs(end - expected) > tolerance) throw Error("trilha com duração diferente da gravação");
+  if (Math.abs(end - expected) > tolerance) {
+    const trackName = audio ? "áudio" : "imagem";
+    const fileName = output ? "do MP4 preparado" : "da gravação original";
+    throw Error(
+      `${trackName} ${fileName} chegou a ${formatElapsed(end)} de ${formatElapsed(expected)}`,
+    );
+  }
 }
 
 async function verifyTracks(
@@ -55,8 +62,8 @@ async function verifyTracks(
       (audios[0] && (await audios[0].getCodec()) !== "aac"))
   )
     throw Error("codecs incompatíveis");
-  await trackTimeline(videos[0]!, expected, false);
-  if (audios[0]) await trackTimeline(audios[0], expected, true);
+  await trackTimeline(videos[0]!, expected, false, output);
+  if (audios[0]) await trackTimeline(audios[0], expected, true, output);
   return audios.length;
 }
 
