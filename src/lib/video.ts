@@ -72,3 +72,17 @@ export function formatElapsed(totalSeconds: number): string {
   const m = Math.floor(s / 60);
   return `${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
+
+export function whatsAppVideoFileName(
+  fileName: string,
+  measuredSeconds: number,
+  recordingId?: string,
+) {
+  const title = fileName
+    .replace(/\.(mp4|webm)$/i, "")
+    .replace(/^gravacao-v(?:1-|2-(?:audio|sem-audio)-)/, "");
+  const duration = formatElapsed(measuredSeconds).replace(":", "m") + "s";
+  // A draw can have several recordings with the same date and original filename.
+  const recording = recordingId ? `-${recordingId}` : "";
+  return `${duration}-${title}${recording}-whatsapp.mp4`;
+}

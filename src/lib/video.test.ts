@@ -8,6 +8,7 @@ import {
   shareMessage,
   sideForCenter,
   videoFileName,
+  whatsAppVideoFileName,
 } from "./video";
 
 describe("vídeo do sorteio", () => {
@@ -40,6 +41,19 @@ describe("vídeo do sorteio", () => {
   it("mostra o tempo de gravação como 00:12", () => {
     expect(formatElapsed(12)).toBe("00:12");
     expect(formatElapsed(125.7)).toBe("02:05");
+  });
+
+  it("identifica o MP4 conferido pelo tempo medido e separa gravações do mesmo dia", () => {
+    const original = "sorteio-teste-22-12-2026.mp4";
+    expect(whatsAppVideoFileName(original, 7.7, "clip-curto")).toBe(
+      "00m07s-sorteio-teste-22-12-2026-clip-curto-whatsapp.mp4",
+    );
+    expect(whatsAppVideoFileName(original, 120.4, "clip-longo")).toBe(
+      "02m00s-sorteio-teste-22-12-2026-clip-longo-whatsapp.mp4",
+    );
+    expect(whatsAppVideoFileName(original, 120.4, "outro-clip-longo")).not.toBe(
+      whatsAppVideoFileName(original, 120.4, "clip-longo"),
+    );
   });
 
   it("arrastar a bolinha da câmera leva para o canto do lado onde o dedo soltou", () => {

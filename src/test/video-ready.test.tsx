@@ -12,6 +12,7 @@ vi.mock("@/lib/video-export", () => ({
 const original = new Blob(["original"], { type: "video/mp4" });
 const output = new Blob(["validated-mp4"], { type: "video/mp4" });
 const video: ReadyVideo = {
+  id: "54b383c2-b163-4f8b-9fd8-d6f234ee85d9",
   fileName: "sorteio-teste-01-01-2026.mp4",
   expectedDuration: 104.638,
   expectedBytes: original.size,
@@ -68,10 +69,15 @@ it.each([video.fileName, "gravacao-v2-audio-" + video.fileName])(
     );
     expect(verifyCompatiblePlayback).toHaveBeenCalledWith(output, 104.638);
     expect(createObjectURL).toHaveBeenCalledExactlyOnceWith(output);
-    expect(downloads).toEqual([fileName.replace(/\.mp4$/, "-whatsapp.mp4")]);
+    expect(downloads).toEqual([
+      "01m44s-sorteio-teste-01-01-2026-54b383c2-b163-4f8b-9fd8-d6f234ee85d9-whatsapp.mp4",
+    ]);
     expect(screen.queryByRole("button", { name: "Compartilhar" })).not.toBeInTheDocument();
     expect(share).not.toHaveBeenCalled();
-    expect(screen.getByText(/Abra o WhatsApp:/)).toHaveTextContent("clipe → Documento → Downloads");
+    expect(screen.getByText(/No WhatsApp, abra clipe/)).toHaveTextContent(
+      "clipe → Documento → Downloads",
+    );
+    expect(screen.getByText(downloads[0]!)).toBeVisible();
   },
 );
 
